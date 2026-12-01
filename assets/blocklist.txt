@@ -1,5 +1,17 @@
 # Hosts (incl. subdomains) whose requests the app answers with an empty 204.
-# Never block: vinted.*, datadome, adyen, klarna, paypal, google.com/recaptcha, gstatic
+# Never block: DataDome (dd.vinted.lt, captcha-delivery.com and the random-named *.vinted.com /
+# *.svc.vinted.com scripts), www/api/core.vinted.*, images*.vinted.net, the asset CDNs, adyen,
+# klarna, paypal, google.com/recaptcha, gstatic, cdn.cookielaw.org (consent is answered in-app).
+# Debug builds log every blocked host once: adb logcat -s VintedLite
+
+# Vinted's own telemetry (page metrics, client logs, event tracking). Checked 2026-12-01 with a
+# Playwright mobile session: feed, item page, search and filters keep working with these blocked.
+metrics-ingress-web.svc.vinted.com
+logs-ingress.svc.vinted.com
+metrics.vinted.lt
+# Third-party connection check loaded next to the ad stack
+conn-check.icg-in.com
+
 doubleclick.net
 googlesyndication.com
 googleadservices.com

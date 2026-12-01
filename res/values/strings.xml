@@ -9,4 +9,30 @@
     <string name="pick_photos">Choose photos</string>
     <string name="download_started">Download started</string>
     <string name="download_unsupported">This download is not supported</string>
+    <string name="no_app">No app can open this link</string>
+
+    <string name="offline_title">No connection</string>
+    <string name="offline_text">Check your internet connection.</string>
+    <string name="retry">Try again</string>
+
+    <string name="settings">Vinted Lite settings</string>
+    <string name="set_market">Market: %1$s</string>
+    <string name="set_consent">Reject optional cookies automatically: %1$s</string>
+    <string name="set_third_party">Third-party cookies: %1$s</string>
+    <string name="set_external">Open other websites in: %1$s</string>
+    <string name="set_clear_cache">Clear cache</string>
+    <string name="set_clear_data">Clear cookies and site data</string>
+    <string name="set_about">Version %1$s</string>
+    <string name="on">on</string>
+    <string name="off">off</string>
+    <string name="allowed">allowed</string>
+    <string name="blocked">blocked</string>
+    <string name="ext_app">this app</string>
+    <string name="ext_browser">browser</string>
+    <string name="market_title">Vinted market</string>
+    <string name="clear_data_msg">This signs you out and removes all cookies, cached pages and stored site data.</string>
+    <string name="clear">Clear</string>
+    <string name="close">Close</string>
+    <string name="cache_cleared">Cache cleared</string>
+    <string name="data_cleared">Cookies and site data cleared</string>
 </resources>

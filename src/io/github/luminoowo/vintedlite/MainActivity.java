@@ -2,23 +2,30 @@ package io.github.luminoowo.vintedlite;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ContentValues;
+import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
+import android.text.TextUtils;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.GeolocationPermissions;
@@ -30,6 +37,7 @@ import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
+import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
@@ -45,32 +53,56 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 public class MainActivity extends Activity {
 
-    static final String BASE = "https://www.vinted.fr";
+    static final String TAG = "VintedLite";
     static final int REQ_FILE = 1;
     static final int REQ_LOCATION = 2;
+
+    /** Vinted market domains (the part after "vinted."). Keep in sync with the manifest intent filter. */
+    static final String[] MARKETS = {"at", "be", "bg", "co.uk", "com", "com.au", "cz", "de", "dk", "ee",
+            "es", "fi", "fr", "gr", "hr", "hu", "ie", "it", "lt", "lu", "lv", "nl", "pl", "pt", "ro", "se", "si", "sk"};
+    static final Set<String> VINTED_HOSTS = new HashSet<String>();
+    static {
+        for (String m : MARKETS) VINTED_HOSTS.add("vinted." + m);
+    }
+
+    /** Non-Vinted hosts that always stay in the app when external links are on (payments, sign-in checks). */
+    static final String[] KEEP_IN_APP = {"adyen.com", "adyenpayments.com", "klarna.com", "klarnaservices.com",
+            "paypal.com", "paypalobjects.com", "stripe.com", "stripe.network", "checkout.com", "vinted.com",
+            "vinted.net", "captcha-delivery.com", "datadome.co", "google.com", "gstatic.com", "recaptcha.net"};
 
     static final int[] TAB_ICONS = {R.drawable.ic_home, R.drawable.ic_search, R.drawable.ic_sell, R.drawable.ic_inbox, R.drawable.ic_profile};
     static final int[] TAB_LABELS = {R.string.tab_home, R.string.tab_search, R.string.tab_sell, R.string.tab_inbox, R.string.tab_profile};
     static final String[] TAB_PATHS = {"/", "/catalog", "/items/new", "/inbox", null};
 
-    // Finds the link to the signed-in user's own profile (/member/<id>...) on the current page
+    // Finds the signed-in user's own profile link. The header is checked first: on item pages the
+    // first /member/<id> link in the document belongs to the seller.
     static final String JS_FIND_PROFILE =
-            "(function(){var a=document.querySelectorAll('a[href*=\"/member/\"]');"
-            + "for(var i=0;i<a.length;i++){var h=a[i].getAttribute('href');"
-            + "if(/^(https?:\\/\\/[^\\/]+)?\\/member\\/\\d+/.test(h))return h;}return '';})()";
+            "(function(){var re=/^(https?:\\/\\/[^\\/]+)?\\/member\\/\\d+/;"
+            + "var s=['header a[href*=\"/member/\"]','[data-testid*=\"user-menu\"] a[href*=\"/member/\"]'];"
+            + "for(var j=0;j<s.length;j++){var a=document.querySelectorAll(s[j]);"
+            + "for(var i=0;i<a.length;i++){var h=a[i].getAttribute('href');if(re.test(h))return h;}}return '';})()";
 
     WebView web;
     ProgressBar progress;
     final ImageView[] tabIcons = new ImageView[5];
     final TextView[] tabTexts = new TextView[5];
     int accent, inactive;
+    final Handler ui = new Handler(Looper.getMainLooper());
 
-    String injectJs;
+    SharedPreferences prefs;
+    String market;
+    boolean dark;
+    String injectTemplate, injectJs;
     final Set<String> blocked = new HashSet<String>();
+    final Set<String> loggedBlocked = new HashSet<String>();
+    final Runnable reveal = new Runnable() {
+        @Override public void run() { web.setAlpha(1f); web.setVisibility(View.VISIBLE); }
+    };
 
     ValueCallback<Uri[]> fileCallback;
     Uri cameraUri;
@@ -80,6 +112,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        prefs = getSharedPreferences("settings", MODE_PRIVATE);
+        market = prefs.getString("market", defaultMarket());
+        dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         accent = getColor(R.color.accent);
         inactive = getColor(R.color.nav_inactive);
         loadAssets();
@@ -88,7 +123,11 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
 
         FrameLayout content = new FrameLayout(this);
+        content.setBackgroundColor(getColor(R.color.page_bg));
         web = new WebView(this);
+        web.setBackgroundColor(getColor(R.color.page_bg));
+        // Hidden until the first page is styled, so the unstyled site never flashes on cold start
+        web.setVisibility(View.INVISIBLE);
         content.addView(web, new FrameLayout.LayoutParams(-1, -1));
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
@@ -105,23 +144,43 @@ public class MainActivity extends Activity {
 
         setContentView(root);
         setupWebView();
+        ui.postDelayed(reveal, 4000); // safety net if the first page never commits
 
         if (saved == null || web.restoreState(saved) == null) {
             Uri data = getIntent().getData();
-            web.loadUrl(isVinted(data) ? data.toString() : BASE + "/");
+            web.loadUrl(isVinted(data) ? data.toString() : base() + "/");
         }
+    }
+
+    String base() {
+        return "https://www.vinted." + market;
+    }
+
+    /** Market from the system region; Vinted's international domain otherwise. */
+    static String defaultMarket() {
+        String cc = Locale.getDefault().getCountry().toLowerCase(Locale.ROOT);
+        if (cc.equals("gb")) return "co.uk";
+        if (cc.equals("au")) return "com.au";
+        if (cc.equals("us")) return "com";
+        for (String m : MARKETS) if (m.equals(cc)) return m;
+        return "com";
     }
 
     // ---------- Assets ----------
 
     void loadAssets() {
-        String css = readAsset("inject.css");
-        String js = readAsset("inject.js");
-        injectJs = js.replace("__CSS__", jsString(css));
+        injectTemplate = readAsset("inject.js").replace("__CSS__", jsString(readAsset("inject.css")));
+        updateInjectJs();
         for (String line : readAsset("blocklist.txt").split("\n")) {
             line = line.trim();
             if (line.length() > 0 && !line.startsWith("#")) blocked.add(line);
         }
+    }
+
+    void updateInjectJs() {
+        injectJs = injectTemplate
+                .replace("__DARK__", dark ? "true" : "false")
+                .replace("__CONSENT__", prefs.getBoolean("reject_consent", true) ? "true" : "false");
     }
 
     String readAsset(String name) {
@@ -178,6 +237,7 @@ public class MainActivity extends Activity {
             label.setGravity(Gravity.CENTER);
             label.setSingleLine(true);
             item.addView(label, new LinearLayout.LayoutParams(-2, -2));
+            item.setContentDescription(getString(TAB_LABELS[i]));
 
             item.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { openTab(idx); }
@@ -185,6 +245,10 @@ public class MainActivity extends Activity {
             if (i == 0) {
                 item.setOnLongClickListener(new View.OnLongClickListener() {
                     @Override public boolean onLongClick(View v) { web.reload(); return true; }
+                });
+            } else if (i == 4) {
+                item.setOnLongClickListener(new View.OnLongClickListener() {
+                    @Override public boolean onLongClick(View v) { showSettings(); return true; }
                 });
             }
             tabIcons[i] = icon;
@@ -197,14 +261,16 @@ public class MainActivity extends Activity {
 
     void openTab(int i) {
         if (TAB_PATHS[i] != null) {
-            web.loadUrl(BASE + TAB_PATHS[i]);
+            web.loadUrl(base() + TAB_PATHS[i]);
             return;
         }
         web.evaluateJavascript(JS_FIND_PROFILE, new ValueCallback<String>() {
             @Override public void onReceiveValue(String res) {
                 String path = res == null ? "" : res.replace("\"", "").replace("\\/", "/");
-                if (path.length() == 0) web.loadUrl(BASE + "/settings/profile");
-                else web.loadUrl(path.startsWith("http") ? path : BASE + path);
+                if (path.startsWith("http")) path = Uri.parse(path).getPath();
+                if (path != null && path.length() > 0) prefs.edit().putString("profile_" + market, path).apply();
+                else path = prefs.getString("profile_" + market, "");
+                web.loadUrl(base() + (path.length() == 0 ? "/settings/profile" : path));
             }
         });
     }
@@ -226,8 +292,101 @@ public class MainActivity extends Activity {
         else if (p.startsWith("/catalog")) sel = 1;
         else if (p.startsWith("/items/new")) sel = 2;
         else if (p.startsWith("/inbox")) sel = 3;
-        else if (p.startsWith("/member") || p.startsWith("/settings")) sel = 4;
+        else if (p.equals(prefs.getString("profile_" + market, "")) || p.startsWith("/settings")
+                || p.startsWith("/member/items/favourite_list") || p.startsWith("/my_orders")) sel = 4;
         highlight(sel);
+    }
+
+    // ---------- Settings ----------
+
+    void showSettings() {
+        final boolean consent = prefs.getBoolean("reject_consent", true);
+        final boolean thirdParty = prefs.getBoolean("third_party_cookies", true);
+        final boolean external = prefs.getBoolean("external_links", false);
+        String[] items = {
+                getString(R.string.set_market, "vinted." + market),
+                getString(R.string.set_consent, getString(consent ? R.string.on : R.string.off)),
+                getString(R.string.set_third_party, getString(thirdParty ? R.string.allowed : R.string.blocked)),
+                getString(R.string.set_external, getString(external ? R.string.ext_browser : R.string.ext_app)),
+                getString(R.string.set_clear_cache),
+                getString(R.string.set_clear_data),
+                getString(R.string.set_about, BuildConfig.VERSION_NAME + (BuildConfig.DEBUG ? " (debug)" : "")),
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.settings)
+                .setItems(items, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) {
+                        switch (which) {
+                            case 0: pickMarket(); return;
+                            case 1:
+                                prefs.edit().putBoolean("reject_consent", !consent).apply();
+                                updateInjectJs();
+                                break;
+                            case 2:
+                                prefs.edit().putBoolean("third_party_cookies", !thirdParty).apply();
+                                CookieManager.getInstance().setAcceptThirdPartyCookies(web, !thirdParty);
+                                break;
+                            case 3:
+                                prefs.edit().putBoolean("external_links", !external).apply();
+                                break;
+                            case 4:
+                                web.clearCache(true);
+                                toast(R.string.cache_cleared);
+                                break;
+                            case 5: confirmClearData(); return;
+                            case 6: return;
+                        }
+                        showSettings();
+                    }
+                })
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    void pickMarket() {
+        final String[] labels = new String[MARKETS.length];
+        int sel = 0;
+        for (int i = 0; i < MARKETS.length; i++) {
+            labels[i] = "vinted." + MARKETS[i];
+            if (MARKETS[i].equals(market)) sel = i;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.market_title)
+                .setSingleChoiceItems(labels, sel, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) {
+                        d.dismiss();
+                        if (MARKETS[which].equals(market)) return;
+                        market = MARKETS[which];
+                        prefs.edit().putString("market", market).apply();
+                        web.clearHistory();
+                        web.loadUrl(base() + "/");
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    void confirmClearData() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.set_clear_data)
+                .setMessage(R.string.clear_data_msg)
+                .setPositiveButton(R.string.clear, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) {
+                        CookieManager.getInstance().removeAllCookies(null);
+                        CookieManager.getInstance().flush();
+                        WebStorage.getInstance().deleteAllData();
+                        web.clearCache(true);
+                        web.clearFormData();
+                        web.clearHistory();
+                        SharedPreferences.Editor e = prefs.edit();
+                        for (String k : prefs.getAll().keySet()) if (k.startsWith("profile_")) e.remove(k);
+                        e.apply();
+                        toast(R.string.data_cleared);
+                        web.loadUrl(base() + "/");
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     // ---------- WebView ----------
@@ -236,7 +395,6 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setDatabaseEnabled(true);
         s.setGeolocationEnabled(true);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
@@ -245,14 +403,16 @@ public class MainActivity extends Activity {
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setMediaPlaybackRequiresUserGesture(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        // Vinted pages get the site's own dark theme (inject.js); other pages (e.g. payment
+        // providers) fall back to algorithmic darkening.
         if (android.os.Build.VERSION.SDK_INT >= 33) s.setAlgorithmicDarkeningAllowed(true);
 
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
-        cm.setAcceptThirdPartyCookies(web, true);
+        cm.setAcceptThirdPartyCookies(web, prefs.getBoolean("third_party_cookies", true));
 
-        // Debug build: lets the WebView be inspected via chrome://inspect
-        WebView.setWebContentsDebuggingEnabled(true);
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
 
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
@@ -264,21 +424,47 @@ public class MainActivity extends Activity {
         });
     }
 
-    boolean isBlocked(String host) {
+    /** Suffix match, one hash lookup per label. */
+    static boolean matches(Set<String> set, String host) {
         if (host == null) return false;
-        String h = host.toLowerCase();
+        String h = host.toLowerCase(Locale.ROOT);
         while (true) {
-            if (blocked.contains(h)) return true;
+            if (set.contains(h)) return true;
             int dot = h.indexOf('.');
             if (dot < 0) return false;
             h = h.substring(dot + 1);
         }
     }
 
+    boolean isBlocked(String host) {
+        if (!matches(blocked, host)) return false;
+        if (BuildConfig.DEBUG && loggedBlocked.add(host)) Log.d(TAG, "blocked " + host);
+        return true;
+    }
+
     static boolean isVinted(Uri u) {
-        if (u == null || u.getHost() == null) return false;
-        String h = u.getHost();
-        return h.equals("vinted.fr") || h.endsWith(".vinted.fr");
+        return u != null && matches(VINTED_HOSTS, u.getHost());
+    }
+
+    static boolean keepInApp(String host) {
+        if (host == null) return true;
+        for (String k : KEEP_IN_APP) if (host.equals(k) || host.endsWith("." + k)) return true;
+        return false;
+    }
+
+    /** Opens a URL in a Custom Tab (plain intent extras, no library) or any browser. No referrer is sent. */
+    void openExternal(Uri u) {
+        Intent it = new Intent(Intent.ACTION_VIEW, u);
+        it.addCategory(Intent.CATEGORY_BROWSABLE);
+        Bundle extras = new Bundle();
+        extras.putBinder("android.support.customtabs.extra.SESSION", null);
+        it.putExtras(extras);
+        it.putExtra("android.support.customtabs.extra.TOOLBAR_COLOR", getColor(R.color.bar_bg));
+        try { startActivity(it); } catch (ActivityNotFoundException e) { toast(R.string.no_app); }
+    }
+
+    void injectNow(WebView v, String url) {
+        if (isVinted(Uri.parse(url))) v.evaluateJavascript(injectJs, null);
     }
 
     class Client extends WebViewClient {
@@ -289,6 +475,12 @@ public class MainActivity extends Activity {
             if (scheme.equals("http") || scheme.equals("https")) {
                 String host = u.getHost() == null ? "" : u.getHost();
                 if (host.equals("play.google.com") || host.equals("apps.apple.com")) return true;
+                // Only links the user tapped; redirects (3-D Secure, sign-in) always stay in the app
+                if (req.isForMainFrame() && req.hasGesture() && !req.isRedirect() && !isVinted(u)
+                        && !keepInApp(host) && prefs.getBoolean("external_links", false)) {
+                    openExternal(u);
+                    return true;
+                }
                 return false;
             }
             if (scheme.equals("intent")) {
@@ -327,35 +519,52 @@ public class MainActivity extends Activity {
         }
 
         @Override
-        public void onPageCommitVisible(WebView v, String url) {
-            if (isVinted(Uri.parse(url))) v.evaluateJavascript(injectJs, null);
+        public void onPageCommitVisible(final WebView v, String url) {
+            if (!isVinted(Uri.parse(url))) { reveal.run(); return; }
+            // The next frame would show the new, unstyled page: hide until the CSS is in
+            v.setAlpha(0f);
+            ui.removeCallbacks(reveal);
+            ui.postDelayed(reveal, 800);
+            v.evaluateJavascript(injectJs, new ValueCallback<String>() {
+                @Override public void onReceiveValue(String ignored) {
+                    v.postVisualStateCallback(0, new WebView.VisualStateCallback() {
+                        @Override public void onComplete(long id) {
+                            ui.removeCallbacks(reveal);
+                            reveal.run();
+                        }
+                    });
+                }
+            });
         }
 
         @Override
         public void onPageFinished(WebView v, String url) {
             progress.setVisibility(View.GONE);
-            if (isVinted(Uri.parse(url))) v.evaluateJavascript(injectJs, null);
+            injectNow(v, url);
             CookieManager.getInstance().flush();
         }
 
         @Override
         public void doUpdateVisitedHistory(WebView v, String url, boolean reload) {
             updateTabFor(url);
-            // The site is a single-page app: re-inject on client-side navigations too
-            if (isVinted(Uri.parse(url))) v.evaluateJavascript(injectJs, null);
+            // Client-side navigations (history API) do not commit a new page: re-inject here too
+            injectNow(v, url);
         }
 
         @Override
         public void onReceivedError(WebView v, WebResourceRequest req, WebResourceError err) {
             if (!req.isForMainFrame()) return;
-            String url = req.getUrl().toString().replace("\"", "%22");
+            String url = TextUtils.htmlEncode(req.getUrl().toString());
             String html = "<html><head><meta name=viewport content='width=device-width'>"
-                    + "<style>body{font-family:sans-serif;text-align:center;padding:30vh 24px 0;color:#555}"
+                    + "<style>body{font-family:sans-serif;text-align:center;padding:30vh 24px 0;"
+                    + "background:" + hex(R.color.page_bg) + ";color:" + hex(R.color.nav_inactive) + "}"
                     + "a{display:inline-block;margin-top:16px;padding:12px 20px;border-radius:8px;"
-                    + "background:#0B8A94;color:#fff;text-decoration:none}</style></head><body>"
-                    + "<h3>No connection</h3><p>Check your internet connection.</p>"
-                    + "<a href=\"" + url + "\">Try again</a></body></html>";
-            v.loadDataWithBaseURL(null, html, "text/html", "utf-8", url);
+                    + "background:" + hex(R.color.accent) + ";color:#fff;text-decoration:none}</style></head><body>"
+                    + "<h3>" + TextUtils.htmlEncode(getString(R.string.offline_title)) + "</h3><p>"
+                    + TextUtils.htmlEncode(getString(R.string.offline_text)) + "</p>"
+                    + "<a href=\"" + url + "\">" + TextUtils.htmlEncode(getString(R.string.retry)) + "</a></body></html>";
+            v.loadDataWithBaseURL(null, html, "text/html", "utf-8", req.getUrl().toString());
+            reveal.run();
         }
     }
 
@@ -497,7 +706,7 @@ public class MainActivity extends Activity {
 
     void download(String url, String ua, String disposition, String mime) {
         if (!url.startsWith("http")) {
-            Toast.makeText(this, R.string.download_unsupported, Toast.LENGTH_SHORT).show();
+            toast(R.string.download_unsupported);
             return;
         }
         try {
@@ -511,9 +720,9 @@ public class MainActivity extends Activity {
             r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
             ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(r);
-            Toast.makeText(this, R.string.download_started, Toast.LENGTH_SHORT).show();
+            toast(R.string.download_started);
         } catch (Exception e) {
-            Toast.makeText(this, R.string.download_unsupported, Toast.LENGTH_SHORT).show();
+            toast(R.string.download_unsupported);
         }
     }
 
@@ -549,6 +758,20 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+    }
+
+    @Override
+    protected void onDestroy() {
+        ui.removeCallbacksAndMessages(null);
+        super.onDestroy();
+    }
+
+    void toast(int res) {
+        Toast.makeText(this, res, Toast.LENGTH_SHORT).show();
+    }
+
+    String hex(int colorRes) {
+        return String.format(Locale.ROOT, "#%06X", getColor(colorRes) & 0xFFFFFF);
     }
 
     int dp(int v) {

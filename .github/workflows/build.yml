@@ -1,0 +1,50 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Cache build tools
+        uses: actions/cache@v4
+        with:
+          path: tools
+          key: tools-${{ hashFiles('setup_tools.sh') }}
+      - name: Fetch tools
+        run: ./setup_tools.sh
+      - name: Debug build
+        run: TOOLS=$PWD/tools ./build.sh
+      - name: Release build
+        if: env.KEYSTORE_B64 != ''
+        env:
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: |
+          KEYSTORE=$RUNNER_TEMP/release.jks
+          echo "$KEYSTORE_B64" | base64 -d > "$KEYSTORE"
+          cp build/vinted-lite.apk "$RUNNER_TEMP/vinted-lite-debug.apk"
+          RELEASE=1 KEYSTORE=$KEYSTORE TOOLS=$PWD/tools ./build.sh
+          cp "$RUNNER_TEMP/vinted-lite-debug.apk" build/
+          rm -f "$KEYSTORE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vinted-lite-${{ github.sha }}
+          path: build/vinted-lite*.apk
+          if-no-files-found: error

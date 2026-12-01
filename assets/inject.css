@@ -1,29 +1,42 @@
-/* Vinted Lite - app look.
-   Currently only safe, generic rules. Page-specific selectors are added once the
-   signed-in DOM has been mapped (see docs/dom-map.md). */
+/* Vinted Lite: app look. Selectors are documented in docs/dom-map.md.
+   Prefer data-testid hooks; hashed class names change between deploys. */
 
-/* Ad slots */
+/* ---- Ads (not the 1x1 "ads-banner" bait element: hiding that trips ad-block detection) ---- */
+[data-testid="slot-container"],
+[data-testid="grid-item"]:has(> * > [data-testid="slot-container"]),
+[data-testid="grid-item"]:has(> [data-testid="slot-container"]),
 [id^="google_ads"],
 [id^="div-gpt-ad"],
 iframe[src*="doubleclick"],
-iframe[src*="googlesyndication"],
-[data-testid*="advertisement"],
-[data-testid*="ad-banner"] { display: none !important; }
+iframe[src*="googlesyndication"] { display: none !important; }
 
-/* "Get the app" banners */
-[data-testid*="app-banner"],
+/* ---- "Get the app" banners ---- */
+[data-testid="app-banner-wrapper"],
 [data-testid*="download-app"],
-[class*="smart-banner"],
-[class*="SmartBanner"],
 a[href*="play.google.com/store/apps/details?id=fr.vinted"],
-a[href$="/app"] { display: none !important; }
+a[href*="apps.apple.com"] { display: none !important; }
 
-/* Site footer (link lists) - not needed in an app */
-body > footer,
-#__next > footer,
-main ~ footer { display: none !important; }
+/* ---- Things the native shell already provides ---- */
+[data-testid="main-footer"],
+[data-testid="header-upload-item-button"],
+[data-testid="language-selector-button"],
+.vlite [class*="header__skip-to-content"] { display: none !important; }
 
-/* Native feel */
+/* Item page: category breadcrumbs (the report flag next to them stays) */
+ul:has(> li > a[data-testid="breadcrumb"]) { display: none !important; }
+
+/* ---- Cookie banner while the app answers it (see inject.js) ---- */
+html.vlite-consent #onetrust-banner-sdk,
+html.vlite-consent .onetrust-pc-dark-filter { display: none !important; }
+
+/* ---- Native feel ---- */
 * { -webkit-tap-highlight-color: transparent; }
 html, body { overscroll-behavior-y: none; }
 nav, header, button, [role="button"], [role="tab"] { -webkit-user-select: none; user-select: none; }
+html { background: rgb(var(--greyscale-level-6, 255, 255, 255)); }
+
+/* Item page: keep the sticky Buy / Make an offer bar clear of the gesture area */
+[data-testid="item-sticky-buttons"] { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+
+/* ---- Dark theme fixes (the site's own [data-theme=dark] tokens do the rest) ---- */
+html[data-theme="dark"] { color-scheme: dark; }

@@ -1,14 +1,39 @@
-// Vinted Lite - runs after every page load / navigation. __CSS__ is replaced by the app with inject.css.
+// Vinted Lite: runs on every page commit, load and history update; must stay idempotent.
+// MainActivity fills in the CSS, DARK and CONSENT placeholders (double-underscore names) before running it.
 (function () {
-  var id = 'vlite-style';
-  var el = document.getElementById(id);
-  if (!el) {
-    el = document.createElement('style');
-    el.id = id;
-    (document.head || document.documentElement).appendChild(el);
-  }
-  el.textContent = __CSS__;
-  document.documentElement.classList.add('vlite');
+  var d = document, h = d.documentElement;
+  if (!h) return;
 
-  // DOM restructuring goes here (only where CSS alone is not enough).
+  var el = d.getElementById('vlite-style');
+  if (!el) {
+    el = d.createElement('style');
+    el.id = 'vlite-style';
+    el.textContent = __CSS__;
+  }
+  if (!el.isConnected) (d.head || h).appendChild(el);
+  h.classList.add('vlite');
+
+  // The site ships a complete [data-theme=dark] token theme; switch it on with the system theme.
+  if (__DARK__ && h.getAttribute('data-theme') !== 'dark') h.setAttribute('data-theme', 'dark');
+  if (__DARK__ && !window.__vliteTheme && window.MutationObserver) {
+    window.__vliteTheme = 1;
+    new MutationObserver(function () {
+      if (h.getAttribute('data-theme') !== 'dark') h.setAttribute('data-theme', 'dark');
+    }).observe(h, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+
+  // Cookie consent: choose "necessary only" automatically (opt-in setting, on by default).
+  // The banner is hidden while this runs; the preference center stays reachable later.
+  if (__CONSENT__ && !window.__vliteConsent && d.cookie.indexOf('OptanonAlertBoxClosed') < 0) {
+    window.__vliteConsent = 1;
+    h.classList.add('vlite-consent');
+    var n = 0, t = setInterval(function () {
+      var b = d.getElementById('onetrust-reject-all-handler');
+      if (b) b.click();
+      if (b || ++n > 40 || d.cookie.indexOf('OptanonAlertBoxClosed') >= 0) {
+        clearInterval(t);
+        setTimeout(function () { h.classList.remove('vlite-consent'); }, 600);
+      }
+    }, 250);
+  }
 })();

@@ -1,0 +1,26 @@
+# Changelog
+
+## 1.1.0 (unreleased)
+- Dark mode now uses the site's own `[data-theme=dark]` design tokens instead of algorithmic darkening.
+- No more unstyled flash: the WebView stays hidden on cold start and on each page commit until
+  the styling is in (with a timeout as a fallback).
+- Settings dialog (long-press Profile): market picker for all Vinted domains (default from the
+  system region), automatic "necessary only" cookie consent (on by default), third-party cookie
+  toggle, opening other websites in the browser or a Custom Tab (off by default; payment and
+  sign-in redirects always stay in the app), clear cache, clear cookies and site data.
+- Deep links and `isVinted()` cover all Vinted market domains.
+- Blocklist: Vinted's telemetry endpoints (`metrics-ingress-web.svc.vinted.com`,
+  `logs-ingress.svc.vinted.com`, `metrics.vinted.lt`) and `conn-check.icg-in.com`.
+- CSS: hides ad slots, the app banner, the footer, the header sell/language buttons and the
+  item-page breadcrumbs. Leaves the ad-block bait element alone.
+- Profile tab: looks for your own profile link only in the header (it used to pick the seller on
+  item pages) and remembers it per market.
+- The offline page follows the theme and is localizable.
+- Build: `VERSION` file, generated `BuildConfig` (`DEBUG`, version), release signing through
+  environment variables, a 100 KB size check, and a GitHub Actions workflow.
+- Release builds turn off WebView debugging; debug builds log blocked hosts.
+- Accent colours match the site.
+
+## 1.0.0
+- First version: WebView shell, native bottom navigation, host blocking, CSS/JS injection, photo
+  upload with camera, downloads, deep links.

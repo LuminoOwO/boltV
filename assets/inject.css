@@ -40,3 +40,5 @@ html { background: rgb(var(--greyscale-level-6, 255, 255, 255)); }
 
 /* ---- Dark theme fixes (the site's own [data-theme=dark] tokens do the rest) ---- */
 html[data-theme="dark"] { color-scheme: dark; }
+/* Home hero "Ready to clear out your space?" card hard-codes #fff */
+html[data-theme="dark"] [class*="seller-promotion__temp-banner"] { background: rgb(var(--greyscale-level-6)) !important; }

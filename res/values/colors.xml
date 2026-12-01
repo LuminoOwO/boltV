@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accent">#0B8A94</color>
+    <color name="bar_bg">#FFFFFF</color>
+    <color name="nav_inactive">#6E6E6E</color>
+    <color name="divider">#1F000000</color>
+    <color name="icon_bg">#0B8A94</color>
+    <bool name="light_bars">true</bool>
+</resources>

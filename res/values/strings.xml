@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Vinted Lite</string>
+    <string name="tab_home">Home</string>
+    <string name="tab_search">Search</string>
+    <string name="tab_sell">Sell</string>
+    <string name="tab_inbox">Inbox</string>
+    <string name="tab_profile">Profile</string>
+    <string name="pick_photos">Choose photos</string>
+    <string name="download_started">Download started</string>
+    <string name="download_unsupported">This download is not supported</string>
+</resources>

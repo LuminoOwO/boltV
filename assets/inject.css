@@ -1,0 +1,29 @@
+/* Vinted Lite - app look.
+   Currently only safe, generic rules. Page-specific selectors are added once the
+   signed-in DOM has been mapped (see docs/dom-map.md). */
+
+/* Ad slots */
+[id^="google_ads"],
+[id^="div-gpt-ad"],
+iframe[src*="doubleclick"],
+iframe[src*="googlesyndication"],
+[data-testid*="advertisement"],
+[data-testid*="ad-banner"] { display: none !important; }
+
+/* "Get the app" banners */
+[data-testid*="app-banner"],
+[data-testid*="download-app"],
+[class*="smart-banner"],
+[class*="SmartBanner"],
+a[href*="play.google.com/store/apps/details?id=fr.vinted"],
+a[href$="/app"] { display: none !important; }
+
+/* Site footer (link lists) - not needed in an app */
+body > footer,
+#__next > footer,
+main ~ footer { display: none !important; }
+
+/* Native feel */
+* { -webkit-tap-highlight-color: transparent; }
+html, body { overscroll-behavior-y: none; }
+nav, header, button, [role="button"], [role="tab"] { -webkit-user-select: none; user-select: none; }

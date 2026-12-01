@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- original hanger mark -->
+    <path android:pathData="M48.5,38 A5.5,5.5 0 1,1 54,43.5 V47 M54,47 L32,62.5 H76 Z"
+        android:fillColor="#00000000" android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <!-- small bolt = "Lite" -->
+    <path android:pathData="M56,66 L50,74 H54.5 L52,81 L59,72 H54.5 Z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

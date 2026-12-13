@@ -1,6 +1,8 @@
 # Changelog
 
 ## 1.1.0 (unreleased)
+- New package id `io.github.luminoowo.vintedlite` (was `io.github.luminoowo.vintedlite`). It installs as a
+  separate app: uninstall 1.0 first, and sign in again.
 - Dark mode now uses the site's own `[data-theme=dark]` design tokens instead of algorithmic darkening.
 - No more unstyled flash: the WebView stays hidden on cold start and on each page commit until
   the styling is in (with a timeout as a fallback).

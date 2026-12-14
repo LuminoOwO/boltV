@@ -14,7 +14,7 @@
   sign-in redirects always stay in the app), clear cache, clear cookies and site data.
 - Deep links and `isVinted()` cover all Vinted market domains.
 - Blocklist: Vinted's telemetry endpoints (`metrics-ingress-web.svc.vinted.com`,
-  `logs-ingress.svc.vinted.com`, `metrics.vinted.lt`) and `conn-check.icg-in.com`.
+  `logs-ingress.svc.vinted.com`) and `conn-check.icg-in.com`.
 - CSS: hides ad slots, the app banner, the footer, the header sell/language buttons and the
   item-page breadcrumbs. Leaves the ad-block bait element alone.
 - Profile tab: looks for your own profile link only in the header (it used to pick the seller on

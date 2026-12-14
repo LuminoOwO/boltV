@@ -11,3 +11,7 @@ Ideas for later, not planned work. Add new ones at the end.
   bundled and safe by default, as opposed to user mods from storage. Notes: the built-in mods in
   `assets/mods/` (app-look, hide-ads, inbox-tabs, item-page) already work this way; this would add
   more of them, maybe an "official" label in the Mods dialog, and a warning for user mods.
+- **Optional Gecko build.** A separate build option (not the default) that uses GeckoView,
+  Firefox's engine, instead of Android's WebView. Low priority: the default build stays small
+  (GeckoView adds roughly 50-100 MB), and the app's own blocking already covers the one site it
+  shows. Notes: would need its own request blocking, cookie handling and injection paths.

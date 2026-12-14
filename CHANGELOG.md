@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.1.0 (unreleased)
+- License: GPL-3.0-or-later.
 - Fix: crash on start on Android 14 and newer (the notification check's background job needs the
   `ACCESS_NETWORK_STATE` permission there). Scheduling problems no longer stop the app.
 - Renamed to **boltV** (package `io.github.luminoowo.boltv`; installs as a new app, sign in again).

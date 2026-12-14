@@ -81,6 +81,12 @@ docs/                                     DOM map (dom-map.md), mods (MODS.md), 
 scripts/theme.py                          builds theme.css from the site's colour tokens
 ```
 
+## License
+boltV is free software: you can redistribute it and/or modify it under the terms of the
+[GNU General Public License](LICENSE) as published by the Free Software Foundation, either
+version 3 of the License, or (at your option) any later version (SPDX: `GPL-3.0-or-later`).
+It comes with no warranty. Anyone who distributes a modified boltV has to publish its source.
+
 ## Credits
 - UI icons: shapes after [Material Icons](https://fonts.google.com/icons) by Google, Apache License 2.0.
 - The boltV logo is original artwork made for this project.

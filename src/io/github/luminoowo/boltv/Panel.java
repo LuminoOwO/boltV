@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.luminoowo.boltv;
 
 import android.view.View;

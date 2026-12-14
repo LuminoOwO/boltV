@@ -6,6 +6,12 @@
 #   RELEASE=1 KEYSTORE=/path/release.jks KEY_ALIAS=boltv \
 #   KEYSTORE_PASS=... [KEY_PASS=...] TOOLS=$PWD/tools ./build.sh
 #                                            release build; the keystore must live outside the repo
+#   INSPECT=1 (with RELEASE=1)              local test build: release-signed (installs over a release)
+#                                            but with WebView debugging; never publish one
+#
+# Versions: VERSION holds the version being worked on. versionCode = 20000 + number of commits, so
+# every build of a later commit installs as an update. Only a build of the commit tagged v<VERSION>
+# is called <VERSION>; any other build is <VERSION>-dev.<commits>.
 set -euo pipefail
 cd "$(dirname "$0")"
 T=${TOOLS:-$PWD/tools}
@@ -15,10 +21,14 @@ DX=$(ls "$T"/d2j/*/lib/dx-*.jar)
 SIGNER=$T/signer.jar
 
 VERSION_NAME=$(tr -d ' \n' < VERSION)
-IFS=. read -r MAJ MIN PAT <<< "$VERSION_NAME"
-VERSION_CODE=$((MAJ * 10000 + MIN * 100 + PAT))
+COMMITS=$(git rev-list --count HEAD 2>/dev/null || echo 0)
+# 1.1.0 and older used MAJ*10000+MIN*100+PAT (1.1.0 = 10100); 20000+ keeps every new build above them.
+VERSION_CODE=$((20000 + COMMITS))
+if [ "$(git describe --tags --exact-match 2>/dev/null)" != "v$VERSION_NAME" ] || [ -n "$(git status --porcelain 2>/dev/null)" ]; then
+  VERSION_NAME="$VERSION_NAME-dev.$COMMITS"
+fi
 RELEASE=${RELEASE:-0}
-DEBUG=true; [ "$RELEASE" = 1 ] && DEBUG=false
+DEBUG=true; [ "$RELEASE" = 1 ] && [ "${INSPECT:-0}" != 1 ] && DEBUG=false
 
 rm -rf build && mkdir -p build/{flat,gen/io/github/luminoowo/boltv,classes,apk}
 
@@ -51,6 +61,7 @@ if [ "$RELEASE" = 1 ]; then
   java -jar "$SIGNER" -a build/apk/unsigned.apk -o build/out --ks "$KEYSTORE" --ksAlias "$KEY_ALIAS" \
     --ksPass "$KEYSTORE_PASS" --ksKeyPass "${KEY_PASS:-$KEYSTORE_PASS}" >/dev/null
   OUT=build/boltv-$VERSION_NAME.apk
+  [ "${INSPECT:-0}" = 1 ] && OUT=build/boltv-$VERSION_NAME-inspect.apk
 else
   java -jar "$SIGNER" -a build/apk/unsigned.apk -o build/out >/dev/null
   OUT=build/boltv.apk
@@ -58,4 +69,5 @@ fi
 cp build/out/*.apk "$OUT"
 SIZE=$(stat -c %s "$OUT")
 echo "$OUT  $VERSION_NAME ($VERSION_CODE)  $SIZE bytes"
-[ "$SIZE" -lt 102400 ] || { echo "APK exceeds the 100 KB budget" >&2; exit 1; }
+# No hard budget any more, but stay lean: this flags accidental bloat (e.g. an image asset).
+[ "$SIZE" -lt 307200 ] || { echo "APK is over 300 KB: something got bloated" >&2; exit 1; }

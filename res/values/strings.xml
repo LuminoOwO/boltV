@@ -83,4 +83,5 @@
     <string name="clear">Clear</string>
     <string name="cache_cleared">Cache cleared</string>
     <string name="data_cleared">Cookies and site data cleared</string>
+    <string name="close_viewer">Close</string>
 </resources>

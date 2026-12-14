@@ -65,6 +65,59 @@
     };
   }
 
+  // Pages open as new layers in the app (window.boltvApp, MainActivity.Bridge), so Back shows the
+  // page underneath exactly as it was, like the official app. Flows that must stay in one page
+  // (checkout, sign-in) are left alone.
+  var app = window.boltvApp;
+  if (app && !window.__boltvLinks) {
+    window.__boltvLinks = 1;
+    var flow = /^\/(checkout|transaction|session|member\/(login|signup|register)|oauth|auth|payments|wallet\/(setup|payout))/;
+    var pushable = function (u) {
+      return u.origin === location.origin && u.pathname !== location.pathname
+        && !flow.test(location.pathname) && !flow.test(u.pathname) && !/\/logout/.test(u.pathname);
+    };
+    window.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var t = e.target;
+      // Item photos: the app's full-screen viewer instead of the site's
+      var ph = t.closest && t.closest('[class*="item-photos"] [data-testid^="item-photo-"]');
+      if (ph && /^\/items\/\d+/.test(location.pathname)) {
+        var imgs = d.querySelectorAll('[class*="item-photos"] img[data-testid^="item-photo-"]'), list = [], at = 0;
+        var mine = ph.querySelector('img') || ph;
+        for (var k = 0; k < imgs.length; k++) {
+          var src = imgs[k].currentSrc || imgs[k].src;
+          if (!src || list.indexOf(src) >= 0) continue;
+          if (imgs[k] === mine) at = list.length;
+          list.push(src);
+        }
+        if (list.length) {
+          e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+          app.photos(JSON.stringify(list), at);
+          return;
+        }
+      }
+      var a = t.closest && t.closest('a[href]');
+      if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+      var u;
+      try { u = new URL(a.href, location.href); } catch (x) { return; }
+      if (!pushable(u)) return;
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      app.open(u.href);
+    }, true);
+    // The search field outside the catalog (Home): results open as their own page
+    window.addEventListener('submit', function (e) {
+      var f = e.target;
+      if (!f || !f.getAttribute || f.method.toLowerCase() !== 'get') return;
+      var u;
+      try { u = new URL(f.getAttribute('action') || location.pathname, location.href); } catch (x) { return; }
+      if (u.pathname !== '/catalog' || location.pathname === '/catalog' || !pushable(u)) return;
+      var q = new URLSearchParams(new FormData(f));
+      if (!q.get('search_text')) return;
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      app.open(u.origin + u.pathname + '?' + q.toString());
+    }, true);
+  }
+
   // The mod API: what mods get as `boltv` (see docs/MODS.md).
   var api = window.boltv;
   if (!api) {

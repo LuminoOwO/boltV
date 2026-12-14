@@ -86,19 +86,32 @@ public class MainActivity extends Activity {
     /** Web page per tab; null = a native panel (Browse, Profile). */
     static final String[] TAB_PATHS = {"/", null, "/items/new", "/inbox", null};
 
+    /** One page on a tab's stack. web is null while it is unloaded (memory cap or restored state). */
+    static final class Layer {
+        String url;
+        WebView web;
+        long shown;
+        Layer(String url) { this.url = url; }
+    }
+    /** Live WebViews kept at most; older hidden pages are unloaded and reload when shown again. */
+    static final int MAX_LIVE = 8;
+    /** Per tab: the pages opened on it. Home, Sell and Inbox have their root page at index 0. */
+    @SuppressWarnings("unchecked")
+    final ArrayList<Layer>[] stacks = new ArrayList[5];
+    int tab = 0;
+    FrameLayout content;
+    View navBar, navLine;
+    /** The WebView on screen, or the last one shown (never null after onCreate). */
     WebView web;
     ProfilePanel profile;
     BrowsePanel browse;
     SettingsPanel settings;
     /** Set before recreate() (colour change) so the settings page opens again. */
     boolean settingsReopen;
-    /** The panel shown or last opened, and its tab. */
-    Panel panel;
-    int panelTab = -1;
-    /** History index of the first page opened from a panel; Back there returns to the panel. */
-    int panelIndex = -1;
-    boolean panelPending;
+    final boolean[] panelShown = new boolean[5];
     ProgressBar progress;
+    PhotoViewer viewer;
+    ImageCache images;
     final ImageView[] tabIcons = new ImageView[5];
     final TextView[] tabTexts = new TextView[5];
     TextView inboxBadge;
@@ -116,9 +129,6 @@ public class MainActivity extends Activity {
     String coreJs, coreCss, injectJs;
     final Set<String> blocked = new HashSet<String>();
     final Set<String> loggedBlocked = new HashSet<String>();
-    final Runnable reveal = new Runnable() {
-        @Override public void run() { web.setAlpha(1f); web.setVisibility(View.VISIBLE); }
-    };
 
     ValueCallback<Uri[]> fileCallback;
     Uri cameraUri;
@@ -135,16 +145,17 @@ public class MainActivity extends Activity {
         inactive = getColor(R.color.nav_inactive);
         loadAssets();
 
+        images = new ImageCache(this);
+        images.startSession();
+        CookieManager.getInstance().setAcceptCookie(true);
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
 
-        FrameLayout content = new FrameLayout(this);
+        content = new FrameLayout(this);
         content.setBackgroundColor(getColor(R.color.page_bg));
-        web = new WebView(this);
-        web.setBackgroundColor(getColor(R.color.page_bg));
-        // Hidden until the first page is styled, so the unstyled site never flashes on cold start
-        web.setVisibility(View.INVISIBLE);
-        content.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        // Panels at the bottom: pages opened from them go on top (addPageView)
         profile = new ProfilePanel(this);
         browse = new BrowsePanel(this);
         content.addView(profile.view(), new FrameLayout.LayoutParams(-1, -1));
@@ -157,28 +168,36 @@ public class MainActivity extends Activity {
         progress.setProgressTintList(ColorStateList.valueOf(accent));
         progress.setVisibility(View.GONE);
         content.addView(progress, new FrameLayout.LayoutParams(-1, dp(3), Gravity.TOP));
+        viewer = new PhotoViewer(this);
+        content.addView(viewer.view(), new FrameLayout.LayoutParams(-1, -1));
         root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        View divider = new View(this);
-        divider.setBackgroundColor(getColor(R.color.divider));
-        root.addView(divider, new LinearLayout.LayoutParams(-1, 1));
-        root.addView(buildNav(), new LinearLayout.LayoutParams(-1, dp(60)));
+        navLine = new View(this);
+        navLine.setBackgroundColor(getColor(R.color.divider));
+        root.addView(navLine, new LinearLayout.LayoutParams(-1, 1));
+        navBar = buildNav();
+        root.addView(navBar, new LinearLayout.LayoutParams(-1, dp(NAV_DP)));
 
         setContentView(root);
-        setupWebView();
+        for (int i = 0; i < 5; i++) stacks[i] = new ArrayList<Layer>();
         Notifier.schedule(this);
-        ui.postDelayed(reveal, 4000); // safety net if the first page never commits
 
-        if (saved == null || web.restoreState(saved) == null) {
+        if (saved != null && restoreStacks(saved)) {
+            refresh();
+        } else {
+            stacks[0].add(new Layer(base() + "/"));
+            refresh();
             Uri data = getIntent().getData();
-            web.loadUrl(isVinted(data) ? data.toString() : base() + "/");
+            if (isVinted(data)) openLink(data.toString());
             // First start in a region without its own Vinted site: ask once instead of leaving
             // the user on vinted.com's country chooser.
-            if (!prefs.contains("market") && regionMarket() == null && !isVinted(data)) pickMarket();
+            else if (!prefs.contains("market") && regionMarket() == null) pickMarket();
         }
-        if (saved != null && saved.getInt("panel_tab", -1) >= 0) openTab(saved.getInt("panel_tab", -1));
         if (saved != null && saved.getBoolean("settings_open")) settings.show();
     }
+
+    /** Bottom bar height, as in the official app. */
+    static final int NAV_DP = 52;
 
     String base() {
         return "https://www.vinted." + market;
@@ -284,6 +303,7 @@ public class MainActivity extends Activity {
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setBackgroundColor(getColor(R.color.bar_bg));
+        nav.setClickable(true);
         TypedValue ripple = new TypedValue();
         getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true);
 
@@ -291,7 +311,8 @@ public class MainActivity extends Activity {
             final int idx = i;
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(LinearLayout.VERTICAL);
-            item.setGravity(Gravity.CENTER);
+            item.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+            item.setPadding(0, dp(6), 0, 0);
             item.setBackgroundResource(ripple.resourceId);
 
             ImageView icon = new ImageView(this);
@@ -314,12 +335,13 @@ public class MainActivity extends Activity {
                 bl.leftMargin = dp(26);
                 iconBox.addView(inboxBadge, bl);
             }
-            item.addView(iconBox, new LinearLayout.LayoutParams(dp(48), dp(26)));
+            item.addView(iconBox, new LinearLayout.LayoutParams(dp(48), dp(24)));
 
             TextView label = new TextView(this);
             label.setText(TAB_LABELS[i]);
             label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            label.setPadding(0, dp(2), 0, 0);
+            label.setIncludeFontPadding(false);
+            label.setPadding(0, dp(3), 0, 0);
             label.setGravity(Gravity.CENTER);
             label.setSingleLine(true);
             item.addView(label, new LinearLayout.LayoutParams(-2, -2));
@@ -330,7 +352,11 @@ public class MainActivity extends Activity {
             });
             if (i == 0) {
                 item.setOnLongClickListener(new View.OnLongClickListener() {
-                    @Override public boolean onLongClick(View v) { web.reload(); return true; }
+                    @Override public boolean onLongClick(View v) {
+                        Layer t = top(tab);
+                        if (t != null && t.web != null) t.web.reload();
+                        return true;
+                    }
                 });
             } else if (i == 4) {
                 item.setOnLongClickListener(new View.OnLongClickListener() {
@@ -345,38 +371,230 @@ public class MainActivity extends Activity {
         return nav;
     }
 
-    void openTab(int i) {
-        settings.close();
-        panelIndex = -1;
-        panelPending = false;
-        profile.hide();
-        browse.hide();
-        if (TAB_PATHS[i] != null) {
-            panel = null;
-            panelTab = -1;
-            web.loadUrl(base() + TAB_PATHS[i]);
-            return;
-        }
-        panel = i == 1 ? browse : profile;
-        panelTab = i;
-        highlight(i);
-        panel.show();
+    // ---------- Tabs and page layers ----------
+
+    /** Number of pages that belong to a tab itself (its root page) and are never closed by Back. */
+    static int base(int t) {
+        return TAB_PATHS[t] != null ? 1 : 0;
     }
 
-    /** A row/tile of a panel: opens the page; Back from it returns to the panel. */
+    Panel panelOf(int t) {
+        return t == 1 ? browse : t == 4 ? profile : null;
+    }
+
+    Layer top(int t) {
+        ArrayList<Layer> st = stacks[t];
+        return st.isEmpty() ? null : st.get(st.size() - 1);
+    }
+
+    /** A tab tapped in the bottom bar. Tapping the open tab again goes back to its start. */
+    void openTab(int i) {
+        settings.close();
+        viewer.close();
+        if (i == tab) {
+            if (stacks[i].size() > base(i)) {
+                popTo(i, base(i));
+            } else if (panelOf(i) != null) {
+                panelOf(i).show();
+            } else {
+                Layer t = top(i);
+                if (t != null && t.web != null) t.web.evaluateJavascript("window.scrollTo({top:0,behavior:'smooth'})", null);
+            }
+            return;
+        }
+        tab = i;
+        if (TAB_PATHS[i] != null && stacks[i].isEmpty()) stacks[i].add(new Layer(base() + TAB_PATHS[i]));
+        if (panelOf(i) != null && !panelShown[i] && stacks[i].isEmpty()) {
+            panelShown[i] = true;
+            panelOf(i).show(); // may open a page (Browse without a category tree)
+        } else if (i == 4 && stacks[i].isEmpty()) {
+            profile.refreshUser();
+        }
+        refresh();
+    }
+
+    /** Opens a page on top of the current tab; Back closes it and shows what was under it, unchanged. */
+    void push(String url) {
+        settings.close();
+        viewer.close();
+        ArrayList<Layer> st = stacks[tab];
+        Layer under = top(tab);
+        Layer l = new Layer(url);
+        st.add(l);
+        live(l);
+        trim();
+        l.web.setTranslationX(content.getWidth() * 0.25f);
+        l.web.animate().translationX(0).setDuration(180).withEndAction(new Runnable() {
+            @Override public void run() { refresh(); }
+        }).start();
+        // the page under stays visible during the slide; refresh() hides it afterwards
+        if (under != null && under.web != null) under.web.setVisibility(View.VISIBLE);
+        l.web.setVisibility(View.VISIBLE);
+        current(l.web);
+        highlight(tab);
+        updateChrome();
+    }
+
+    /** A Vinted link opened by a tap (bridge), a deep link or a notification. */
+    void openLink(String url) {
+        Uri u = Uri.parse(url);
+        if (!isVinted(u)) return;
+        String p = u.getPath() == null ? "/" : u.getPath();
+        // Links to a tab's own start page switch to that tab
+        if ((p.equals("/") || p.length() == 0) && u.getQuery() == null) { if (tab != 0) openTab(0); popTo(0, 1); return; }
+        if (p.equals("/inbox") && u.getQuery() == null) { if (tab != 3) openTab(3); popTo(3, 1); return; }
+        if (p.equals("/items/new") && u.getQuery() == null) { if (tab != 2) openTab(2); return; }
+        push(url);
+    }
+
+    /** Closes the pages of tab t above the first n. */
+    void popTo(int t, int n) {
+        ArrayList<Layer> st = stacks[t];
+        while (st.size() > n) destroy(st.remove(st.size() - 1));
+        refresh();
+    }
+
+    /** Back from the top page: slides it out and shows the page under it. */
+    void pop() {
+        ArrayList<Layer> st = stacks[tab];
+        final Layer l = st.remove(st.size() - 1);
+        Layer under = top(tab);
+        if (under != null) live(under);
+        if (under != null) under.web.setVisibility(View.VISIBLE);
+        else if (panelOf(tab) != null) panelOf(tab).view().setVisibility(View.VISIBLE);
+        if (l.web == null) { refresh(); return; }
+        l.web.animate().translationX(content.getWidth() * 0.25f).alpha(0f).setDuration(160).withEndAction(new Runnable() {
+            @Override public void run() { destroy(l); }
+        }).start();
+        refresh(l);
+    }
+
+    void destroy(Layer l) {
+        if (l.web == null) return;
+        WebView w = l.web;
+        l.web = null;
+        w.animate().cancel();
+        content.removeView(w);
+        w.stopLoading();
+        w.setWebChromeClient(null);
+        w.destroy();
+    }
+
+    /** Makes sure a page has a live WebView (it reloads its last URL if it was unloaded). */
+    void live(Layer l) {
+        if (l.web != null) return;
+        l.web = newWeb();
+        content.addView(l.web, content.indexOfChild(settings.view()), new FrameLayout.LayoutParams(-1, -1));
+        l.web.loadUrl(l.url);
+    }
+
+    /** Unloads the longest-hidden pages above the memory cap (roots stay). */
+    void trim() {
+        while (true) {
+            int liveCount = 0;
+            Layer oldest = null;
+            for (int t = 0; t < 5; t++) {
+                for (int k = 0; k < stacks[t].size(); k++) {
+                    Layer l = stacks[t].get(k);
+                    if (l.web == null) continue;
+                    liveCount++;
+                    boolean visible = t == tab && k == stacks[t].size() - 1;
+                    if (!visible && k >= base(t) && (oldest == null || l.shown < oldest.shown)) oldest = l;
+                }
+            }
+            if (liveCount <= MAX_LIVE || oldest == null) return;
+            String u = oldest.web.getUrl();
+            if (u != null && u.startsWith("http")) oldest.url = u;
+            destroy(oldest);
+        }
+    }
+
+    void refresh() {
+        refresh(null);
+    }
+
+    /** Shows the current tab's top page (or its panel) and hides everything else; keep stays as it is. */
+    void refresh(Layer keep) {
+        Layer t = top(tab);
+        if (t != null) live(t);
+        for (int k = 0; k < 5; k++) {
+            Panel pn = panelOf(k);
+            if (pn != null) pn.view().setVisibility(k == tab && t == null ? View.VISIBLE : View.GONE);
+            for (Layer l : stacks[k]) {
+                if (l.web == null || l == keep) continue;
+                boolean on = l == t;
+                if (on && l.web.getVisibility() != View.VISIBLE) l.web.setVisibility(View.VISIBLE);
+                if (!on && l.web.getVisibility() != View.GONE) {
+                    l.web.setVisibility(View.GONE);
+                    l.web.onPause();
+                }
+            }
+        }
+        if (t != null) current(t.web);
+        else progress.setVisibility(View.GONE);
+        highlight(tab);
+        updateChrome();
+    }
+
+    /** The WebView now on screen. */
+    void current(WebView w) {
+        if (w == null) return;
+        w.onResume();
+        if (web != w) {
+            web = w;
+            progress.setVisibility(w.getProgress() < 100 ? View.VISIBLE : View.GONE);
+            progress.setProgress(w.getProgress());
+        }
+        for (int k = 0; k < 5; k++) for (Layer l : stacks[k]) if (l.web == w) l.shown = System.currentTimeMillis();
+    }
+
+    /** The visible page, if a WebView is on screen. */
+    WebView visibleWeb() {
+        Layer t = top(tab);
+        return t == null ? null : t.web;
+    }
+
+    /** A WebView that shows a Vinted page, for requests made by the site itself (visible one first). */
+    WebView anyVintedWeb() {
+        WebView v = visibleWeb();
+        if (v != null && v.getUrl() != null && isVinted(Uri.parse(v.getUrl()))) return v;
+        for (int k = 0; k < 5; k++) for (Layer l : stacks[k])
+            if (l.web != null && l.web.getUrl() != null && isVinted(Uri.parse(l.web.getUrl()))) return l.web;
+        return null;
+    }
+
+    Layer layerOf(WebView v) {
+        for (int k = 0; k < 5; k++) for (Layer l : stacks[k]) if (l.web == v) return l;
+        return null;
+    }
+
+    void forEachWeb(ValueCallback<WebView> f) {
+        for (int k = 0; k < 5; k++) for (Layer l : stacks[k]) if (l.web != null) f.onReceiveValue(l.web);
+    }
+
+    /** Closes every page and starts again on Home (market change, cleared data). */
+    void resetAll() {
+        for (int k = 0; k < 5; k++) {
+            for (Layer l : stacks[k]) destroy(l);
+            stacks[k].clear();
+            panelShown[k] = false;
+        }
+        tab = 0;
+        stacks[0].add(new Layer(base() + "/"));
+        refresh();
+    }
+
+    /** A row/tile of a panel: opens the page on top of it; Back returns to the panel. */
     void openFromPanel(String path) {
-        if (panel != null) panel.hide();
-        panelPending = true;
-        web.loadUrl(path.startsWith("http") ? path : base() + path);
-        highlight(panelTab);
+        push(path.startsWith("http") ? path : base() + path);
     }
 
     /** The Browse search field: the site's catalog page with its search box focused. */
     void openSearch() {
         openFromPanel("/catalog");
-        searchFocusPending = true;
+        searchFocus = web;
     }
-    boolean searchFocusPending;
+    WebView searchFocus;
 
     void highlight(int sel) {
         for (int i = 0; i < 5; i++) {
@@ -387,20 +605,41 @@ public class MainActivity extends Activity {
         }
     }
 
-    void updateTabFor(String url) {
-        Uri u = Uri.parse(url);
-        if (!isVinted(u)) return;
-        String p = u.getPath() == null ? "/" : u.getPath();
-        int sel = -1;
-        if (p.equals("/") || p.length() == 0) sel = 0;
-        else if (p.startsWith("/catalog")) sel = 1;
-        else if (p.startsWith("/items/new")) sel = 2;
-        else if (p.startsWith("/inbox") || p.startsWith("/member/notifications")) sel = 3;
-        else if (p.equals(prefs.getString("profile_" + market, "")) || p.startsWith("/settings")
-                || p.startsWith("/member/items/favourite_list") || p.startsWith("/my_orders")) sel = 4;
-        if (panel != null && (panel.visible() || (panelIndex >= 0 && web.copyBackForwardList().getCurrentIndex() >= panelIndex)))
-            sel = panelTab;
-        highlight(sel);
+    /** Like the official app, item pages and checkout have no bottom bar. */
+    void updateChrome() {
+        WebView v = visibleWeb();
+        String p = "";
+        if (v != null && v.getUrl() != null) {
+            Uri u = Uri.parse(v.getUrl());
+            p = u.getPath() == null ? "" : u.getPath();
+        } else if (v != null) {
+            Layer l = layerOf(v);
+            if (l != null) p = Uri.parse(l.url).getPath();
+            if (p == null) p = "";
+        }
+        boolean full = p.matches("/items/\\d+.*") || p.startsWith("/checkout") || p.startsWith("/transaction");
+        int vis = full ? View.GONE : View.VISIBLE;
+        if (navBar.getVisibility() != vis) {
+            navBar.setVisibility(vis);
+            navLine.setVisibility(vis);
+        }
+    }
+
+    boolean restoreStacks(Bundle b) {
+        boolean any = false;
+        for (int k = 0; k < 5; k++) {
+            ArrayList<String> urls = b.getStringArrayList("stack_" + k);
+            if (urls == null) continue;
+            for (String u : urls) stacks[k].add(new Layer(u));
+            any |= !urls.isEmpty();
+        }
+        if (stacks[0].isEmpty()) stacks[0].add(new Layer(base() + "/"));
+        tab = Math.max(0, Math.min(4, b.getInt("tab", 0)));
+        if (panelOf(tab) != null) panelShown[tab] = true;
+        if (tab == 1 && stacks[1].isEmpty()) browse.show();
+        if (tab == 4 && stacks[4].isEmpty()) profile.show();
+        live(stacks[0].get(0)); // Home always loaded
+        return any || b.containsKey("tab");
     }
 
     // ---------- Settings ----------
@@ -415,8 +654,7 @@ public class MainActivity extends Activity {
         if (m.equals(market)) return;
         market = m;
         prefs.edit().putString("market", market).apply();
-        web.clearHistory();
-        web.loadUrl(base() + "/");
+        resetAll();
     }
 
     void pickMarket() {
@@ -449,12 +687,12 @@ public class MainActivity extends Activity {
                         WebStorage.getInstance().deleteAllData();
                         web.clearCache(true);
                         web.clearFormData();
-                        web.clearHistory();
+                        images.clearAll();
                         SharedPreferences.Editor e = prefs.edit();
                         for (String k : prefs.getAll().keySet()) if (k.startsWith("profile_")) e.remove(k);
                         e.apply();
                         toast(R.string.data_cleared);
-                        web.loadUrl(base() + "/");
+                        resetAll();
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -463,7 +701,23 @@ public class MainActivity extends Activity {
 
     // ---------- WebView ----------
 
-    void setupWebView() {
+    WebView spare;
+
+    /** A configured WebView for a new page; one is kept ready so opening a page does not wait for it. */
+    WebView newWeb() {
+        WebView w = spare != null ? spare : makeWeb();
+        spare = null;
+        ui.postDelayed(new Runnable() {
+            @Override public void run() { if (spare == null && !isFinishing()) spare = makeWeb(); }
+        }, 1500);
+        return w;
+    }
+
+    WebView makeWeb() {
+        final WebView web = new WebView(this);
+        web.setBackgroundColor(getColor(R.color.page_bg));
+        // Hidden until the page is styled, so the unstyled site never flashes
+        web.setAlpha(0f);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -480,12 +734,9 @@ public class MainActivity extends Activity {
         // providers) fall back to algorithmic darkening.
         if (android.os.Build.VERSION.SDK_INT >= 33) s.setAlgorithmicDarkeningAllowed(true);
 
-        CookieManager cm = CookieManager.getInstance();
-        cm.setAcceptCookie(true);
-        cm.setAcceptThirdPartyCookies(web, prefs.getBoolean("third_party_cookies", true));
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, prefs.getBoolean("third_party_cookies", true));
 
-        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
-
+        web.addJavascriptInterface(new Bridge(web), "boltvApp");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         web.setDownloadListener(new DownloadListener() {
@@ -494,6 +745,50 @@ public class MainActivity extends Activity {
                 download(url, ua, disposition, mime);
             }
         });
+        return web;
+    }
+
+    void reveal(final WebView v) {
+        v.animate().cancel();
+        v.setAlpha(1f);
+    }
+
+    /**
+     * What page scripts in boltV's WebViews can ask of the app (inject.js uses it): open a Vinted
+     * link as a new page, show photos full screen. Anything else is ignored.
+     */
+    final class Bridge {
+        final WebView owner;
+        Bridge(WebView w) { owner = w; }
+
+        @android.webkit.JavascriptInterface
+        public void open(final String url) {
+            ui.post(new Runnable() {
+                @Override public void run() {
+                    if (owner != visibleWeb() || url == null) return;
+                    Uri u = Uri.parse(url);
+                    if (!"https".equals(u.getScheme()) || !isVinted(u)) return;
+                    openLink(url);
+                }
+            });
+        }
+
+        @android.webkit.JavascriptInterface
+        public void photos(final String json, final int index) {
+            ui.post(new Runnable() {
+                @Override public void run() {
+                    if (owner != visibleWeb()) return;
+                    viewer.show(json, index);
+                }
+            });
+        }
+
+        @android.webkit.JavascriptInterface
+        public void back() {
+            ui.post(new Runnable() {
+                @Override public void run() { if (owner == visibleWeb()) onBackPressed(); }
+            });
+        }
     }
 
     /** Suffix match, one hash lookup per label. */
@@ -582,27 +877,27 @@ public class MainActivity extends Activity {
                 return new WebResourceResponse("text/plain", "utf-8", 204, "No Content",
                         null, new ByteArrayInputStream(new byte[0]));
             }
-            return null;
+            return images.intercept(req);
         }
 
         @Override
         public void onPageStarted(WebView v, String url, Bitmap favicon) {
-            progress.setVisibility(View.VISIBLE);
+            if (v == visibleWeb()) progress.setVisibility(View.VISIBLE);
         }
 
         @Override
         public void onPageCommitVisible(final WebView v, String url) {
-            if (!isVinted(Uri.parse(url))) { reveal.run(); return; }
+            if (!isVinted(Uri.parse(url))) { reveal(v); return; }
             // The next frame would show the new, unstyled page: hide until the CSS is in
             v.setAlpha(0f);
-            ui.removeCallbacks(reveal);
-            ui.postDelayed(reveal, 800);
+            final Runnable safety = new Runnable() { @Override public void run() { reveal(v); } };
+            ui.postDelayed(safety, 800);
             v.evaluateJavascript(injectJs, new ValueCallback<String>() {
                 @Override public void onReceiveValue(String ignored) {
                     v.postVisualStateCallback(0, new WebView.VisualStateCallback() {
                         @Override public void onComplete(long id) {
-                            ui.removeCallbacks(reveal);
-                            reveal.run();
+                            ui.removeCallbacks(safety);
+                            reveal(v);
                         }
                     });
                 }
@@ -611,13 +906,14 @@ public class MainActivity extends Activity {
 
         @Override
         public void onPageFinished(WebView v, String url) {
-            progress.setVisibility(View.GONE);
+            if (v == visibleWeb()) progress.setVisibility(View.GONE);
+            reveal(v);
             injectNow(v, url);
             if (isVinted(Uri.parse(url))) browse.maybeCapture(v);
             ui.removeCallbacks(readCounts);
             ui.postDelayed(readCounts, 3000);
-            if (searchFocusPending && Uri.parse(url).getPath() != null && Uri.parse(url).getPath().startsWith("/catalog")) {
-                searchFocusPending = false;
+            if (searchFocus == v && Uri.parse(url).getPath() != null && Uri.parse(url).getPath().startsWith("/catalog")) {
+                searchFocus = null;
                 v.evaluateJavascript("(function(){var i=document.querySelectorAll('[data-testid=search-text--input]');"
                         + "for(var k=0;k<i.length;k++)if(i[k].offsetWidth){i[k].focus();return 1}return 0})()", null);
             }
@@ -627,11 +923,9 @@ public class MainActivity extends Activity {
         @Override
         public void doUpdateVisitedHistory(WebView v, String url, boolean reload) {
             followMarket(url);
-            if (panelPending) {
-                panelPending = false;
-                panelIndex = v.copyBackForwardList().getCurrentIndex();
-            }
-            updateTabFor(url);
+            Layer l = layerOf(v);
+            if (l != null && url.startsWith("http")) l.url = url;
+            if (v == visibleWeb()) updateChrome();
             clearNotificationsFor(url);
             // Client-side navigations (history API) do not commit a new page: re-inject here too
             injectNow(v, url);
@@ -652,14 +946,14 @@ public class MainActivity extends Activity {
                     + TextUtils.htmlEncode(getString(R.string.offline_text)) + "</p>"
                     + "<a href=\"" + url + "\">" + TextUtils.htmlEncode(getString(R.string.retry)) + "</a></body></html>";
             v.loadDataWithBaseURL(null, html, "text/html", "utf-8", req.getUrl().toString());
-            reveal.run();
+            reveal(v);
         }
     }
 
     class Chrome extends WebChromeClient {
         @Override
         public void onProgressChanged(WebView v, int p) {
-            progress.setProgress(p);
+            if (v == visibleWeb()) progress.setProgress(p);
         }
 
         @Override
@@ -821,61 +1115,56 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         Uri data = intent.getData();
         if (!isVinted(data)) return;
-        // A link or notification from outside: the page goes on top of any open panel
+        // A link or notification from outside: messages and notifications open on the Inbox tab
         settings.close();
-        panelIndex = -1;
-        panelPending = false;
-        profile.hide();
-        browse.hide();
-        panel = null;
-        panelTab = -1;
-        web.loadUrl(data.toString());
+        viewer.close();
+        String p = data.getPath() == null ? "" : data.getPath();
+        if ((p.startsWith("/inbox") || p.startsWith("/member/notifications")) && tab != 3) openTab(3);
+        openLink(data.toString());
     }
 
     @Override
     public void onBackPressed() {
+        if (viewer.visible()) { viewer.close(); return; }
         if (settings.visible()) {
             if (!settings.back()) settings.close();
             return;
         }
-        if (panel != null && panel.visible()) {
-            if (panel.back()) return;
-            panel.hide();
-            panel = null;
-            updateTabFor(web.getUrl() == null ? base() : web.getUrl());
-            return;
-        }
-        if (panel != null && panelIndex >= 0 && web.copyBackForwardList().getCurrentIndex() <= panelIndex) {
-            panelIndex = -1;
-            if (web.canGoBack()) web.goBack(); // the page under the panel is where the user came from
-            panel.view().setVisibility(View.VISIBLE); // as it was, e.g. the same category level
-            highlight(panelTab);
-            return;
-        }
-        if (web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        Layer t = top(tab);
+        if (t != null && t.web != null && t.web.canGoBack()) { t.web.goBack(); return; }
+        if (stacks[tab].size() > base(tab)) { pop(); return; }
+        if (t == null && panelOf(tab) != null && panelOf(tab).back()) return;
+        if (tab != 0) { openTab(0); return; } // like the official app: Back from another tab goes Home
+        super.onBackPressed();
     }
 
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        web.saveState(out);
+        for (int k = 0; k < 5; k++) {
+            ArrayList<String> urls = new ArrayList<String>();
+            for (Layer l : stacks[k]) {
+                String u = l.web != null ? l.web.getUrl() : null;
+                urls.add(u != null && u.startsWith("http") ? u : l.url);
+            }
+            out.putStringArrayList("stack_" + k, urls);
+        }
+        out.putInt("tab", tab);
         out.putBoolean("settings_open", settingsReopen || settings.visible());
-        out.putInt("panel_tab", panel != null && panel.visible() ? panelTab : -1);
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         foreground = false;
-        web.onPause();
+        if (web != null) web.onPause();
         CookieManager.getInstance().flush();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        web.onResume();
+        if (web != null) web.onResume();
         foreground = true;
         showBadge(Notifier.counts(this, market)); // the latest the site or the background check saw
         readSiteCounts();
@@ -890,8 +1179,8 @@ public class MainActivity extends Activity {
      * headers it sent); no request of its own.
      */
     void readSiteCounts() {
-        String url = web.getUrl();
-        if (url == null || !isVinted(Uri.parse(url))) return;
+        WebView web = anyVintedWeb();
+        if (web == null) return;
         web.evaluateJavascript("(function(){var n=window.__boltvNet;return n&&n.t?{t:n.t,m:n.m,n:n.n,h:n.h}:null})()",
                 new ValueCallback<String>() {
                     @Override public void onReceiveValue(String v) {
@@ -939,7 +1228,17 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         ui.removeCallbacksAndMessages(null);
+        // Images of this session go unless the user keeps them (a crash is cleaned up on the next start)
+        if (isFinishing()) images.endSession();
         super.onDestroy();
+    }
+
+    /** Status and navigation bar icons as the theme sets them (light bars get dark icons). */
+    void applySystemBars() {
+        int f = 0;
+        if (getResources().getBoolean(R.bool.light_bars))
+            f = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        getWindow().getDecorView().setSystemUiVisibility(f);
     }
 
     void toast(int res) {

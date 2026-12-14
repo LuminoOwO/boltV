@@ -117,7 +117,9 @@ final class SettingsPanel {
         if (modsChanged) {
             modsChanged = false;
             a.updateInjectJs();
-            a.web.reload();
+            a.forEachWeb(new android.webkit.ValueCallback<android.webkit.WebView>() {
+                @Override public void onReceiveValue(android.webkit.WebView w) { w.reload(); }
+            });
         }
     }
 
@@ -140,7 +142,11 @@ final class SettingsPanel {
         });
         toggle(mainCol, R.string.s_third_party, R.string.s_third_party_sub, "third_party_cookies", true, new Runnable() {
             @Override public void run() {
-                CookieManager.getInstance().setAcceptThirdPartyCookies(a.web, p.getBoolean("third_party_cookies", true));
+                a.forEachWeb(new android.webkit.ValueCallback<android.webkit.WebView>() {
+                    @Override public void onReceiveValue(android.webkit.WebView w) {
+                        CookieManager.getInstance().setAcceptThirdPartyCookies(w, p.getBoolean("third_party_cookies", true));
+                    }
+                });
             }
         });
         toggle(mainCol, R.string.s_external, R.string.s_external_sub, "external_links", false, null);

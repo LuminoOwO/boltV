@@ -214,9 +214,9 @@ final class ProfilePanel implements Panel {
     void refreshUser() {
         final String m = a.market;
         final android.content.Context app = a.getApplicationContext();
-        String at = a.web.getUrl();
-        if (at == null || !MainActivity.isVinted(android.net.Uri.parse(at))) return; // asked from the site's own page
-        final WebFetch f = WebFetch.on(a.web, Notifier.headers(app, m));
+        android.webkit.WebView w = a.anyVintedWeb();
+        if (w == null) return; // asked from the site's own page
+        final WebFetch f = WebFetch.on(w, Notifier.headers(app, m));
         new Thread(new Runnable() {
             @Override public void run() {
                 String js = f.get("https://www.vinted." + m + "/api/v2/users/current");

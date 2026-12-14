@@ -15,3 +15,8 @@ Ideas for later, not planned work. Add new ones at the end.
   Firefox's engine, instead of Android's WebView. Low priority: the default build stays small
   (GeckoView adds roughly 50-100 MB), and the app's own blocking already covers the one site it
   shows. Notes: would need its own request blocking, cookie handling and injection paths.
+- **More marketplaces (parked).** Turn the app into a shell
+  for several second-hand marketplaces, each a "site pack" (domains, blocklist, CSS/JS, search URL
+  template), suggested by the user's shipping country, with Vinted as the first pack. A search
+  would open each site's own search page rather than merge results (no scraping). Open question:
+  most classifieds (Kleinanzeigen, Leboncoin, ...) have no buyer protection like Vinted's.

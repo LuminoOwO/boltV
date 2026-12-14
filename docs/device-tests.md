@@ -1,9 +1,9 @@
 # Device test checklist
 
 Run before every release, in light and dark mode, portrait and landscape. Use a debug build so
-`chrome://inspect` and `adb logcat -s VintedLite` (blocked hosts) are available.
+`chrome://inspect` and `adb logcat -s boltV` (blocked hosts) are available.
 
-Cold start: `adb shell am start -W -n io.github.luminoowo.vintedlite/.MainActivity` (note TotalTime), with no
+Cold start: `adb shell am start -W -n io.github.luminoowo.boltv/.MainActivity` (note TotalTime), with no
 white flash before the feed shows.
 
 | Area | Check | 1.1.0 |
@@ -21,6 +21,6 @@ white flash before the feed shows.
 | Settings | Long-press Profile: switch market, toggle each option, clear data signs out | ☐ |
 | 3rd-party cookies | With them blocked: checkout payment page and 3-D Secure still work? | ☐ |
 | External links | Option on: a tapped non-Vinted link opens a Custom Tab; payment redirects do not | ☐ |
-| Deep links | A `https://www.vinted.fr/items/...` link from another app opens in Vinted Lite | ☐ |
+| Deep links | A `https://www.vinted.fr/items/...` link from another app opens in boltV | ☐ |
 | Offline | Airplane mode: themed offline page, "Try again" works | ☐ |
-| Blocklist | `adb logcat -s VintedLite`: nothing essential blocked | ☐ |
+| Blocklist | `adb logcat -s boltV`: nothing essential blocked | ☐ |

@@ -1,4 +1,4 @@
-package io.github.luminoowo.vintedlite;
+package io.github.luminoowo.boltv;
 
 import android.view.View;
 

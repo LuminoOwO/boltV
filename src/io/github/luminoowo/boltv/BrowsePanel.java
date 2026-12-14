@@ -1,4 +1,4 @@
-package io.github.luminoowo.vintedlite;
+package io.github.luminoowo.boltv;
 
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
@@ -223,7 +223,7 @@ final class BrowsePanel implements Panel {
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(a.dp(16), 0, a.dp(12), 0);
         r.setBackground(ripple());
-        TextView t = label(s, 16, all ? a.getColor(R.color.accent) : text);
+        TextView t = label(s, 16, all ? a.accent : text);
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         JSONArray kids = c.optJSONArray("catalogs");
         if (!all && kids != null && kids.length() > 0) {

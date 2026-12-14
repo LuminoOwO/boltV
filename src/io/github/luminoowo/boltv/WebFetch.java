@@ -1,4 +1,4 @@
-package io.github.luminoowo.vintedlite;
+package io.github.luminoowo.boltv;
 
 import android.content.Context;
 import android.os.Handler;
@@ -78,13 +78,13 @@ final class WebFetch {
     /** Returns the body for HTTP 200, otherwise null (see status). Worker thread only. */
     String get(String url) {
         final int id = ++seq;
-        final String start = "(function(id,url,h){var r=window.__vliteRes||(window.__vliteRes={});"
+        final String start = "(function(id,url,h){var r=window.__boltvRes||(window.__boltvRes={});"
                 + "var x=new XMLHttpRequest();x.open('GET',url);x.withCredentials=true;"
                 + "for(var k in h)x.setRequestHeader(k,h[k]);"
                 + "x.onloadend=function(){r[id]={s:x.status,b:x.status===200?x.responseText:''}};x.send()})("
                 + id + "," + JSONObject.quote(url) + "," + headers + ")";
-        final String poll = "(function(){var r=window.__vliteRes&&window.__vliteRes[" + id + "];"
-                + "if(r)delete window.__vliteRes[" + id + "];return r||null})()";
+        final String poll = "(function(){var r=window.__boltvRes&&window.__boltvRes[" + id + "];"
+                + "if(r)delete window.__boltvRes[" + id + "];return r||null})()";
         status = 0;
         if (!eval(start, null)) return null;
         long end = System.currentTimeMillis() + TIMEOUT_S * 1000;

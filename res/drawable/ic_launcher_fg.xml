@@ -1,12 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- boltV logo: two lightning bolts meeting in a V (original artwork) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- original hanger mark -->
-    <path android:pathData="M48.5,38 A5.5,5.5 0 1,1 54,43.5 V47 M54,47 L32,62.5 H76 Z"
-        android:fillColor="#00000000" android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <!-- small bolt = "Lite" -->
-    <path android:pathData="M56,66 L50,74 H54.5 L52,81 L59,72 H54.5 Z"
-        android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M28.20,30.82 L38.23,27.29 L47.07,52.48 L52.08,50.72 L54.00,80.71 L43.31,59.70 L38.30,61.47 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="27.29" android:endX="0" android:endY="80.71"
+                android:startColor="#FFFFB7E1" android:endColor="#FFDF5CB3" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M79.80,30.82 L69.77,27.29 L60.93,52.48 L55.92,50.72 L54.00,80.71 L64.69,59.70 L69.70,61.47 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="27.29" android:endX="0" android:endY="80.71"
+                android:startColor="#FFFFB7E1" android:endColor="#FFDF5CB3" />
+        </aapt:attr>
+    </path>
 </vector>

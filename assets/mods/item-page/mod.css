@@ -1,17 +1,17 @@
 /* Selectors: docs/dom-map.md. Prefer data-testid hooks; hashed class names change between deploys. */
 
 /* ---- Item page like the app: no search, swipeable full-width photos, details edge to edge ---- */
-html[data-vlite-page="item"] [class*="row"]:has(> #content) { margin-top: 0 !important; }
-html[data-vlite-page="item"] [class*="item-photos__container"] { position: relative !important;
+html[data-boltv-page="item"] [class*="row"]:has(> #content) { margin-top: 0 !important; }
+html[data-boltv-page="item"] [class*="item-photos__container"] { position: relative !important;
   margin: 0 -10px !important; width: calc(100% + 20px) !important; }
-html[data-vlite-page="item"] [class*="item-page-sidebar-content"] .web_ui__Card__card {
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] .web_ui__Card__card {
   border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-html[data-vlite-page="item"] [class*="item-photos"]:not([class*="container"]) {
+html[data-boltv-page="item"] [class*="item-photos"]:not([class*="container"]) {
   position: static !important; display: flex !important; height: auto !important;
   overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-html[data-vlite-page="item"] [class*="item-photos"]:not([class*="container"])::-webkit-scrollbar { display: none; }
-html[data-vlite-page="item"] [class*="item-photo--"] {
+html[data-boltv-page="item"] [class*="item-photos"]:not([class*="container"])::-webkit-scrollbar { display: none; }
+html[data-boltv-page="item"] [class*="item-photo--"] {
   position: static !important; flex: 0 0 100%; width: 100% !important; height: 125vw !important;
   max-height: 70vh; scroll-snap-align: start; margin: 0 !important; }
-html[data-vlite-page="item"] [class*="item-photo--"] > button,
-html[data-vlite-page="item"] [class*="item-photo--"] .web_ui__Image__image { width: 100% !important; height: 100% !important; }
+html[data-boltv-page="item"] [class*="item-photo--"] > button,
+html[data-boltv-page="item"] [class*="item-photo--"] .web_ui__Image__image { width: 100% !important; height: 100% !important; }

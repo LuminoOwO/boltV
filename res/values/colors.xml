@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Matches the site's own design tokens (primary-default, greyscale-level-6) -->
-    <color name="accent">#007782</color>
+    <!-- boltV pink: the site's primary-default with the same luminance (scripts/theme.py) -->
+    <color name="accent">#CA1688</color>
+    <!-- The site's own teal (Settings: Colours: Vinted's teal) -->
+    <color name="accent_site">#007782</color>
     <color name="badge">#D93D3D</color>
     <color name="bar_bg">#FFFFFF</color>
     <color name="page_bg">#FFFFFF</color>
@@ -9,6 +11,6 @@
     <color name="text">#171C1C</color>
     <color name="gap">#F2F3F3</color>
     <color name="divider">#1F000000</color>
-    <color name="icon_bg">#0B8A94</color>
+    <color name="icon_bg">#160F1C</color>
     <bool name="light_bars">true</bool>
 </resources>

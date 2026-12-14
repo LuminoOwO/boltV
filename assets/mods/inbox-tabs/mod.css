@@ -1,20 +1,20 @@
 /* Selectors: docs/dom-map.md. Prefer data-testid hooks; hashed class names change between deploys. */
 
-/* ---- Inbox tabs (inject.js adds #vlite-tabs); the pages' own titles make way ---- */
-#vlite-tabs { background: rgb(var(--greyscale-level-6, 255, 255, 255)); }
-#vlite-tabs .vlite-tabs-title { font-size: 18px; font-weight: 500; padding: 16px 16px 8px;
+/* ---- Inbox tabs (inject.js adds #boltv-tabs); the pages' own titles make way ---- */
+#boltv-tabs { background: rgb(var(--greyscale-level-6, 255, 255, 255)); }
+#boltv-tabs .boltv-tabs-title { font-size: 18px; font-weight: 500; padding: 16px 16px 8px;
   color: rgb(var(--greyscale-level-1, 23, 23, 23)); }
-#vlite-tabs .vlite-tabs-row { display: flex; border-bottom: 1px solid rgba(var(--greyscale-level-1, 0, 0, 0), .12); }
-#vlite-tabs .vlite-tabs-row a { flex: 1; text-align: center; padding: 12px 0 10px; font-size: 15px;
+#boltv-tabs .boltv-tabs-row { display: flex; border-bottom: 1px solid rgba(var(--greyscale-level-1, 0, 0, 0), .12); }
+#boltv-tabs .boltv-tabs-row a { flex: 1; text-align: center; padding: 12px 0 10px; font-size: 15px;
   text-decoration: none; color: rgb(var(--greyscale-level-2, 102, 102, 102)); border-bottom: 2px solid transparent; }
-#vlite-tabs .vlite-tabs-row a.on { color: rgb(var(--greyscale-level-1, 23, 23, 23)); border-bottom-color: rgb(var(--primary-default, 0, 119, 130)); }
+#boltv-tabs .boltv-tabs-row a.on { color: rgb(var(--greyscale-level-1, 23, 23, 23)); border-bottom-color: rgb(var(--primary-default, 0, 119, 130)); }
 /* Notifications: full-bleed like the app, not a card on a darker page */
-html[data-vlite-page="notifications"] body,
-html[data-vlite-page="notifications"] main { background: rgb(var(--greyscale-level-6, 255, 255, 255)) !important; }
-html[data-vlite-page="notifications"] .site-content > div > [class*="layout-row"] { margin-top: 0 !important; }
-html[data-vlite-page="notifications"] #content { padding: 0 !important; }
-html[data-vlite-page="notifications"] #content > div { margin: 0 !important; width: auto !important; }
+html[data-boltv-page="notifications"] body,
+html[data-boltv-page="notifications"] main { background: rgb(var(--greyscale-level-6, 255, 255, 255)) !important; }
+html[data-boltv-page="notifications"] .site-content > div > [class*="layout-row"] { margin-top: 0 !important; }
+html[data-boltv-page="notifications"] #content { padding: 0 !important; }
+html[data-boltv-page="notifications"] #content > div { margin: 0 !important; width: auto !important; }
 /* The inbox toolbar only holds the "Inbox" title unless it has actions on the right */
-html[data-vlite-page="inbox"] [class*="conversation-list-toolbar"]:has(.web_ui__Navigation__right:empty),
-html[data-vlite-page="notifications"] #content > div > .web_ui__Cell__cell:first-child:has(h1),
-html[data-vlite-page="notifications"] #content > div > .web_ui__Cell__cell:first-child:has(h1) + .web_ui__Divider__divider { display: none !important; }
+html[data-boltv-page="inbox"] [class*="conversation-list-toolbar"]:has(.web_ui__Navigation__right:empty),
+html[data-boltv-page="notifications"] #content > div > .web_ui__Cell__cell:first-child:has(h1),
+html[data-boltv-page="notifications"] #content > div > .web_ui__Cell__cell:first-child:has(h1) + .web_ui__Divider__divider { display: none !important; }

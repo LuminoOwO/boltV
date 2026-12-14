@@ -1,4 +1,4 @@
-package io.github.luminoowo.vintedlite;
+package io.github.luminoowo.boltv;
 
 import android.Manifest;
 import android.app.Activity;
@@ -7,6 +7,7 @@ import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -60,7 +61,7 @@ import java.util.Set;
 
 public class MainActivity extends Activity {
 
-    static final String TAG = "VintedLite";
+    static final String TAG = "boltV";
     static final int REQ_FILE = 1;
     static final int REQ_LOCATION = 2;
     static final int REQ_NOTIFY = 3;
@@ -126,7 +127,7 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("settings", MODE_PRIVATE);
         market = prefs.getString("market", defaultMarket());
         dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        accent = getColor(R.color.accent);
+        accent = accent(this);
         inactive = getColor(R.color.nav_inactive);
         loadAssets();
 
@@ -218,7 +219,7 @@ public class MainActivity extends Activity {
 
     void loadAssets() {
         coreJs = readAsset("inject.js");
-        coreCss = readAsset("inject.css");
+        coreCss = readAsset("inject.css") + "\n" + readAsset("theme.css");
         updateInjectJs();
         for (String line : readAsset("blocklist.txt").split("\n")) {
             line = line.trim();
@@ -234,6 +235,7 @@ public class MainActivity extends Activity {
                         + ",messages:" + jsString(getString(R.string.ch_messages))
                         + ",notifications:" + jsString(getString(R.string.ch_notifications)) + "}")
                 .replace("__DARK__", dark ? "true" : "false")
+                .replace("__PINK__", prefs.getBoolean("site_colours", false) ? "false" : "true")
                 .replace("__CONSENT__", prefs.getBoolean("reject_consent", true) ? "true" : "false")
                 // last, so text inside styles and mods is never taken for a placeholder
                 .replace("__CSS__", jsString(coreCss + Mods.css(mods, prefs)))
@@ -406,6 +408,8 @@ public class MainActivity extends Activity {
                 getString(R.string.set_external, getString(external ? R.string.ext_browser : R.string.ext_app)),
                 getString(R.string.set_notifications, notify
                         ? getString(R.string.notify_every, Notifier.minutes(this)) : getString(R.string.off)),
+                getString(R.string.set_colours, getString(prefs.getBoolean("site_colours", false)
+                        ? R.string.colours_site : R.string.colours_boltv)),
                 getString(R.string.set_mods),
                 getString(R.string.set_clear_cache),
                 getString(R.string.set_clear_data),
@@ -429,13 +433,17 @@ public class MainActivity extends Activity {
                                 prefs.edit().putBoolean("external_links", !external).apply();
                                 break;
                             case 4: pickNotifications(); return;
-                            case 5: pickMods(); return;
-                            case 6:
+                            case 5:
+                                prefs.edit().putBoolean("site_colours", !prefs.getBoolean("site_colours", false)).apply();
+                                recreate(); // native colours are read once; the page keeps its state in the WebView cache
+                                return;
+                            case 6: pickMods(); return;
+                            case 7:
                                 web.clearCache(true);
                                 toast(R.string.cache_cleared);
                                 break;
-                            case 7: confirmClearData(); return;
-                            case 8: return;
+                            case 8: confirmClearData(); return;
+                            case 9: return;
                         }
                         showSettings();
                     }
@@ -458,8 +466,29 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.set_mods)
                 .setMultiChoiceItems(labels, on, new DialogInterface.OnMultiChoiceClickListener() {
-                    @Override public void onClick(DialogInterface d, int which, boolean checked) {
-                        prefs.edit().putBoolean("mod_" + mods.get(which).id, checked).apply();
+                    @Override public void onClick(final DialogInterface d, final int which, boolean checked) {
+                        final Mods.Mod m = mods.get(which);
+                        if (checked && !m.builtIn && !prefs.getBoolean("mod_ok_" + m.id, false)) {
+                            // Mods added from storage run with the signed-in site's rights: make sure first
+                            new AlertDialog.Builder(MainActivity.this)
+                                    .setTitle(m.name)
+                                    .setMessage(R.string.mod_warning)
+                                    .setPositiveButton(R.string.mod_turn_on, new DialogInterface.OnClickListener() {
+                                        @Override public void onClick(DialogInterface w, int b) {
+                                            prefs.edit().putBoolean("mod_ok_" + m.id, true)
+                                                    .putBoolean("mod_" + m.id, true).apply();
+                                        }
+                                    })
+                                    .setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
+                                        @Override public void onClick(DialogInterface w, int b) {
+                                            ((AlertDialog) d).getListView().setItemChecked(which, false);
+                                        }
+                                    })
+                                    .setCancelable(false)
+                                    .show();
+                            return;
+                        }
+                        prefs.edit().putBoolean("mod_" + m.id, checked).apply();
                     }
                 })
                 .setPositiveButton(R.string.apply, new DialogInterface.OnClickListener() {
@@ -703,7 +732,7 @@ public class MainActivity extends Activity {
                     + "<style>body{font-family:sans-serif;text-align:center;padding:30vh 24px 0;"
                     + "background:" + hex(R.color.page_bg) + ";color:" + hex(R.color.nav_inactive) + "}"
                     + "a{display:inline-block;margin-top:16px;padding:12px 20px;border-radius:8px;"
-                    + "background:" + hex(R.color.accent) + ";color:#fff;text-decoration:none}</style></head><body>"
+                    + "background:" + String.format(Locale.ROOT, "#%06X", accent & 0xFFFFFF) + ";color:#fff;text-decoration:none}</style></head><body>"
                     + "<h3>" + TextUtils.htmlEncode(getString(R.string.offline_title)) + "</h3><p>"
                     + TextUtils.htmlEncode(getString(R.string.offline_text)) + "</p>"
                     + "<a href=\"" + url + "\">" + TextUtils.htmlEncode(getString(R.string.retry)) + "</a></body></html>";
@@ -787,7 +816,7 @@ public class MainActivity extends Activity {
             ContentValues cv = new ContentValues();
             cv.put(MediaStore.Images.Media.DISPLAY_NAME, "vinted_" + System.currentTimeMillis() + ".jpg");
             cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-            cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Vinted Lite");
+            cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/boltV");
             return getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
         } catch (Exception e) {
             return null;
@@ -941,7 +970,7 @@ public class MainActivity extends Activity {
     void readSiteCounts() {
         String url = web.getUrl();
         if (url == null || !isVinted(Uri.parse(url))) return;
-        web.evaluateJavascript("(function(){var n=window.__vliteNet;return n&&n.t?{t:n.t,m:n.m,n:n.n,h:n.h}:null})()",
+        web.evaluateJavascript("(function(){var n=window.__boltvNet;return n&&n.t?{t:n.t,m:n.m,n:n.n,h:n.h}:null})()",
                 new ValueCallback<String>() {
                     @Override public void onReceiveValue(String v) {
                         if (v == null || v.equals("null")) return;
@@ -964,6 +993,12 @@ public class MainActivity extends Activity {
     }
 
     /** Android 13+: asks once for the notification permission, only while notifications are on. */
+    /** The accent colour: boltV pink, or the site's own teal if chosen in settings. */
+    static int accent(Context c) {
+        boolean site = c.getSharedPreferences("settings", MODE_PRIVATE).getBoolean("site_colours", false);
+        return c.getColor(site ? R.color.accent_site : R.color.accent);
+    }
+
     void pickNotifications() {
         final int[] mins = Notifier.MINUTES;
         String[] items = new String[mins.length + 1];

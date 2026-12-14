@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>boltV</title>
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB7E1"/><stop offset="1" stop-color="#DF5CB3"/></linearGradient></defs>
+<rect width="512" height="512" rx="120" fill="#160F1C"/>
+<path d="M90.8,104.6 L155.0,82.0 L211.6,243.3 L243.7,232.0 L256.0,424.0 L187.6,289.5 L155.5,300.8 Z" fill="url(#g)"/><path d="M90.8,104.6 L155.0,82.0 L211.6,243.3 L243.7,232.0 L256.0,424.0 L187.6,289.5 L155.5,300.8 Z" transform="translate(512,0) scale(-1,1)" fill="url(#g)"/>
+</svg>

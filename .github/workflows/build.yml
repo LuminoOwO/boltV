@@ -39,12 +39,12 @@ jobs:
         run: |
           KEYSTORE=$RUNNER_TEMP/release.jks
           echo "$KEYSTORE_B64" | base64 -d > "$KEYSTORE"
-          cp build/vinted-lite.apk "$RUNNER_TEMP/vinted-lite-debug.apk"
+          cp build/boltv.apk "$RUNNER_TEMP/boltv-debug.apk"
           RELEASE=1 KEYSTORE=$KEYSTORE TOOLS=$PWD/tools ./build.sh
-          cp "$RUNNER_TEMP/vinted-lite-debug.apk" build/
+          cp "$RUNNER_TEMP/boltv-debug.apk" build/
           rm -f "$KEYSTORE"
       - uses: actions/upload-artifact@v4
         with:
-          name: vinted-lite-${{ github.sha }}
-          path: build/vinted-lite*.apk
+          name: boltv-${{ github.sha }}
+          path: build/boltv*.apk
           if-no-files-found: error

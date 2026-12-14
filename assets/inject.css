@@ -1,10 +1,10 @@
-/* Vinted Lite core styles: always on. Optional looks are mods (assets/mods, docs/MODS.md).
+/* boltV core styles: always on. Optional looks are mods (assets/mods, docs/MODS.md).
    Selectors are documented in docs/dom-map.md. Prefer data-testid hooks; hashed class names
    change between deploys. */
 
 /* ---- Cookie banner while the app answers it (see inject.js) ---- */
-html.vlite-consent #onetrust-banner-sdk,
-html.vlite-consent .onetrust-pc-dark-filter { display: none !important; }
+html.boltv-consent #onetrust-banner-sdk,
+html.boltv-consent .onetrust-pc-dark-filter { display: none !important; }
 
 /* ---- Native feel ---- */
 * { -webkit-tap-highlight-color: transparent; }

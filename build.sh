@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Builds Vinted Lite without Gradle or the Android SDK: aapt2 + javac + dx + uber-apk-signer.
+# Builds boltV without Gradle or the Android SDK: aapt2 + javac + dx + uber-apk-signer.
 #
 #   TOOLS=$PWD/tools ./build.sh             debug build (WebView inspectable, blocked hosts logged),
 #                                            signed with the stable embedded debug key
-#   RELEASE=1 KEYSTORE=/path/release.jks KEY_ALIAS=vintedlite \
+#   RELEASE=1 KEYSTORE=/path/release.jks KEY_ALIAS=boltv \
 #   KEYSTORE_PASS=... [KEY_PASS=...] TOOLS=$PWD/tools ./build.sh
 #                                            release build; the keystore must live outside the repo
 set -euo pipefail
@@ -20,10 +20,10 @@ VERSION_CODE=$((MAJ * 10000 + MIN * 100 + PAT))
 RELEASE=${RELEASE:-0}
 DEBUG=true; [ "$RELEASE" = 1 ] && DEBUG=false
 
-rm -rf build && mkdir -p build/{flat,gen/io/github/luminoowo/vintedlite,classes,apk}
+rm -rf build && mkdir -p build/{flat,gen/io/github/luminoowo/boltv,classes,apk}
 
-cat > build/gen/io/github/luminoowo/vintedlite/BuildConfig.java <<EOF
-package io.github.luminoowo.vintedlite;
+cat > build/gen/io/github/luminoowo/boltv/BuildConfig.java <<EOF
+package io.github.luminoowo.boltv;
 public final class BuildConfig {
     public static final boolean DEBUG = $DEBUG;
     public static final String VERSION_NAME = "$VERSION_NAME";
@@ -50,10 +50,10 @@ if [ "$RELEASE" = 1 ]; then
   : "${KEYSTORE:?set KEYSTORE}" "${KEY_ALIAS:?set KEY_ALIAS}" "${KEYSTORE_PASS:?set KEYSTORE_PASS}"
   java -jar "$SIGNER" -a build/apk/unsigned.apk -o build/out --ks "$KEYSTORE" --ksAlias "$KEY_ALIAS" \
     --ksPass "$KEYSTORE_PASS" --ksKeyPass "${KEY_PASS:-$KEYSTORE_PASS}" >/dev/null
-  OUT=build/vinted-lite-$VERSION_NAME.apk
+  OUT=build/boltv-$VERSION_NAME.apk
 else
   java -jar "$SIGNER" -a build/apk/unsigned.apk -o build/out >/dev/null
-  OUT=build/vinted-lite.apk
+  OUT=build/boltv.apk
 fi
 cp build/out/*.apk "$OUT"
 SIZE=$(stat -c %s "$OUT")

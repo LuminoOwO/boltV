@@ -1,4 +1,4 @@
-package io.github.luminoowo.vintedlite;
+package io.github.luminoowo.boltv;
 
 import android.app.job.JobParameters;
 import android.app.job.JobService;

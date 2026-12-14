@@ -1,4 +1,4 @@
-package io.github.luminoowo.vintedlite;
+package io.github.luminoowo.boltv;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -97,7 +97,7 @@ final class Mods {
         StringBuilder sb = new StringBuilder();
         for (Mod m : mods) {
             if (!enabled(prefs, m) || m.js.trim().length() == 0) continue;
-            sb.append("try{(function(vlite){\n").append(m.js).append("\n})(api);}catch(e){console.error('Vinted Lite mod ")
+            sb.append("try{(function(boltv){\n").append(m.js).append("\n})(api);}catch(e){console.error('boltV mod ")
                     .append(m.id).append(":',e);}\n");
         }
         return sb.toString();

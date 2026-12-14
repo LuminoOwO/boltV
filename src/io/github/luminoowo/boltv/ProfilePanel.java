@@ -1,4 +1,4 @@
-package io.github.luminoowo.vintedlite;
+package io.github.luminoowo.boltv;
 
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
@@ -24,7 +24,7 @@ import java.net.URL;
 
 /**
  * The Profile tab: a native menu like the official app's (the website has no such page).
- * Rows open the matching web pages; "Vinted Lite settings" opens the app's own settings.
+ * Rows open the matching web pages; "boltV settings" opens the app's own settings.
  */
 final class ProfilePanel implements Panel {
 

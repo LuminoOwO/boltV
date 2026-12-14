@@ -1,4 +1,4 @@
-package io.github.luminoowo.vintedlite;
+package io.github.luminoowo.boltv;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -246,7 +246,7 @@ final class Notifier {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(c, channel)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setColor(c.getColor(R.color.accent))
+                .setColor(MainActivity.accent(c))
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))

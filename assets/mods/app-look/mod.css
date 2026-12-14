@@ -10,7 +10,7 @@ a[href*="apps.apple.com"] { display: none !important; }
 [data-testid="main-footer"],
 [data-testid="header-upload-item-button"],
 [data-testid="language-selector-button"],
-.vlite [class*="header__skip-to-content"] { display: none !important; }
+.boltv [class*="header__skip-to-content"] { display: none !important; }
 
 /* ---- App bar: signed in, the official app has no logo row; search sits at the top. Inbox,
    notifications, favourites and the menu live in the native tabs (Inbox, Profile). Signed out,
@@ -21,10 +21,10 @@ html:has([data-testid="header-conversations-button"]) [class*="homepage-tabs"] {
 /* Search field: rounded on both ends once the type switch is gone */
 .js-header-search [data-testid="search-text"] { border-radius: 8px !important; }
 /* Pages the official app shows without search: sell form, inbox, notifications, item page */
-html[data-vlite-page="sell"] .js-header-search,
-html[data-vlite-page="inbox"] .js-header-search,
-html[data-vlite-page="notifications"] .js-header-search,
-html[data-vlite-page="item"] .js-header-search { display: none !important; }
+html[data-boltv-page="sell"] .js-header-search,
+html[data-boltv-page="inbox"] .js-header-search,
+html[data-boltv-page="notifications"] .js-header-search,
+html[data-boltv-page="item"] .js-header-search { display: none !important; }
 
 /* Item/member search type switch ("Catalogue"): the app searches items */
 [data-testid="search-bar-search-type"] { display: none !important; }
@@ -33,8 +33,8 @@ html[data-vlite-page="item"] .js-header-search { display: none !important; }
 ul:has(> li > a[data-testid="breadcrumb"]) { display: none !important; }
 
 /* Search results: no "Items" heading; the filter button sits on the left like the app's filter row */
-html[data-vlite-page="search"] #content > div > h1.web_ui__Text__heading { display: none !important; }
-html[data-vlite-page="search"] .u-flexbox:has(> .u-flexbox > [data-testid="trigger"]),
-html[data-vlite-page="catalog"] .u-flexbox:has(> .u-flexbox > [data-testid="trigger"]) { justify-content: flex-start !important; }
-html[data-vlite-page="search"] .u-flexbox:has(> .u-flexbox > [data-testid="trigger"]) > .u-margin-right-auto,
-html[data-vlite-page="catalog"] .u-flexbox:has(> .u-flexbox > [data-testid="trigger"]) > .u-margin-right-auto { margin-right: 0 !important; }
+html[data-boltv-page="search"] #content > div > h1.web_ui__Text__heading { display: none !important; }
+html[data-boltv-page="search"] .u-flexbox:has(> .u-flexbox > [data-testid="trigger"]),
+html[data-boltv-page="catalog"] .u-flexbox:has(> .u-flexbox > [data-testid="trigger"]) { justify-content: flex-start !important; }
+html[data-boltv-page="search"] .u-flexbox:has(> .u-flexbox > [data-testid="trigger"]) > .u-margin-right-auto,
+html[data-boltv-page="catalog"] .u-flexbox:has(> .u-flexbox > [data-testid="trigger"]) > .u-margin-right-auto { margin-right: 0 !important; }

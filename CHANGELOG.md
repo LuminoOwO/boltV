@@ -1,6 +1,13 @@
 # Changelog
 
 ## 1.1.0 (unreleased)
+- Renamed to **boltV** (package `io.github.luminoowo.boltv`; installs as a new app, sign in again).
+  New logo: two lightning bolts meeting in a V. The mod API is now `boltv` (was `vlite`) and the
+  page attribute `html[data-boltv-page]`.
+- boltV colours: the site's teal tokens are replaced by the logo's pink, each with the same
+  luminance so the site's contrast is unchanged (assets/theme.css, made by scripts/theme.py);
+  native accent, dialogs and notifications match. Settings → Colours switches back to Vinted's teal.
+- Turning on a mod added from storage first shows what such a mod can do.
 - Notification checks look like normal use of the site: requests are made by a hidden WebView
   with the headers the site itself sends (same browser engine, origin, referer and client hints
   as the website), not by separate native code. The Inbox badge reads the site's own unread-count
@@ -13,7 +20,7 @@
   left. Mods can target the new `search` page kind.
 - Mods: the optional looks (official-app look, ad hiding, inbox tabs, item page) are now built-in
   mods that can be switched off in settings, and user mods (CSS/JS folders in the app's storage)
-  can be added and turned on. Mods get a small `vlite` API. See docs/MODS.md.
+  can be added and turned on. Mods get a small `boltv` API. See docs/MODS.md.
 - Item page like the official app: no search bar, swipeable full-width photo carousel, details
   edge to edge instead of in a card.
 - Browse tab like the official app: a search field, category tiles, then category lists down to
@@ -23,7 +30,7 @@
   notification list is full-width.
 - Profile tab is a native menu like the official app's: your name and picture ("View my
   listings"), favourites, balance, orders, bundle discounts, holiday mode, help,
-  Vinted settings and Vinted Lite settings. Back from a page opened there returns to the menu.
+  Vinted settings and boltV settings. Back from a page opened there returns to the menu.
 - Notifications without Google push: periodically (JobScheduler, network required) the app
   checks the same inbox and notification endpoints the website uses and posts new messages and
   notifications; tapping one opens it in the app. Unread count badge on the Inbox tab. Toggle in
@@ -37,8 +44,6 @@
   market once instead of showing vinted.com's country chooser on every page.
 - Fix: email login spun forever. `metrics.vinted.lt` is no longer blocked: besides telemetry it
   serves the config of Vinted's anti-bot check, which login waits for.
-- New package id `io.github.luminoowo.vintedlite` (was `io.github.luminoowo.vintedlite`). It installs as a
-  separate app: uninstall 1.0 first, and sign in again.
 - Dark mode now uses the site's own `[data-theme=dark]` design tokens instead of algorithmic darkening.
 - No more unstyled flash: the WebView stays hidden on cold start and on each page commit until
   the styling is in (with a timeout as a fallback).

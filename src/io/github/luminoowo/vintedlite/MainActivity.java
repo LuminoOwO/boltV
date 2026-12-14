@@ -872,7 +872,15 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         Uri data = intent.getData();
-        if (isVinted(data)) web.loadUrl(data.toString());
+        if (!isVinted(data)) return;
+        // A link or notification from outside: the page goes on top of any open panel
+        panelIndex = -1;
+        panelPending = false;
+        profile.hide();
+        browse.hide();
+        panel = null;
+        panelTab = -1;
+        web.loadUrl(data.toString());
     }
 
     @Override

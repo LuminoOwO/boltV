@@ -14,7 +14,7 @@
 - Inbox has Messages | Notifications tabs like the official app, without the search bar; the
   notification list is full-width.
 - Profile tab is a native menu like the official app's: your name and picture ("View my
-  listings"), favourites, balance, orders, notifications, bundle discounts, holiday mode, help,
+  listings"), favourites, balance, orders, bundle discounts, holiday mode, help,
   Vinted settings and Vinted Lite settings. Back from a page opened there returns to the menu.
 - Notifications without Google push: every 15 minutes (JobScheduler, network required) the app
   checks the same inbox and notification endpoints the website uses and posts new messages and

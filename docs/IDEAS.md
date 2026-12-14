@@ -20,3 +20,8 @@ Ideas for later, not planned work. Add new ones at the end.
   template), suggested by the user's shipping country, with Vinted as the first pack. A search
   would open each site's own search page rather than merge results (no scraping). Open question:
   most classifieds (Kleinanzeigen, Leboncoin, ...) have no buyer protection like Vinted's.
+- **Basic theming.** A few colour schemes to pick from in settings (e.g. the site's teal, amber,
+  violet, blue, red; plus light/dark/system). Notes: the site's colours are CSS variables
+  (`--primary-default` and friends, RGB triplets), so a theme is a small CSS override plus the
+  native colours (nav bar, panels, badge). Could later match the launcher icon to the theme via
+  activity-alias icons, and the icon already has a monochrome layer for Android's themed icons.

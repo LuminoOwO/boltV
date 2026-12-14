@@ -1,5 +1,6 @@
-// Vinted Lite: runs on every page commit, load and history update; must stay idempotent.
-// MainActivity fills in the CSS, TEXTS, DARK and CONSENT placeholders (double-underscore names) before running it.
+// Vinted Lite core: runs on every page commit, load and history update; must stay idempotent.
+// MainActivity fills in the CSS, TEXTS, DARK, CONSENT, VERSION and MODS placeholders
+// (double-underscore names) before running it. Mods: docs/MODS.md.
 (function () {
   var d = document, h = d.documentElement;
   if (!h) return;
@@ -34,38 +35,35 @@
     }).observe(h, { attributes: true, attributeFilter: ['data-theme'] });
   }
 
-  // Inbox: "Messages | Notifications" tabs like the official app (both are separate web pages).
-  if (page === 'inbox' || page === 'notifications') {
-    var bar = d.getElementById('vlite-tabs'), content = d.getElementById('content');
-    if (!bar && content) {
-      bar = d.createElement('div');
-      bar.id = 'vlite-tabs';
-      bar.innerHTML = '<div class="vlite-tabs-title"></div><div class="vlite-tabs-row">'
-        + '<a href="/inbox"></a><a href="/member/notifications"></a></div>';
-      var t = __TEXTS__;
-      bar.firstChild.textContent = t.inbox;
-      bar.lastChild.children[0].textContent = t.messages;
-      bar.lastChild.children[1].textContent = t.notifications;
-      content.insertBefore(bar, content.firstChild);
-    }
-    if (bar) {
-      bar.lastChild.children[0].classList.toggle('on', page === 'inbox');
-      bar.lastChild.children[1].classList.toggle('on', page === 'notifications');
-    }
+  // The mod API: what mods get as `vlite` (see docs/MODS.md).
+  var api = window.vlite;
+  if (!api) {
+    var done = {};
+    api = window.vlite = {
+      version: __VERSION__,
+      // Runs fn once per document (mods run again on every pass, like this script).
+      once: function (key, fn) { if (!done[key]) { done[key] = 1; fn(); } }
+    };
   }
+  api.page = page;
+  api.dark = __DARK__;
+  api.texts = __TEXTS__;
 
   // Cookie consent: choose "necessary only" automatically (opt-in setting, on by default).
   // The banner is hidden while this runs; the preference center stays reachable later.
   if (__CONSENT__ && !window.__vliteConsent && d.cookie.indexOf('OptanonAlertBoxClosed') < 0) {
     window.__vliteConsent = 1;
     h.classList.add('vlite-consent');
-    var n = 0, t = setInterval(function () {
+    var n = 0, timer = setInterval(function () {
       var b = d.getElementById('onetrust-reject-all-handler');
       if (b) b.click();
       if (b || ++n > 40 || d.cookie.indexOf('OptanonAlertBoxClosed') >= 0) {
-        clearInterval(t);
+        clearInterval(timer);
         setTimeout(function () { h.classList.remove('vlite-consent'); }, 600);
       }
     }, 250);
   }
+
+  // Enabled mods, each wrapped as (function (vlite) { ... })(api) in its own try/catch.
+  __MODS__
 })();

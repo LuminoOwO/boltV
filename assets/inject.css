@@ -1,63 +1,6 @@
-/* Vinted Lite: app look. Selectors are documented in docs/dom-map.md.
-   Prefer data-testid hooks; hashed class names change between deploys. */
-
-/* ---- Ads (not the 1x1 "ads-banner" bait element: hiding that trips ad-block detection) ---- */
-[data-testid="slot-container"],
-[data-testid="grid-item"]:has(> * > [data-testid="slot-container"]),
-[data-testid="grid-item"]:has(> [data-testid="slot-container"]),
-[id^="google_ads"],
-[id^="div-gpt-ad"],
-iframe[src*="doubleclick"],
-iframe[src*="googlesyndication"] { display: none !important; }
-
-/* ---- "Get the app" banners ---- */
-[data-testid="app-banner-wrapper"],
-[data-testid*="download-app"],
-a[href*="play.google.com/store/apps/details?id=fr.vinted"],
-a[href*="apps.apple.com"] { display: none !important; }
-
-/* ---- Things the native shell already provides ---- */
-[data-testid="main-footer"],
-[data-testid="header-upload-item-button"],
-[data-testid="language-selector-button"],
-.vlite [class*="header__skip-to-content"] { display: none !important; }
-
-/* ---- App bar: signed in, the official app has no logo row; search sits at the top. Inbox,
-   notifications, favourites and the menu live in the native tabs (Inbox, Profile). Signed out,
-   the row stays: it holds the log-in button. The hidden buttons still feed the tab badges. ---- */
-.js-header:has([data-testid="header-conversations-button"]) { display: none !important; }
-html:has([data-testid="header-conversations-button"]) .js-header-search { top: 0 !important; }
-html:has([data-testid="header-conversations-button"]) [class*="homepage-tabs"] { top: 52px !important; }
-/* Search field: rounded on both ends once the type switch is gone */
-.js-header-search [data-testid="search-text"] { border-radius: 8px !important; }
-/* Pages the official app shows without search: sell form, inbox, notifications */
-html[data-vlite-page="sell"] .js-header-search,
-html[data-vlite-page="inbox"] .js-header-search,
-html[data-vlite-page="notifications"] .js-header-search { display: none !important; }
-
-/* ---- Inbox tabs (inject.js adds #vlite-tabs); the pages' own titles make way ---- */
-#vlite-tabs { background: rgb(var(--greyscale-level-6, 255, 255, 255)); }
-#vlite-tabs .vlite-tabs-title { font-size: 18px; font-weight: 500; padding: 16px 16px 8px;
-  color: rgb(var(--greyscale-level-1, 23, 23, 23)); }
-#vlite-tabs .vlite-tabs-row { display: flex; border-bottom: 1px solid rgba(var(--greyscale-level-1, 0, 0, 0), .12); }
-#vlite-tabs .vlite-tabs-row a { flex: 1; text-align: center; padding: 12px 0 10px; font-size: 15px;
-  text-decoration: none; color: rgb(var(--greyscale-level-2, 102, 102, 102)); border-bottom: 2px solid transparent; }
-#vlite-tabs .vlite-tabs-row a.on { color: rgb(var(--greyscale-level-1, 23, 23, 23)); border-bottom-color: rgb(var(--primary-default, 0, 119, 130)); }
-/* Notifications: full-bleed like the app, not a card on a darker page */
-html[data-vlite-page="notifications"] body,
-html[data-vlite-page="notifications"] main { background: rgb(var(--greyscale-level-6, 255, 255, 255)) !important; }
-html[data-vlite-page="notifications"] .site-content > div > [class*="layout-row"] { margin-top: 0 !important; }
-html[data-vlite-page="notifications"] #content { padding: 0 !important; }
-html[data-vlite-page="notifications"] #content > div { margin: 0 !important; width: auto !important; }
-/* The inbox toolbar only holds the "Inbox" title unless it has actions on the right */
-html[data-vlite-page="inbox"] [class*="conversation-list-toolbar"]:has(.web_ui__Navigation__right:empty),
-html[data-vlite-page="notifications"] #content > div > .web_ui__Cell__cell:first-child:has(h1),
-html[data-vlite-page="notifications"] #content > div > .web_ui__Cell__cell:first-child:has(h1) + .web_ui__Divider__divider { display: none !important; }
-/* Item/member search type switch ("Catalogue"): the app searches items */
-[data-testid="search-bar-search-type"] { display: none !important; }
-
-/* Item page: category breadcrumbs (the report flag next to them stays) */
-ul:has(> li > a[data-testid="breadcrumb"]) { display: none !important; }
+/* Vinted Lite core styles: always on. Optional looks are mods (assets/mods, docs/MODS.md).
+   Selectors are documented in docs/dom-map.md. Prefer data-testid hooks; hashed class names
+   change between deploys. */
 
 /* ---- Cookie banner while the app answers it (see inject.js) ---- */
 html.vlite-consent #onetrust-banner-sdk,
@@ -68,23 +11,6 @@ html.vlite-consent .onetrust-pc-dark-filter { display: none !important; }
 html, body { overscroll-behavior-y: none; }
 nav, header, button, [role="button"], [role="tab"] { -webkit-user-select: none; user-select: none; }
 html { background: rgb(var(--greyscale-level-6, 255, 255, 255)); }
-
-/* ---- Item page like the app: no search, swipeable full-width photos, details edge to edge ---- */
-html[data-vlite-page="item"] .js-header-search { display: none !important; }
-html[data-vlite-page="item"] [class*="row"]:has(> #content) { margin-top: 0 !important; }
-html[data-vlite-page="item"] [class*="item-photos__container"] { position: relative !important;
-  margin: 0 -10px !important; width: calc(100% + 20px) !important; }
-html[data-vlite-page="item"] [class*="item-page-sidebar-content"] .web_ui__Card__card {
-  border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-html[data-vlite-page="item"] [class*="item-photos"]:not([class*="container"]) {
-  position: static !important; display: flex !important; height: auto !important;
-  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-html[data-vlite-page="item"] [class*="item-photos"]:not([class*="container"])::-webkit-scrollbar { display: none; }
-html[data-vlite-page="item"] [class*="item-photo--"] {
-  position: static !important; flex: 0 0 100%; width: 100% !important; height: 125vw !important;
-  max-height: 70vh; scroll-snap-align: start; margin: 0 !important; }
-html[data-vlite-page="item"] [class*="item-photo--"] > button,
-html[data-vlite-page="item"] [class*="item-photo--"] .web_ui__Image__image { width: 100% !important; height: 100% !important; }
 
 /* Item page: keep the sticky Buy / Make an offer bar clear of the gesture area */
 [data-testid="item-sticky-buttons"] { padding-bottom: max(8px, env(safe-area-inset-bottom)); }

@@ -42,6 +42,9 @@
     <string name="set_notifications">Notifications (checked every 15 min): %1$s</string>
     <string name="ch_messages">Messages</string>
     <string name="ch_notifications">Notifications</string>
+    <string name="set_mods">Mods</string>
+    <string name="mod_user">(added by you)</string>
+    <string name="apply">Apply</string>
     <string name="set_about">Version %1$s</string>
     <string name="on">on</string>
     <string name="off">off</string>

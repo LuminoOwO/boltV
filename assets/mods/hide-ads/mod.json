@@ -1,0 +1,5 @@
+{
+  "name": "Hide ads",
+  "description": "Hides ad slots in the feed and on item pages. Ad requests are blocked by the app either way.",
+  "enabled": true
+}

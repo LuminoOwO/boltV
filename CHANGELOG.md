@@ -1,6 +1,9 @@
 # Changelog
 
 ## 1.1.0 (unreleased)
+- Mods: the optional looks (official-app look, ad hiding, inbox tabs, item page) are now built-in
+  mods that can be switched off in settings, and user mods (CSS/JS folders in the app's storage)
+  can be added and turned on. Mods get a small `vlite` API. See docs/MODS.md.
 - Item page like the official app: no search bar, swipeable full-width photo carousel, details
   edge to edge instead of in a card.
 - Browse tab like the official app: a search field, category tiles, then category lists down to

@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
     SharedPreferences prefs;
     String market;
     boolean dark;
-    String injectTemplate, injectJs;
+    String coreJs, coreCss, injectJs;
     final Set<String> blocked = new HashSet<String>();
     final Set<String> loggedBlocked = new HashSet<String>();
     final Runnable reveal = new Runnable() {
@@ -214,7 +214,8 @@ public class MainActivity extends Activity {
     // ---------- Assets ----------
 
     void loadAssets() {
-        injectTemplate = readAsset("inject.js").replace("__CSS__", jsString(readAsset("inject.css")));
+        coreJs = readAsset("inject.js");
+        coreCss = readAsset("inject.css");
         updateInjectJs();
         for (String line : readAsset("blocklist.txt").split("\n")) {
             line = line.trim();
@@ -223,12 +224,17 @@ public class MainActivity extends Activity {
     }
 
     void updateInjectJs() {
-        injectJs = injectTemplate
+        java.util.List<Mods.Mod> mods = Mods.all(this);
+        injectJs = coreJs
+                .replace("__VERSION__", jsString(BuildConfig.VERSION_NAME))
                 .replace("__TEXTS__", "{inbox:" + jsString(getString(R.string.tab_inbox))
                         + ",messages:" + jsString(getString(R.string.ch_messages))
                         + ",notifications:" + jsString(getString(R.string.ch_notifications)) + "}")
                 .replace("__DARK__", dark ? "true" : "false")
-                .replace("__CONSENT__", prefs.getBoolean("reject_consent", true) ? "true" : "false");
+                .replace("__CONSENT__", prefs.getBoolean("reject_consent", true) ? "true" : "false")
+                // last, so text inside styles and mods is never taken for a placeholder
+                .replace("__CSS__", jsString(coreCss + Mods.css(mods, prefs)))
+                .replace("__MODS__", Mods.js(mods, prefs));
     }
 
     String readAsset(String name) {
@@ -396,6 +402,7 @@ public class MainActivity extends Activity {
                 getString(R.string.set_third_party, getString(thirdParty ? R.string.allowed : R.string.blocked)),
                 getString(R.string.set_external, getString(external ? R.string.ext_browser : R.string.ext_app)),
                 getString(R.string.set_notifications, getString(notify ? R.string.on : R.string.off)),
+                getString(R.string.set_mods),
                 getString(R.string.set_clear_cache),
                 getString(R.string.set_clear_data),
                 getString(R.string.set_about, BuildConfig.VERSION_NAME + (BuildConfig.DEBUG ? " (debug)" : "")),
@@ -422,17 +429,45 @@ public class MainActivity extends Activity {
                                 Notifier.schedule(MainActivity.this);
                                 if (!notify) askNotificationPermission();
                                 break;
-                            case 5:
+                            case 5: pickMods(); return;
+                            case 6:
                                 web.clearCache(true);
                                 toast(R.string.cache_cleared);
                                 break;
-                            case 6: confirmClearData(); return;
-                            case 7: return;
+                            case 7: confirmClearData(); return;
+                            case 8: return;
                         }
                         showSettings();
                     }
                 })
                 .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    /** Turns mods on and off (docs/MODS.md); the page reloads with the new set. */
+    void pickMods() {
+        final java.util.List<Mods.Mod> mods = Mods.all(this);
+        final String[] labels = new String[mods.size()];
+        final boolean[] on = new boolean[mods.size()];
+        for (int i = 0; i < labels.length; i++) {
+            Mods.Mod m = mods.get(i);
+            labels[i] = m.name + (m.builtIn ? "" : " " + getString(R.string.mod_user))
+                    + (m.description.length() > 0 ? "\n" + m.description : "");
+            on[i] = Mods.enabled(prefs, m);
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.set_mods)
+                .setMultiChoiceItems(labels, on, new DialogInterface.OnMultiChoiceClickListener() {
+                    @Override public void onClick(DialogInterface d, int which, boolean checked) {
+                        prefs.edit().putBoolean("mod_" + mods.get(which).id, checked).apply();
+                    }
+                })
+                .setPositiveButton(R.string.apply, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) {
+                        updateInjectJs();
+                        web.reload();
+                    }
+                })
                 .show();
     }
 

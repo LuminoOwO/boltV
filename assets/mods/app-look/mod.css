@@ -1,0 +1,33 @@
+/* Selectors: docs/dom-map.md. Prefer data-testid hooks; hashed class names change between deploys. */
+
+/* ---- "Get the app" banners ---- */
+[data-testid="app-banner-wrapper"],
+[data-testid*="download-app"],
+a[href*="play.google.com/store/apps/details?id=fr.vinted"],
+a[href*="apps.apple.com"] { display: none !important; }
+
+/* ---- Things the native shell already provides ---- */
+[data-testid="main-footer"],
+[data-testid="header-upload-item-button"],
+[data-testid="language-selector-button"],
+.vlite [class*="header__skip-to-content"] { display: none !important; }
+
+/* ---- App bar: signed in, the official app has no logo row; search sits at the top. Inbox,
+   notifications, favourites and the menu live in the native tabs (Inbox, Profile). Signed out,
+   the row stays: it holds the log-in button. The hidden buttons still feed the tab badges. ---- */
+.js-header:has([data-testid="header-conversations-button"]) { display: none !important; }
+html:has([data-testid="header-conversations-button"]) .js-header-search { top: 0 !important; }
+html:has([data-testid="header-conversations-button"]) [class*="homepage-tabs"] { top: 52px !important; }
+/* Search field: rounded on both ends once the type switch is gone */
+.js-header-search [data-testid="search-text"] { border-radius: 8px !important; }
+/* Pages the official app shows without search: sell form, inbox, notifications, item page */
+html[data-vlite-page="sell"] .js-header-search,
+html[data-vlite-page="inbox"] .js-header-search,
+html[data-vlite-page="notifications"] .js-header-search,
+html[data-vlite-page="item"] .js-header-search { display: none !important; }
+
+/* Item/member search type switch ("Catalogue"): the app searches items */
+[data-testid="search-bar-search-type"] { display: none !important; }
+
+/* Item page: category breadcrumbs (the report flag next to them stays) */
+ul:has(> li > a[data-testid="breadcrumb"]) { display: none !important; }

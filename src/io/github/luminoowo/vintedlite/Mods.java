@@ -1,0 +1,130 @@
+package io.github.luminoowo.vintedlite;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Mods: CSS/JS bundles injected into Vinted pages (format: docs/MODS.md).
+ * Built-in mods ship in assets/mods/<id>/; user mods live in userDir(), same format, and stay off
+ * until the user turns them on. The enabled state is stored as "mod_<id>" in the settings.
+ */
+final class Mods {
+    private Mods() { }
+
+    static final class Mod {
+        String id, name, description, css = "", js = "";
+        boolean builtIn, defaultOn;
+    }
+
+    /**
+     * User mods: Android/data/<package>/files/mods/<id>/. Other apps cannot write there (Android 11+),
+     * but adb and USB file access can, which is enough until the app gets an import screen.
+     */
+    static File userDir(Context c) {
+        File ext = c.getExternalFilesDir(null);
+        return new File(ext != null ? ext : c.getFilesDir(), "mods");
+    }
+
+    static List<Mod> all(Context c) {
+        List<Mod> out = new ArrayList<Mod>();
+        try {
+            String[] ids = c.getAssets().list("mods");
+            if (ids != null) {
+                Arrays.sort(ids);
+                for (String id : ids) {
+                    Mod m = read(id, true, asset(c, "mods/" + id + "/mod.json"),
+                            asset(c, "mods/" + id + "/mod.css"), asset(c, "mods/" + id + "/mod.js"));
+                    if (m != null) out.add(m);
+                }
+            }
+        } catch (Exception ignored) { }
+        File[] dirs = userDir(c).listFiles();
+        if (dirs != null) {
+            Arrays.sort(dirs);
+            for (File d : dirs) {
+                if (!d.isDirectory() || !d.getName().matches("[a-z0-9][a-z0-9-]{0,40}")) continue;
+                Mod m = read("user-" + d.getName(), false, file(new File(d, "mod.json")),
+                        file(new File(d, "mod.css")), file(new File(d, "mod.js")));
+                if (m != null) out.add(m);
+            }
+        }
+        return out;
+    }
+
+    static Mod read(String id, boolean builtIn, String json, String css, String js) {
+        if (json == null) return null;
+        try {
+            JSONObject o = new JSONObject(json);
+            Mod m = new Mod();
+            m.id = id;
+            m.builtIn = builtIn;
+            m.name = o.optString("name", id);
+            m.description = o.optString("description", "");
+            m.defaultOn = builtIn && o.optBoolean("enabled", true); // user mods start off
+            m.css = css == null ? "" : css;
+            m.js = js == null ? "" : js;
+            return m;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    static boolean enabled(SharedPreferences prefs, Mod m) {
+        return prefs.getBoolean("mod_" + m.id, m.defaultOn);
+    }
+
+    /** CSS of all enabled mods, in order. */
+    static String css(List<Mod> mods, SharedPreferences prefs) {
+        StringBuilder sb = new StringBuilder();
+        for (Mod m : mods) {
+            if (enabled(prefs, m) && m.css.length() > 0) sb.append("\n/* mod: ").append(m.id).append(" */\n").append(m.css);
+        }
+        return sb.toString();
+    }
+
+    /** JS of all enabled mods, each wrapped so one broken mod cannot stop the others. */
+    static String js(List<Mod> mods, SharedPreferences prefs) {
+        StringBuilder sb = new StringBuilder();
+        for (Mod m : mods) {
+            if (!enabled(prefs, m) || m.js.trim().length() == 0) continue;
+            sb.append("try{(function(vlite){\n").append(m.js).append("\n})(api);}catch(e){console.error('Vinted Lite mod ")
+                    .append(m.id).append(":',e);}\n");
+        }
+        return sb.toString();
+    }
+
+    static String asset(Context c, String path) {
+        try {
+            return read(c.getAssets().open(path));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    static String file(File f) {
+        try {
+            return f.isFile() ? read(new FileInputStream(f)) : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    static String read(InputStream in) throws java.io.IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        in.close();
+        return out.toString("UTF-8");
+    }
+}

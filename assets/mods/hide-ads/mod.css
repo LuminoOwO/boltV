@@ -1,0 +1,10 @@
+/* Selectors: docs/dom-map.md. Prefer data-testid hooks; hashed class names change between deploys. */
+
+/* ---- Ads (not the 1x1 "ads-banner" bait element: hiding that trips ad-block detection) ---- */
+[data-testid="slot-container"],
+[data-testid="grid-item"]:has(> * > [data-testid="slot-container"]),
+[data-testid="grid-item"]:has(> [data-testid="slot-container"]),
+[id^="google_ads"],
+[id^="div-gpt-ad"],
+iframe[src*="doubleclick"],
+iframe[src*="googlesyndication"] { display: none !important; }

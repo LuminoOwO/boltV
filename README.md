@@ -1,6 +1,6 @@
 # Vinted Lite
 
-A tiny, privacy-focused Android client for Vinted, about 40 KB instead of a 125 MB APK
+A tiny, privacy-focused Android client for Vinted, under 100 KB instead of a 125 MB APK
 (about 480 MB installed). It wraps the Vinted mobile website in a native shell. The shell
 blocks ads and trackers, adds a native bottom navigation, and restyles the site to feel
 like a native app.
@@ -8,10 +8,19 @@ like a native app.
 Unofficial personal project. Not affiliated with Vinted.
 
 ## Features
-- Native bottom navigation (Home, Search, Sell, Inbox, Profile); long-press Home to reload
-- **Long-press Profile for Vinted Lite settings:** market (vinted.fr, vinted.co.uk, vinted.it, …),
-  automatic "necessary cookies only" consent, third-party cookies, opening other websites in
-  the browser, clearing the cache or all cookies and site data
+- Looks like the official app: native bottom navigation (Home, Browse, Sell, Inbox, Profile;
+  long-press Home to reload), search on top, Messages | Notifications tabs in the inbox,
+  swipeable full-width item photos
+- Native **Browse** (category tiles and lists, from the site's own category tree) and **Profile**
+  (favourites, balance, orders, settings, help, …) screens
+- **Notifications without Google push:** a check every 15 minutes (JobScheduler) of the same
+  endpoints the website uses; new messages and notifications appear as Android notifications,
+  plus an unread badge on the Inbox tab
+- **Mods:** the optional looks are mods you can switch off, and you can add your own CSS/JS mods
+  (`docs/MODS.md`)
+- **Vinted Lite settings** (Profile menu, or long-press Profile): market (follows the site you
+  pick), automatic "necessary cookies only" consent, third-party cookies, opening other websites
+  in the browser, notifications, mods, clearing the cache or all cookies and site data
 - Dark mode through the site's own dark theme, which follows the system setting
 - No white flash: the page stays hidden until the app styling is applied
 - Photo upload from the camera or the gallery (multi-select), with no camera permission needed
@@ -50,10 +59,15 @@ Debug builds only: the WebView is inspectable (with the phone connected over USB
 ## Project layout
 ```
 AndroidManifest.xml
-src/io/github/luminoowo/vintedlite/MainActivity.java   single activity, no dependencies
+src/io/github/luminoowo/vintedlite/
+  MainActivity.java                       the single activity: WebView, bottom nav, settings
+  BrowsePanel.java | ProfilePanel.java    native Browse and Profile tabs (Panel.java)
+  Notifier.java | NotifyJob.java | Api.java   notifications and unread counts
+  Mods.java                               mod loader (docs/MODS.md)
 res/                                      strings, colors (light/dark), theme, vector icons
-assets/inject.css | inject.js             site restyling
+assets/inject.css | inject.js             core restyling and the mod API
+assets/mods/<id>/                         built-in mods (app look, ads, inbox tabs, item page)
 assets/blocklist.txt                      blocked hosts
 build.sh / setup_tools.sh / VERSION       dependency-free build
-docs/                                     handoff, DOM map (dom-map.md), device test checklist
+docs/                                     handoff, DOM map (dom-map.md), mods (MODS.md), device test checklist
 ```

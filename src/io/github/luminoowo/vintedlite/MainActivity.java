@@ -149,6 +149,9 @@ public class MainActivity extends Activity {
         if (saved == null || web.restoreState(saved) == null) {
             Uri data = getIntent().getData();
             web.loadUrl(isVinted(data) ? data.toString() : base() + "/");
+            // First start in a region without its own Vinted site: ask once instead of leaving
+            // the user on vinted.com's country chooser.
+            if (!prefs.contains("market") && regionMarket() == null && !isVinted(data)) pickMarket();
         }
     }
 
@@ -158,12 +161,41 @@ public class MainActivity extends Activity {
 
     /** Market from the system region; Vinted's international domain otherwise. */
     static String defaultMarket() {
+        String m = regionMarket();
+        return m == null ? "com" : m;
+    }
+
+    /** The Vinted market of the system region, or null if the region has none (vinted.com is only a country chooser). */
+    static String regionMarket() {
         String cc = Locale.getDefault().getCountry().toLowerCase(Locale.ROOT);
         if (cc.equals("gb")) return "co.uk";
         if (cc.equals("au")) return "com.au";
-        if (cc.equals("us")) return "com";
-        for (String m : MARKETS) if (m.equals(cc)) return m;
-        return "com";
+        for (String m : MARKETS) if (m.equals(cc) && !m.equals("com")) return m;
+        return null;
+    }
+
+    /** The market of a Vinted URL ("fr" for www.vinted.fr/...), or null. */
+    static String marketOf(Uri u) {
+        if (!isVinted(u)) return null;
+        String h = u.getHost().toLowerCase(Locale.ROOT);
+        int i = h.indexOf("vinted.");
+        return i < 0 ? null : h.substring(i + 7);
+    }
+
+    /**
+     * Follows the market the user is actually on, e.g. after picking a country in the site's own
+     * chooser, so tabs and the next start open that site (and its signed-in session).
+     */
+    void followMarket(String url) {
+        String m = marketOf(Uri.parse(url));
+        if (m == null || m.equals(market)) return;
+        for (String k : MARKETS) {
+            if (k.equals(m)) {
+                market = m;
+                prefs.edit().putString("market", m).apply();
+                return;
+            }
+        }
     }
 
     // ---------- Assets ----------
@@ -546,6 +578,7 @@ public class MainActivity extends Activity {
 
         @Override
         public void doUpdateVisitedHistory(WebView v, String url, boolean reload) {
+            followMarket(url);
             updateTabFor(url);
             // Client-side navigations (history API) do not commit a new page: re-inject here too
             injectNow(v, url);

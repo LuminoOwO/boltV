@@ -1,6 +1,9 @@
 # Changelog
 
 ## 1.1.0 (unreleased)
+- Market follows the site you're on (e.g. after picking a country in Vinted's chooser), so the
+  app reopens there, signed in. A first start in a region without its own Vinted site asks for the
+  market once instead of showing vinted.com's country chooser on every page.
 - Fix: email login spun forever. `metrics.vinted.lt` is no longer blocked: besides telemetry it
   serves the config of Vinted's anti-bot check, which login waits for.
 - New package id `io.github.luminoowo.vintedlite` (was `io.github.luminoowo.vintedlite`). It installs as a

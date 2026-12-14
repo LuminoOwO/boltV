@@ -1,6 +1,8 @@
 # Changelog
 
 ## 1.1.0 (unreleased)
+- Fix: email login spun forever. `metrics.vinted.lt` is no longer blocked: besides telemetry it
+  serves the config of Vinted's anti-bot check, which login waits for.
 - New package id `io.github.luminoowo.vintedlite` (was `io.github.luminoowo.vintedlite`). It installs as a
   separate app: uninstall 1.0 first, and sign in again.
 - Dark mode now uses the site's own `[data-theme=dark]` design tokens instead of algorithmic darkening.

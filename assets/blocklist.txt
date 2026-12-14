@@ -8,7 +8,7 @@
 # Playwright mobile session: feed, item page, search and filters keep working with these blocked.
 metrics-ingress-web.svc.vinted.com
 logs-ingress.svc.vinted.com
-metrics.vinted.lt
+# metrics.vinted.lt: NOT blocked, it serves the anti-bot config (cchd_config) that login waits on
 # Third-party connection check loaded next to the ad stack
 conn-check.icg-in.com
 

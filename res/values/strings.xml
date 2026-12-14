@@ -6,6 +6,8 @@
     <string name="tab_sell">Sell</string>
     <string name="tab_inbox">Inbox</string>
     <string name="tab_profile">Profile</string>
+    <string name="b_all">All in %1$s</string>
+    <string name="b_search">Search for items</string>
     <string name="p_listings">View my listings</string>
     <string name="p_sign_in">Sign up or log in</string>
     <string name="p_sign_in_sub">To buy, sell and message</string>

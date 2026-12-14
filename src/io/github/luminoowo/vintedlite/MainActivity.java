@@ -80,11 +80,16 @@ public class MainActivity extends Activity {
     static final int[] TAB_ICONS = {R.drawable.ic_home, R.drawable.ic_browse, R.drawable.ic_sell, R.drawable.ic_inbox, R.drawable.ic_profile};
     static final int[] TAB_ICONS_ON = {R.drawable.ic_home_on, R.drawable.ic_browse_on, R.drawable.ic_sell_on, R.drawable.ic_inbox_on, R.drawable.ic_profile_on};
     static final int[] TAB_LABELS = {R.string.tab_home, R.string.tab_browse, R.string.tab_sell, R.string.tab_inbox, R.string.tab_profile};
-    static final String[] TAB_PATHS = {"/", "/catalog", "/items/new", "/inbox", null};
+    /** Web page per tab; null = a native panel (Browse, Profile). */
+    static final String[] TAB_PATHS = {"/", null, "/items/new", "/inbox", null};
 
     WebView web;
-    ProfilePanel panel;
-    /** History index of the first page opened from the Profile menu; Back there returns to the menu. */
+    ProfilePanel profile;
+    BrowsePanel browse;
+    /** The panel shown or last opened, and its tab. */
+    Panel panel;
+    int panelTab = -1;
+    /** History index of the first page opened from a panel; Back there returns to the panel. */
     int panelIndex = -1;
     boolean panelPending;
     ProgressBar progress;
@@ -132,8 +137,10 @@ public class MainActivity extends Activity {
         // Hidden until the first page is styled, so the unstyled site never flashes on cold start
         web.setVisibility(View.INVISIBLE);
         content.addView(web, new FrameLayout.LayoutParams(-1, -1));
-        panel = new ProfilePanel(this);
-        content.addView(panel.view, new FrameLayout.LayoutParams(-1, -1));
+        profile = new ProfilePanel(this);
+        browse = new BrowsePanel(this);
+        content.addView(profile.view(), new FrameLayout.LayoutParams(-1, -1));
+        content.addView(browse.view(), new FrameLayout.LayoutParams(-1, -1));
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
         progress.setIndeterminate(false);
@@ -322,22 +329,34 @@ public class MainActivity extends Activity {
     void openTab(int i) {
         panelIndex = -1;
         panelPending = false;
+        profile.hide();
+        browse.hide();
         if (TAB_PATHS[i] != null) {
-            panel.hide();
+            panel = null;
+            panelTab = -1;
             web.loadUrl(base() + TAB_PATHS[i]);
             return;
         }
+        panel = i == 1 ? browse : profile;
+        panelTab = i;
+        highlight(i);
         panel.show();
-        highlight(4);
     }
 
-    /** A row of the Profile menu: opens the page; Back from it returns to the menu. */
+    /** A row/tile of a panel: opens the page; Back from it returns to the panel. */
     void openFromPanel(String path) {
-        panel.hide();
+        if (panel != null) panel.hide();
         panelPending = true;
-        web.loadUrl(base() + path);
-        highlight(4);
+        web.loadUrl(path.startsWith("http") ? path : base() + path);
+        highlight(panelTab);
     }
+
+    /** The Browse search field: the site's catalog page with its search box focused. */
+    void openSearch() {
+        openFromPanel("/catalog");
+        searchFocusPending = true;
+    }
+    boolean searchFocusPending;
 
     void highlight(int sel) {
         for (int i = 0; i < 5; i++) {
@@ -359,7 +378,8 @@ public class MainActivity extends Activity {
         else if (p.startsWith("/inbox") || p.startsWith("/member/notifications")) sel = 3;
         else if (p.equals(prefs.getString("profile_" + market, "")) || p.startsWith("/settings")
                 || p.startsWith("/member/items/favourite_list") || p.startsWith("/my_orders")) sel = 4;
-        if (panel.visible() || (panelIndex >= 0 && web.copyBackForwardList().getCurrentIndex() >= panelIndex)) sel = 4;
+        if (panel != null && (panel.visible() || (panelIndex >= 0 && web.copyBackForwardList().getCurrentIndex() >= panelIndex)))
+            sel = panelTab;
         highlight(sel);
     }
 
@@ -614,6 +634,12 @@ public class MainActivity extends Activity {
         public void onPageFinished(WebView v, String url) {
             progress.setVisibility(View.GONE);
             injectNow(v, url);
+            if (isVinted(Uri.parse(url))) browse.maybeCapture(v);
+            if (searchFocusPending && Uri.parse(url).getPath() != null && Uri.parse(url).getPath().startsWith("/catalog")) {
+                searchFocusPending = false;
+                v.evaluateJavascript("(function(){var i=document.querySelectorAll('[data-testid=search-text--input]');"
+                        + "for(var k=0;k<i.length;k++)if(i[k].offsetWidth){i[k].focus();return 1}return 0})()", null);
+            }
             CookieManager.getInstance().flush();
         }
 
@@ -816,16 +842,18 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (panel.visible()) {
+        if (panel != null && panel.visible()) {
+            if (panel.back()) return;
             panel.hide();
+            panel = null;
             updateTabFor(web.getUrl() == null ? base() : web.getUrl());
             return;
         }
-        if (panelIndex >= 0 && web.copyBackForwardList().getCurrentIndex() <= panelIndex) {
+        if (panel != null && panelIndex >= 0 && web.copyBackForwardList().getCurrentIndex() <= panelIndex) {
             panelIndex = -1;
-            if (web.canGoBack()) web.goBack(); // the page under the menu is where the user came from
-            panel.show();
-            highlight(4);
+            if (web.canGoBack()) web.goBack(); // the page under the panel is where the user came from
+            panel.view().setVisibility(View.VISIBLE); // as it was, e.g. the same category level
+            highlight(panelTab);
             return;
         }
         if (web.canGoBack()) web.goBack();

@@ -26,7 +26,7 @@ import java.net.URL;
  * The Profile tab: a native menu like the official app's (the website has no such page).
  * Rows open the matching web pages; "Vinted Lite settings" opens the app's own settings.
  */
-final class ProfilePanel {
+final class ProfilePanel implements Panel {
 
     /** One menu row: label, icon (0 = none), web path (null = app settings). A null label starts a new section. */
     static final Object[][] ROWS = {
@@ -180,18 +180,22 @@ final class ProfilePanel {
         return a.prefs;
     }
 
-    void show() {
+    @Override public View view() { return view; }
+
+    @Override public boolean back() { return false; }
+
+    @Override public void show() {
         view.scrollTo(0, 0);
         view.setVisibility(View.VISIBLE);
         showUser();
         refreshUser();
     }
 
-    void hide() {
+    @Override public void hide() {
         view.setVisibility(View.GONE);
     }
 
-    boolean visible() {
+    @Override public boolean visible() {
         return view.getVisibility() == View.VISIBLE;
     }
 

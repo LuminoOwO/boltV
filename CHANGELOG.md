@@ -1,6 +1,9 @@
 # Changelog
 
 ## 1.1.0 (unreleased)
+- Browse tab like the official app: a search field, category tiles, then category lists down to
+  the results ("All in …"). The category tree is read from the site's own page data once a day
+  and cached per market; Back walks up the levels.
 - Inbox has Messages | Notifications tabs like the official app, without the search bar; the
   notification list is full-width.
 - Profile tab is a native menu like the official app's: your name and picture ("View my

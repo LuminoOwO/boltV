@@ -61,6 +61,8 @@ public class MainActivity extends Activity {
     static final String TAG = "VintedLite";
     static final int REQ_FILE = 1;
     static final int REQ_LOCATION = 2;
+    static final int REQ_NOTIFY = 3;
+    static final long BADGE_REFRESH_MS = 60 * 1000L;
 
     /** Vinted market domains (the part after "vinted."). Keep in sync with the manifest intent filter. */
     static final String[] MARKETS = {"at", "be", "bg", "co.uk", "com", "com.au", "cz", "de", "dk", "ee",
@@ -92,6 +94,10 @@ public class MainActivity extends Activity {
     ProgressBar progress;
     final ImageView[] tabIcons = new ImageView[5];
     final TextView[] tabTexts = new TextView[5];
+    TextView inboxBadge;
+    final Runnable badgeTick = new Runnable() {
+        @Override public void run() { refreshBadge(); ui.postDelayed(this, BADGE_REFRESH_MS); }
+    };
     int accent, inactive;
     final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -145,6 +151,7 @@ public class MainActivity extends Activity {
 
         setContentView(root);
         setupWebView();
+        Notifier.schedule(this);
         ui.postDelayed(reveal, 4000); // safety net if the first page never commits
 
         if (saved == null || web.restoreState(saved) == null) {
@@ -262,7 +269,25 @@ public class MainActivity extends Activity {
 
             ImageView icon = new ImageView(this);
             icon.setImageResource(TAB_ICONS[i]);
-            item.addView(icon, new LinearLayout.LayoutParams(dp(24), dp(24)));
+            FrameLayout iconBox = new FrameLayout(this);
+            iconBox.addView(icon, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
+            if (i == 3) {
+                inboxBadge = new TextView(this);
+                inboxBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+                inboxBadge.setTextColor(0xFFFFFFFF);
+                inboxBadge.setGravity(Gravity.CENTER);
+                inboxBadge.setMinWidth(dp(16));
+                inboxBadge.setPadding(dp(4), 0, dp(4), 0);
+                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+                bg.setColor(getColor(R.color.badge));
+                bg.setCornerRadius(dp(8));
+                inboxBadge.setBackground(bg);
+                inboxBadge.setVisibility(View.GONE);
+                FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(-2, dp(16), Gravity.TOP | Gravity.START);
+                bl.leftMargin = dp(26);
+                iconBox.addView(inboxBadge, bl);
+            }
+            item.addView(iconBox, new LinearLayout.LayoutParams(dp(48), dp(26)));
 
             TextView label = new TextView(this);
             label.setText(TAB_LABELS[i]);
@@ -338,11 +363,13 @@ public class MainActivity extends Activity {
         final boolean consent = prefs.getBoolean("reject_consent", true);
         final boolean thirdParty = prefs.getBoolean("third_party_cookies", true);
         final boolean external = prefs.getBoolean("external_links", false);
+        final boolean notify = prefs.getBoolean("notifications", true);
         String[] items = {
                 getString(R.string.set_market, "vinted." + market),
                 getString(R.string.set_consent, getString(consent ? R.string.on : R.string.off)),
                 getString(R.string.set_third_party, getString(thirdParty ? R.string.allowed : R.string.blocked)),
                 getString(R.string.set_external, getString(external ? R.string.ext_browser : R.string.ext_app)),
+                getString(R.string.set_notifications, getString(notify ? R.string.on : R.string.off)),
                 getString(R.string.set_clear_cache),
                 getString(R.string.set_clear_data),
                 getString(R.string.set_about, BuildConfig.VERSION_NAME + (BuildConfig.DEBUG ? " (debug)" : "")),
@@ -365,11 +392,16 @@ public class MainActivity extends Activity {
                                 prefs.edit().putBoolean("external_links", !external).apply();
                                 break;
                             case 4:
+                                prefs.edit().putBoolean("notifications", !notify).apply();
+                                Notifier.schedule(MainActivity.this);
+                                if (!notify) askNotificationPermission();
+                                break;
+                            case 5:
                                 web.clearCache(true);
                                 toast(R.string.cache_cleared);
                                 break;
-                            case 5: confirmClearData(); return;
-                            case 6: return;
+                            case 6: confirmClearData(); return;
+                            case 7: return;
                         }
                         showSettings();
                     }
@@ -583,6 +615,7 @@ public class MainActivity extends Activity {
         public void doUpdateVisitedHistory(WebView v, String url, boolean reload) {
             followMarket(url);
             updateTabFor(url);
+            clearNotificationsFor(url);
             // Client-side navigations (history API) do not commit a new page: re-inject here too
             injectNow(v, url);
         }
@@ -786,6 +819,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        ui.removeCallbacks(badgeTick);
         web.onPause();
         CookieManager.getInstance().flush();
     }
@@ -794,6 +828,44 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        ui.removeCallbacks(badgeTick);
+        ui.postDelayed(badgeTick, 1500);
+    }
+
+    // ---------- Notifications and the Inbox badge ----------
+
+    /** Fetches unread counts off the main thread; shows them on the Inbox tab. */
+    void refreshBadge() {
+        final android.content.Context app = getApplicationContext();
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final int[] n = Notifier.check(app, false);
+                ui.post(new Runnable() {
+                    @Override public void run() {
+                        int total = n == null ? 0 : n[0] + n[1];
+                        inboxBadge.setText(total > 99 ? "99+" : String.valueOf(total));
+                        inboxBadge.setVisibility(total > 0 ? View.VISIBLE : View.GONE);
+                        if (n != null) askNotificationPermission(); // signed in: now it is worth asking
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /** Android 13+: asks once for the notification permission, only while notifications are on. */
+    void askNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT < 33 || !prefs.getBoolean("notifications", true)) return;
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return;
+        if (prefs.getBoolean("asked_notify", false)) return;
+        prefs.edit().putBoolean("asked_notify", true).apply();
+        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFY);
+    }
+
+    void clearNotificationsFor(String url) {
+        Uri u = Uri.parse(url);
+        String p = u.getPath() == null ? "" : u.getPath();
+        if (p.startsWith("/inbox")) Notifier.clear(this, "c_");
+        else if (p.startsWith("/member/notifications")) Notifier.clear(this, "n_");
     }
 
     @Override

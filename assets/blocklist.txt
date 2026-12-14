@@ -55,6 +55,7 @@ ct.pinterest.com
 adjust.com
 adj.st
 braze.com
+braze.eu
 appboy.com
 mparticle.com
 rokt.com

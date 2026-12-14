@@ -1,6 +1,11 @@
 # Changelog
 
 ## 1.1.0 (unreleased)
+- Notifications without Google push: every 15 minutes (JobScheduler, network required) the app
+  checks the same inbox and notification endpoints the website uses and posts new messages and
+  notifications; tapping one opens it in the app. Unread count badge on the Inbox tab. Toggle in
+  settings (on by default; Android 13+ asks for permission once you're signed in).
+- Blocklist: `braze.eu` (marketing SDK endpoint).
 - Looks closer to the official app: signed in, the logo/icon row is gone and search sits at the top
   (rounded, without the item/member switch); the sell form has no search bar; bottom nav reads
   Home, Browse, Sell, Inbox, Profile with outline icons that fill when selected.

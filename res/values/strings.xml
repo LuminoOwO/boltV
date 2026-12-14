@@ -22,6 +22,9 @@
     <string name="set_external">Open other websites in: %1$s</string>
     <string name="set_clear_cache">Clear cache</string>
     <string name="set_clear_data">Clear cookies and site data</string>
+    <string name="set_notifications">Notifications (checked every 15 min): %1$s</string>
+    <string name="ch_messages">Messages</string>
+    <string name="ch_notifications">Notifications</string>
     <string name="set_about">Version %1$s</string>
     <string name="on">on</string>
     <string name="off">off</string>

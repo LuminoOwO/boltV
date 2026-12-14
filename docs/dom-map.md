@@ -49,6 +49,19 @@ exceptions are the design-system classes `web_ui__*` and the utility classes `u-
 | `pagead2.googlesyndication.com` | ads | blocked |
 | `connect.facebook.net`, `appleid.cdn-apple.com` | social sign-in SDKs (auth pages only) | facebook blocked; Apple kept |
 
+## JSON endpoints the site uses (signed in)
+
+Same-origin cookies are enough; the app's native code (`Api.java`) sends the WebView's cookies
+and user agent. Recorded 2026-12-14.
+
+| Endpoint | Returns | Used for |
+|---|---|---|
+| `api.vinted.X/messaging/main/users/unread_count` | `{"unread_count":N}` | Inbox badge, session check |
+| `api.vinted.X/inbox-notifications/v1/notifications/unread_count` | `{"count":N}` | Inbox badge |
+| `api.vinted.X/inbox-notifications/v1/notifications?page=1&per_page=20` | `notifications[]`: `id, body, link, small_photo_url, photo_type, updated_at, entry_type, is_read, subject_id` | system notifications |
+| `www.vinted.X/api/v2/inbox?page=1&per_page=20` | `conversations[]` (`id, unread, updated_at, description, opposite_user.login`) | message notifications |
+| `www.vinted.X/api/v2/users/current` | the signed-in user (`id, login, path, photo`, ...) | Profile tab |
+
 ## Shared chrome (every page)
 
 | Element | Selector | Notes |

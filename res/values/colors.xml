@@ -2,6 +2,7 @@
 <resources>
     <!-- Matches the site's own design tokens (primary-default, greyscale-level-6) -->
     <color name="accent">#007782</color>
+    <color name="badge">#D93D3D</color>
     <color name="bar_bg">#FFFFFF</color>
     <color name="page_bg">#FFFFFF</color>
     <color name="nav_inactive">#6E6E6E</color>

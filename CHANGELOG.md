@@ -1,6 +1,8 @@
 # Changelog
 
 ## 1.1.0 (unreleased)
+- Fix: crash on start on Android 14 and newer (the notification check's background job needs the
+  `ACCESS_NETWORK_STATE` permission there). Scheduling problems no longer stop the app.
 - Renamed to **boltV** (package `io.github.luminoowo.boltv`; installs as a new app, sign in again).
   New logo: two lightning bolts meeting in a V. The mod API is now `boltv` (was `vlite`) and the
   page attribute `html[data-boltv-page]`.

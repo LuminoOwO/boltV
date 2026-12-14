@@ -75,12 +75,16 @@ final class Notifier {
         if (js == null) return;
         if (!enabled(c)) { js.cancel(JOB_ID); return; }
         long period = minutes(c) * 60 * 1000L;
-        for (JobInfo j : js.getAllPendingJobs()) if (j.getId() == JOB_ID && j.getIntervalMillis() == period) return;
-        js.schedule(new JobInfo.Builder(JOB_ID, new ComponentName(c, NotifyJob.class))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setPeriodic(period)
-                .setPersisted(true)
-                .build());
+        try {
+            for (JobInfo j : js.getAllPendingJobs()) if (j.getId() == JOB_ID && j.getIntervalMillis() == period) return;
+            js.schedule(new JobInfo.Builder(JOB_ID, new ComponentName(c, NotifyJob.class))
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setPeriodic(period)
+                    .setPersisted(true)
+                    .build());
+        } catch (RuntimeException e) { // never let a scheduling problem take the app down
+            android.util.Log.w(MainActivity.TAG, "notification check not scheduled: " + e);
+        }
     }
 
     static void createChannels(Context c) {

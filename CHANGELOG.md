@@ -1,6 +1,8 @@
 # Changelog
 
 ## 1.1.0 (unreleased)
+- Item page like the official app: no search bar, swipeable full-width photo carousel, details
+  edge to edge instead of in a card.
 - Browse tab like the official app: a search field, category tiles, then category lists down to
   the results ("All in …"). The category tree is read from the site's own page data once a day
   and cached per market; Back walks up the levels.

@@ -217,6 +217,9 @@ public class MainActivity extends Activity {
 
     void updateInjectJs() {
         injectJs = injectTemplate
+                .replace("__TEXTS__", "{inbox:" + jsString(getString(R.string.tab_inbox))
+                        + ",messages:" + jsString(getString(R.string.ch_messages))
+                        + ",notifications:" + jsString(getString(R.string.ch_notifications)) + "}")
                 .replace("__DARK__", dark ? "true" : "false")
                 .replace("__CONSENT__", prefs.getBoolean("reject_consent", true) ? "true" : "false");
     }
@@ -353,7 +356,7 @@ public class MainActivity extends Activity {
         if (p.equals("/") || p.length() == 0) sel = 0;
         else if (p.startsWith("/catalog")) sel = 1;
         else if (p.startsWith("/items/new")) sel = 2;
-        else if (p.startsWith("/inbox")) sel = 3;
+        else if (p.startsWith("/inbox") || p.startsWith("/member/notifications")) sel = 3;
         else if (p.equals(prefs.getString("profile_" + market, "")) || p.startsWith("/settings")
                 || p.startsWith("/member/items/favourite_list") || p.startsWith("/my_orders")) sel = 4;
         if (panel.visible() || (panelIndex >= 0 && web.copyBackForwardList().getCurrentIndex() >= panelIndex)) sel = 4;

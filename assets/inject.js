@@ -1,5 +1,5 @@
 // Vinted Lite: runs on every page commit, load and history update; must stay idempotent.
-// MainActivity fills in the CSS, DARK and CONSENT placeholders (double-underscore names) before running it.
+// MainActivity fills in the CSS, TEXTS, DARK and CONSENT placeholders (double-underscore names) before running it.
 (function () {
   var d = document, h = d.documentElement;
   if (!h) return;
@@ -32,6 +32,26 @@
     new MutationObserver(function () {
       if (h.getAttribute('data-theme') !== 'dark') h.setAttribute('data-theme', 'dark');
     }).observe(h, { attributes: true, attributeFilter: ['data-theme'] });
+  }
+
+  // Inbox: "Messages | Notifications" tabs like the official app (both are separate web pages).
+  if (page === 'inbox' || page === 'notifications') {
+    var bar = d.getElementById('vlite-tabs'), content = d.getElementById('content');
+    if (!bar && content) {
+      bar = d.createElement('div');
+      bar.id = 'vlite-tabs';
+      bar.innerHTML = '<div class="vlite-tabs-title"></div><div class="vlite-tabs-row">'
+        + '<a href="/inbox"></a><a href="/member/notifications"></a></div>';
+      var t = __TEXTS__;
+      bar.firstChild.textContent = t.inbox;
+      bar.lastChild.children[0].textContent = t.messages;
+      bar.lastChild.children[1].textContent = t.notifications;
+      content.insertBefore(bar, content.firstChild);
+    }
+    if (bar) {
+      bar.lastChild.children[0].classList.toggle('on', page === 'inbox');
+      bar.lastChild.children[1].classList.toggle('on', page === 'notifications');
+    }
   }
 
   // Cookie consent: choose "necessary only" automatically (opt-in setting, on by default).

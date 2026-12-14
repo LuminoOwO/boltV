@@ -35,7 +35,6 @@ final class ProfilePanel {
             {R.string.p_balance, R.drawable.ic_p_wallet, "/wallet/balance"},
             {R.string.p_orders, R.drawable.ic_p_orders, "/my_orders"},
             {null},
-            {R.string.p_notifications, R.drawable.ic_p_bell, "/member/notifications"},
             {R.string.p_bundles, R.drawable.ic_p_tag, "/settings/bundle_discount"},
             {R.string.p_holiday, R.drawable.ic_p_holiday, "/settings/account"},
             {null},

@@ -50,6 +50,8 @@ import android.widget.Toast;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import org.json.JSONObject;
+
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -62,7 +64,6 @@ public class MainActivity extends Activity {
     static final int REQ_FILE = 1;
     static final int REQ_LOCATION = 2;
     static final int REQ_NOTIFY = 3;
-    static final long BADGE_REFRESH_MS = 60 * 1000L;
 
     /** Vinted market domains (the part after "vinted."). Keep in sync with the manifest intent filter. */
     static final String[] MARKETS = {"at", "be", "bg", "co.uk", "com", "com.au", "cz", "de", "dk", "ee",
@@ -96,8 +97,10 @@ public class MainActivity extends Activity {
     final ImageView[] tabIcons = new ImageView[5];
     final TextView[] tabTexts = new TextView[5];
     TextView inboxBadge;
-    final Runnable badgeTick = new Runnable() {
-        @Override public void run() { refreshBadge(); ui.postDelayed(this, BADGE_REFRESH_MS); }
+    /** True while the activity is resumed: the background check then leaves the counts to the site. */
+    static volatile boolean foreground;
+    final Runnable readCounts = new Runnable() {
+        @Override public void run() { readSiteCounts(); }
     };
     int accent, inactive;
     final Handler ui = new Handler(Looper.getMainLooper());
@@ -401,7 +404,8 @@ public class MainActivity extends Activity {
                 getString(R.string.set_consent, getString(consent ? R.string.on : R.string.off)),
                 getString(R.string.set_third_party, getString(thirdParty ? R.string.allowed : R.string.blocked)),
                 getString(R.string.set_external, getString(external ? R.string.ext_browser : R.string.ext_app)),
-                getString(R.string.set_notifications, getString(notify ? R.string.on : R.string.off)),
+                getString(R.string.set_notifications, notify
+                        ? getString(R.string.notify_every, Notifier.minutes(this)) : getString(R.string.off)),
                 getString(R.string.set_mods),
                 getString(R.string.set_clear_cache),
                 getString(R.string.set_clear_data),
@@ -424,11 +428,7 @@ public class MainActivity extends Activity {
                             case 3:
                                 prefs.edit().putBoolean("external_links", !external).apply();
                                 break;
-                            case 4:
-                                prefs.edit().putBoolean("notifications", !notify).apply();
-                                Notifier.schedule(MainActivity.this);
-                                if (!notify) askNotificationPermission();
-                                break;
+                            case 4: pickNotifications(); return;
                             case 5: pickMods(); return;
                             case 6:
                                 web.clearCache(true);
@@ -670,6 +670,8 @@ public class MainActivity extends Activity {
             progress.setVisibility(View.GONE);
             injectNow(v, url);
             if (isVinted(Uri.parse(url))) browse.maybeCapture(v);
+            ui.removeCallbacks(readCounts);
+            ui.postDelayed(readCounts, 3000);
             if (searchFocusPending && Uri.parse(url).getPath() != null && Uri.parse(url).getPath().startsWith("/catalog")) {
                 searchFocusPending = false;
                 v.evaluateJavascript("(function(){var i=document.querySelectorAll('[data-testid=search-text--input]');"
@@ -689,6 +691,8 @@ public class MainActivity extends Activity {
             clearNotificationsFor(url);
             // Client-side navigations (history API) do not commit a new page: re-inject here too
             injectNow(v, url);
+            ui.removeCallbacks(readCounts);
+            ui.postDelayed(readCounts, 3000);
         }
 
         @Override
@@ -912,7 +916,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        ui.removeCallbacks(badgeTick);
+        foreground = false;
         web.onPause();
         CookieManager.getInstance().flush();
     }
@@ -921,31 +925,70 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
-        ui.removeCallbacks(badgeTick);
-        ui.postDelayed(badgeTick, 1500);
+        foreground = true;
+        showBadge(Notifier.counts(this, market)); // the latest the site or the background check saw
+        readSiteCounts();
     }
 
     // ---------- Notifications and the Inbox badge ----------
 
-    /** Fetches unread counts off the main thread; shows them on the Inbox tab. */
-    void refreshBadge() {
-        final android.content.Context app = getApplicationContext();
-        new Thread(new Runnable() {
-            @Override public void run() {
-                final int[] n = Notifier.check(app, false);
-                ui.post(new Runnable() {
-                    @Override public void run() {
-                        int total = n == null ? 0 : n[0] + n[1];
-                        inboxBadge.setText(total > 99 ? "99+" : String.valueOf(total));
-                        inboxBadge.setVisibility(total > 0 ? View.VISIBLE : View.GONE);
-                        if (n != null) askNotificationPermission(); // signed in: now it is worth asking
+    long siteCountsAt;
+
+    /**
+     * Reads the unread counts the site itself fetched on this page (inject.js keeps them, with the
+     * headers it sent); no request of its own.
+     */
+    void readSiteCounts() {
+        String url = web.getUrl();
+        if (url == null || !isVinted(Uri.parse(url))) return;
+        web.evaluateJavascript("(function(){var n=window.__vliteNet;return n&&n.t?{t:n.t,m:n.m,n:n.n,h:n.h}:null})()",
+                new ValueCallback<String>() {
+                    @Override public void onReceiveValue(String v) {
+                        if (v == null || v.equals("null")) return;
+                        try {
+                            JSONObject o = new JSONObject(v);
+                            if (o.optLong("t") == siteCountsAt) return;
+                            siteCountsAt = o.optLong("t");
+                            Notifier.fromSite(MainActivity.this, market, o.optInt("m"), o.optInt("n"), o.optJSONObject("h"));
+                            showBadge(Notifier.counts(MainActivity.this, market));
+                            askNotificationPermission(); // signed in: now it is worth asking
+                        } catch (Exception ignored) { }
                     }
                 });
-            }
-        }).start();
+    }
+
+    void showBadge(int[] n) {
+        int total = n[0] + n[1];
+        inboxBadge.setText(total > 99 ? "99+" : String.valueOf(total));
+        inboxBadge.setVisibility(total > 0 ? View.VISIBLE : View.GONE);
     }
 
     /** Android 13+: asks once for the notification permission, only while notifications are on. */
+    void pickNotifications() {
+        final int[] mins = Notifier.MINUTES;
+        String[] items = new String[mins.length + 1];
+        items[0] = getString(R.string.off);
+        int sel = 0;
+        for (int i = 0; i < mins.length; i++) {
+            items[i + 1] = getString(R.string.notify_every, mins[i]);
+            if (prefs.getBoolean("notifications", true) && mins[i] == Notifier.minutes(this)) sel = i + 1;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.notify_title)
+                .setSingleChoiceItems(items, sel, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) {
+                        SharedPreferences.Editor ed = prefs.edit().putBoolean("notifications", which > 0);
+                        if (which > 0) ed.putInt("notify_minutes", mins[which - 1]);
+                        ed.apply();
+                        Notifier.schedule(MainActivity.this);
+                        if (which > 0) askNotificationPermission();
+                        d.dismiss();
+                        showSettings();
+                    }
+                })
+                .show();
+    }
+
     void askNotificationPermission() {
         if (android.os.Build.VERSION.SDK_INT < 33 || !prefs.getBoolean("notifications", true)) return;
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return;

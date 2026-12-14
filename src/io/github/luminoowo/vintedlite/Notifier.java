@@ -16,12 +16,22 @@ import android.text.Html;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.Iterator;
+
 /**
- * Notifications without Google push: polls the endpoints the website itself uses for its inbox and
- * notification badges, and posts Android notifications for new entries.
+ * Notifications without Google push (Vinted's push only reaches its own app). Kept as close to
+ * normal use of the website as possible:
+ *  - While the app is open, the Inbox badge comes from the site's own unread-count requests
+ *    (inject.js reads them); the app sends nothing extra.
+ *  - In the background, a periodic job (every 30 min by default) makes the same two unread-count
+ *    requests the site makes on every page load, from a hidden WebView with the site's own headers.
+ *    The conversation list is fetched only while messages are unread; the notification list only
+ *    when its count changed, or at most hourly while unread.
+ *  - Any refusal (4xx) pauses the background check until the site works again in the app.
+ * Endpoints (the website's own):
+ *  - api.vinted.X/messaging/main/users/unread_count, .../inbox-notifications/v1/notifications/unread_count
  *  - api.vinted.X/inbox-notifications/v1/notifications       (favourites, price drops, orders, ...)
  *  - www.vinted.X/api/v2/inbox                                (conversations with unread messages)
- *  - api.vinted.X/messaging/main/users/unread_count, .../notifications/unread_count (badge)
  */
 final class Notifier {
     private Notifier() { }
@@ -29,29 +39,46 @@ final class Notifier {
     static final String CH_MESSAGES = "messages";
     static final String CH_NOTIFICATIONS = "notifications";
     static final int JOB_ID = 1;
-    static final long PERIOD_MS = 15 * 60 * 1000L; // JobScheduler's minimum
+    static final int[] MINUTES = {15, 30, 60};
+    static final int DEFAULT_MINUTES = 30;
+    static final long LIST_REFRESH_MS = 60 * 60 * 1000L;
 
+    /** Seen entries (pruned). */
     static SharedPreferences state(Context c) {
         return c.getSharedPreferences("notify", Context.MODE_PRIVATE);
     }
 
+    /** Counts, captured headers and the pause flag (never pruned). */
+    static SharedPreferences meta(Context c) {
+        return c.getSharedPreferences("notify_meta", Context.MODE_PRIVATE);
+    }
+
+    static SharedPreferences settings(Context c) {
+        return c.getSharedPreferences("settings", Context.MODE_PRIVATE);
+    }
+
     static boolean enabled(Context c) {
-        return c.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("notifications", true);
+        return settings(c).getBoolean("notifications", true);
+    }
+
+    static int minutes(Context c) {
+        return settings(c).getInt("notify_minutes", DEFAULT_MINUTES);
     }
 
     static String market(Context c) {
-        return c.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("market", MainActivity.defaultMarket());
+        return settings(c).getString("market", MainActivity.defaultMarket());
     }
 
-    /** Schedules (or cancels) the periodic background check. */
+    /** Schedules, reschedules (interval changed) or cancels the periodic background check. */
     static void schedule(Context c) {
         JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         if (js == null) return;
         if (!enabled(c)) { js.cancel(JOB_ID); return; }
-        for (JobInfo j : js.getAllPendingJobs()) if (j.getId() == JOB_ID) return;
+        long period = minutes(c) * 60 * 1000L;
+        for (JobInfo j : js.getAllPendingJobs()) if (j.getId() == JOB_ID && j.getIntervalMillis() == period) return;
         js.schedule(new JobInfo.Builder(JOB_ID, new ComponentName(c, NotifyJob.class))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setPeriodic(PERIOD_MS)
+                .setPeriodic(period)
                 .setPersisted(true)
                 .build());
     }
@@ -64,30 +91,106 @@ final class Notifier {
                 c.getString(R.string.ch_notifications), NotificationManager.IMPORTANCE_DEFAULT));
     }
 
+    // ---------- What the site's own requests told us (inject.js, while the app is open) ----------
+
     /**
-     * Unread counts {messages, notifications}, or null when signed out, offline or refused.
-     * With post=true, also posts Android notifications for entries not seen before.
+     * Stores counts and headers from the site's own unread-count requests. A working request means
+     * the site accepts this session again, so a paused background check resumes.
      */
-    static int[] check(Context c, boolean post) {
-        String m = market(c);
-        String api = "https://api.vinted." + m, www = "https://www.vinted." + m;
-        String msgCount = Api.get(c, api + "/messaging/main/users/unread_count");
-        if (msgCount == null) return null; // signed out, offline, or refused: stop here
-        int[] counts = new int[2];
+    static void fromSite(Context c, String market, int messages, int notifications, JSONObject headers) {
+        SharedPreferences.Editor ed = meta(c).edit()
+                .putInt("m_" + market, messages).putInt("n_" + market, notifications)
+                .putBoolean("paused", false);
+        JSONObject h = clean(headers);
+        if (h.length() > 0) ed.putString("hdr_" + market, h.toString());
+        ed.apply();
+    }
+
+    static int[] counts(Context c, String market) {
+        SharedPreferences m = meta(c);
+        return new int[]{m.getInt("m_" + market, 0), m.getInt("n_" + market, 0)};
+    }
+
+    /** Only plain header names and values; never cookies or anything the WebView sets itself. */
+    static JSONObject clean(JSONObject in) {
+        JSONObject out = new JSONObject();
+        if (in == null) return out;
+        Iterator<String> it = in.keys();
+        while (it.hasNext()) {
+            String k = it.next(), v = in.optString(k);
+            if (!k.matches("[A-Za-z][A-Za-z0-9-]{0,39}") || !v.matches("[\\w\\-.,:;=/*+ ]{0,200}")) continue;
+            if (k.equalsIgnoreCase("cookie") || k.equalsIgnoreCase("user-agent") || k.equalsIgnoreCase("referer")
+                    || k.equalsIgnoreCase("origin") || k.toLowerCase(java.util.Locale.ROOT).startsWith("sec-")) continue;
+            try { out.put(k, v); } catch (Exception ignored) { }
+        }
+        return out;
+    }
+
+    static JSONObject headers(Context c, String market) {
         try {
-            counts[0] = new JSONObject(msgCount).optInt("unread_count");
-            String nc = Api.get(c, api + "/inbox-notifications/v1/notifications/unread_count");
-            if (nc != null) counts[1] = new JSONObject(nc).optInt("count");
-        } catch (Exception ignored) { }
-        if (!post || !enabled(c)) return counts;
+            return new JSONObject(meta(c).getString("hdr_" + market, "{}"));
+        } catch (Exception e) {
+            return new JSONObject();
+        }
+    }
+
+    // ---------- Background check ----------
+
+    /**
+     * Background check: unread counts, then the lists if something changed; posts Android
+     * notifications for entries not seen before. Worker thread. Returns false if nothing was checked.
+     */
+    static boolean check(Context c) {
+        if (!enabled(c)) return false;
+        SharedPreferences meta = meta(c);
+        String m = market(c);
+        JSONObject hdr = headers(c, m);
+        // Paused after a refusal, or no site headers yet (the app was never opened signed in): wait for the app
+        if (meta.getBoolean("paused", false) || hdr.length() == 0) return false;
+        WebFetch f = WebFetch.blank(c, m, hdr);
+        if (f == null) return false;
+        try {
+            return check(c, f, m);
+        } finally {
+            f.close();
+        }
+    }
+
+    private static boolean refused(Context c, WebFetch f) {
+        if (f.status >= 400 && f.status < 500) {
+            meta(c).edit().putBoolean("paused", true).apply();
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean check(Context c, WebFetch f, String m) {
+        String api = "https://api.vinted." + m, www = "https://www.vinted." + m;
+        SharedPreferences meta = meta(c);
+        int[] before = counts(c, m);
+        int[] counts = new int[2];
+        String mc = f.get(api + "/messaging/main/users/unread_count");
+        if (mc == null) { refused(c, f); return false; }
+        String nc = f.get(api + "/inbox-notifications/v1/notifications/unread_count");
+        if (nc == null && refused(c, f)) return false;
+        try {
+            counts[0] = new JSONObject(mc).optInt("unread_count");
+            counts[1] = nc == null ? before[1] : new JSONObject(nc).optInt("count");
+        } catch (Exception e) {
+            return false;
+        }
+        meta.edit().putInt("m_" + m, counts[0]).putInt("n_" + m, counts[1]).apply();
 
         SharedPreferences st = state(c);
         boolean first = !st.getBoolean("init_" + m, false); // first run: remember what exists, post nothing
         SharedPreferences.Editor ed = st.edit();
         createChannels(c);
+        long now = System.currentTimeMillis();
 
-        if (counts[1] > 0 || first) {
-            String list = Api.get(c, api + "/inbox-notifications/v1/notifications?page=1&per_page=20");
+        if (first || (counts[1] > 0 && (counts[1] != before[1] || now - meta.getLong("nl_" + m, 0) > LIST_REFRESH_MS))) {
+            String list = f.get(api + "/inbox-notifications/v1/notifications?page=1&per_page=20");
+            if (list == null && refused(c, f)) return true;
+            meta.edit().putLong("nl_" + m, now).apply();
             try {
                 JSONArray a = list == null ? new JSONArray() : new JSONObject(list).optJSONArray("notifications");
                 for (int i = a == null ? 0 : a.length() - 1; a != null && i >= 0; i--) {
@@ -102,8 +205,11 @@ final class Notifier {
             } catch (Exception ignored) { }
         }
 
-        if (counts[0] > 0 || first) {
-            String inbox = Api.get(c, www + "/api/v2/inbox?page=1&per_page=20");
+        // Messages matter most: the conversation list is checked on every run while something is unread
+        // (the count may not change when a second message arrives in an unread conversation).
+        if (first || counts[0] > 0) {
+            String inbox = f.get(www + "/api/v2/inbox?page=1&per_page=20");
+            if (inbox == null && refused(c, f)) return true;
             try {
                 JSONArray a = inbox == null ? new JSONArray() : new JSONObject(inbox).optJSONArray("conversations");
                 for (int i = 0; a != null && i < a.length(); i++) {
@@ -122,7 +228,7 @@ final class Notifier {
         }
         ed.putBoolean("init_" + m, true).apply();
         prune(st);
-        return counts;
+        return true;
     }
 
     static String link(String www, String l) {

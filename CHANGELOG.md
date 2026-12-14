@@ -1,6 +1,13 @@
 # Changelog
 
 ## 1.1.0 (unreleased)
+- Notification checks look like normal use of the site: requests are made by a hidden WebView
+  with the headers the site itself sends (same browser engine, origin, referer and client hints
+  as the website), not by separate native code. The Inbox badge reads the site's own unread-count
+  requests instead of asking every minute. Lists are fetched only when something is unread or
+  changed. Any refusal pauses the background check until the site works again in the app. The
+  interval is a setting (off, 15, 30 or 60 min; 30 by default). The profile card's user request
+  is made by the page too.
 - Links and notifications opened while the Browse or Profile panel is showing now open on top of it.
 - Search results like the official app: no "Items" heading, and the Filters button sits on the
   left. Mods can target the new `search` page kind.
@@ -17,7 +24,7 @@
 - Profile tab is a native menu like the official app's: your name and picture ("View my
   listings"), favourites, balance, orders, bundle discounts, holiday mode, help,
   Vinted settings and Vinted Lite settings. Back from a page opened there returns to the menu.
-- Notifications without Google push: every 15 minutes (JobScheduler, network required) the app
+- Notifications without Google push: periodically (JobScheduler, network required) the app
   checks the same inbox and notification endpoints the website uses and posts new messages and
   notifications; tapping one opens it in the app. Unread count badge on the Inbox tab. Toggle in
   settings (on by default; Android 13+ asks for permission once you're signed in).

@@ -51,8 +51,10 @@ exceptions are the design-system classes `web_ui__*` and the utility classes `u-
 
 ## JSON endpoints the site uses (signed in)
 
-Same-origin cookies are enough; the app's native code (`Api.java`) sends the WebView's cookies
-and user agent. Recorded 2026-12-14.
+The site sends these with `X-CSRF-Token` (from the page's `CSRF_TOKEN`), `X-Anon-Id` (the
+`anon_id` cookie), `Locale`, `Platform: web` and `x-next-app: marketplace-web`, over HTTP/2 with
+the browser's client hints. inject.js captures the set from the site's own unread-count requests
+and `WebFetch.java` replays it from a WebView, so the app's requests match the site's. Recorded 2026-12-14.
 
 | Endpoint | Returns | Used for |
 |---|---|---|

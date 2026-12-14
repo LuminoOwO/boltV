@@ -206,13 +206,19 @@ final class ProfilePanel implements Panel {
         sub.setText(login.length() > 0 ? a.getString(R.string.p_listings) : a.getString(R.string.p_sign_in_sub));
     }
 
-    /** Reloads the signed-in user (name, profile path, photo) from the site's own API. */
+    /**
+     * Reloads the signed-in user (name, profile path, photo) from the site's own API, requested by
+     * the page itself (like the site's own request).
+     */
     void refreshUser() {
         final String m = a.market;
         final android.content.Context app = a.getApplicationContext();
+        String at = a.web.getUrl();
+        if (at == null || !MainActivity.isVinted(android.net.Uri.parse(at))) return; // asked from the site's own page
+        final WebFetch f = WebFetch.on(a.web, Notifier.headers(app, m));
         new Thread(new Runnable() {
             @Override public void run() {
-                String js = Api.get(app, "https://www.vinted." + m + "/api/v2/users/current");
+                String js = f.get("https://www.vinted." + m + "/api/v2/users/current");
                 String login = "", path = "", photo = null;
                 try {
                     JSONObject u = js == null ? null : new JSONObject(js).optJSONObject("user");

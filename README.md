@@ -13,9 +13,10 @@ Unofficial personal project. Not affiliated with Vinted.
   swipeable full-width item photos
 - Native **Browse** (category tiles and lists, from the site's own category tree) and **Profile**
   (favourites, balance, orders, settings, help, …) screens
-- **Notifications without Google push:** a check every 15 minutes (JobScheduler) of the same
-  endpoints the website uses; new messages and notifications appear as Android notifications,
-  plus an unread badge on the Inbox tab
+- **Notifications without Google push** (Vinted's push only reaches its own app): a background
+  check every 30 minutes (15/30/60 or off) makes the same unread-count requests the site makes on
+  every page load, from a hidden WebView with the site's own headers, and pauses after any refusal.
+  The Inbox badge reads the site's own requests and sends nothing extra
 - **Mods:** the optional looks are mods you can switch off, and you can add your own CSS/JS mods
   (`docs/MODS.md`)
 - **Vinted Lite settings** (Profile menu, or long-press Profile): market (follows the site you
@@ -62,7 +63,7 @@ AndroidManifest.xml
 src/io/github/luminoowo/vintedlite/
   MainActivity.java                       the single activity: WebView, bottom nav, settings
   BrowsePanel.java | ProfilePanel.java    native Browse and Profile tabs (Panel.java)
-  Notifier.java | NotifyJob.java | Api.java   notifications and unread counts
+  Notifier.java | NotifyJob.java | WebFetch.java   notifications and unread counts
   Mods.java                               mod loader (docs/MODS.md)
 res/                                      strings, colors (light/dark), theme, vector icons
 assets/inject.css | inject.js             core restyling and the mod API

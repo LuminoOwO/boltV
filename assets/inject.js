@@ -36,6 +36,32 @@
     }).observe(h, { attributes: true, attributeFilter: ['data-theme'] });
   }
 
+  // Unread counts for the Inbox badge, read from the site's own requests (no extra traffic), and the
+  // headers the site sends with them, so the background check can make the same request as the site.
+  if (!window.__vliteNet && window.XMLHttpRequest) {
+    var net = window.__vliteNet = { t: 0, at: Date.now() };
+    var X = XMLHttpRequest.prototype, xOpen = X.open, xHeader = X.setRequestHeader, xSend = X.send;
+    var countUrl = /\/(messaging|inbox-notifications)\/.*\/unread_count(\?|$)/;
+    X.open = function (m, u) { this.__vliteUrl = String(u); return xOpen.apply(this, arguments); };
+    X.setRequestHeader = function (k, v) {
+      if (countUrl.test(this.__vliteUrl || '')) (this.__vliteHdr = this.__vliteHdr || {})[k] = v;
+      return xHeader.apply(this, arguments);
+    };
+    X.send = function () {
+      var x = this, u = x.__vliteUrl || '';
+      if (countUrl.test(u)) x.addEventListener('load', function () {
+        if (x.status !== 200) return;
+        try {
+          var j = JSON.parse(x.responseText);
+          if (/messaging/.test(u)) net.m = j.unread_count; else net.n = j.count;
+          net.h = x.__vliteHdr || {};
+          net.t = Date.now();
+        } catch (e) { }
+      });
+      return xSend.apply(this, arguments);
+    };
+  }
+
   // The mod API: what mods get as `vlite` (see docs/MODS.md).
   var api = window.vlite;
   if (!api) {

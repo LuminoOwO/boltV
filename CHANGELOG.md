@@ -1,6 +1,8 @@
 # Changelog
 
 ## 1.1.0 (unreleased)
+- Search results like the official app: no "Items" heading, and the Filters button sits on the
+  left. Mods can target the new `search` page kind.
 - Mods: the optional looks (official-app look, ad hiding, inbox tabs, item page) are now built-in
   mods that can be switched off in settings, and user mods (CSS/JS folders in the app's storage)
   can be added and turned on. Mods get a small `vlite` API. See docs/MODS.md.

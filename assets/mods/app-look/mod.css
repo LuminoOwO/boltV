@@ -31,3 +31,10 @@ html[data-vlite-page="item"] .js-header-search { display: none !important; }
 
 /* Item page: category breadcrumbs (the report flag next to them stays) */
 ul:has(> li > a[data-testid="breadcrumb"]) { display: none !important; }
+
+/* Search results: no "Items" heading; the filter button sits on the left like the app's filter row */
+html[data-vlite-page="search"] #content > div > h1.web_ui__Text__heading { display: none !important; }
+html[data-vlite-page="search"] .u-flexbox:has(> .u-flexbox > [data-testid="trigger"]),
+html[data-vlite-page="catalog"] .u-flexbox:has(> .u-flexbox > [data-testid="trigger"]) { justify-content: flex-start !important; }
+html[data-vlite-page="search"] .u-flexbox:has(> .u-flexbox > [data-testid="trigger"]) > .u-margin-right-auto,
+html[data-vlite-page="catalog"] .u-flexbox:has(> .u-flexbox > [data-testid="trigger"]) > .u-margin-right-auto { margin-right: 0 !important; }

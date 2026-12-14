@@ -19,6 +19,7 @@
   if (path === '/' || path === '') page = 'home';
   else if (/^\/items\/new/.test(path)) page = 'sell';
   else if (/^\/items\/\d+/.test(path)) page = 'item';
+  else if (path === '/catalog' || path === '/catalog/') page = 'search';
   else if (/^\/catalog/.test(path)) page = 'catalog';
   else if (/^\/inbox/.test(path)) page = 'inbox';
   else if (/^\/member\/notifications/.test(path)) page = 'notifications';

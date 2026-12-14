@@ -41,8 +41,8 @@ folder (Android 11+). Deleting the folder removes the mod.
 
 ## Writing CSS
 
-- The page has `html.vlite` and `html[data-vlite-page=...]` with one of `home`, `catalog`, `item`,
-  `sell`, `inbox`, `notifications`, `member`, `settings`, `other`.
+- The page has `html.vlite` and `html[data-vlite-page=...]` with one of `home`, `search` (search
+  results), `catalog` (a category), `item`, `sell`, `inbox`, `notifications`, `member`, `settings`, `other`.
 - Dark mode is the site's own theme: `html[data-theme="dark"]`. Use the site's colour tokens so
   both themes work, e.g. `rgb(var(--greyscale-level-6))` (page background),
   `rgb(var(--greyscale-level-1))` (text), `rgb(var(--primary-default))` (accent).

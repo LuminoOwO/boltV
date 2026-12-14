@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-12-14): first release as boltV
 - boltV settings are a native page in the app's style instead of a popup: grouped sections,
   switches for on/off settings, pages with choices for the Vinted site, check interval and
   colours, mods with descriptions, a link to Android's notification settings, and About

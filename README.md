@@ -11,6 +11,12 @@ Unofficial project, not affiliated with Vinted. You use it with your own Vinted 
 under Vinted's terms; ad and tracker blocking and the app's restyling are not something Vinted
 supports.
 
+## Download
+Get the APK from [Releases](https://github.com/LuminoOwO/boltV/releases) (Android 10 or newer).
+Release builds are signed with the project's key; its certificate SHA-256 is
+`17:7C:90:A9:12:89:B4:A6:02:A2:1B:C9:8D:3D:C2:F1:DF:04:B6:2F:42:69:D3:B3:10:05:6C:98:28:90:C5:FB`.
+Updates only install over a build signed with that key.
+
 ## Features
 - Looks like the official app: native bottom navigation (Home, Browse, Sell, Inbox, Profile;
   long-press Home to reload), search on top, Messages | Notifications tabs in the inbox,

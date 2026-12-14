@@ -6,6 +6,8 @@
     <color name="bar_bg">#FFFFFF</color>
     <color name="page_bg">#FFFFFF</color>
     <color name="nav_inactive">#6E6E6E</color>
+    <color name="text">#171C1C</color>
+    <color name="gap">#F2F3F3</color>
     <color name="divider">#1F000000</color>
     <color name="icon_bg">#0B8A94</color>
     <bool name="light_bars">true</bool>

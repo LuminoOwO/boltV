@@ -82,15 +82,11 @@ public class MainActivity extends Activity {
     static final int[] TAB_LABELS = {R.string.tab_home, R.string.tab_browse, R.string.tab_sell, R.string.tab_inbox, R.string.tab_profile};
     static final String[] TAB_PATHS = {"/", "/catalog", "/items/new", "/inbox", null};
 
-    // Finds the signed-in user's own profile link. The header is checked first: on item pages the
-    // first /member/<id> link in the document belongs to the seller.
-    static final String JS_FIND_PROFILE =
-            "(function(){var re=/^(https?:\\/\\/[^\\/]+)?\\/member\\/\\d+/;"
-            + "var s=['header a[href*=\"/member/\"]','[data-testid*=\"user-menu\"] a[href*=\"/member/\"]'];"
-            + "for(var j=0;j<s.length;j++){var a=document.querySelectorAll(s[j]);"
-            + "for(var i=0;i<a.length;i++){var h=a[i].getAttribute('href');if(re.test(h))return h;}}return '';})()";
-
     WebView web;
+    ProfilePanel panel;
+    /** History index of the first page opened from the Profile menu; Back there returns to the menu. */
+    int panelIndex = -1;
+    boolean panelPending;
     ProgressBar progress;
     final ImageView[] tabIcons = new ImageView[5];
     final TextView[] tabTexts = new TextView[5];
@@ -136,6 +132,8 @@ public class MainActivity extends Activity {
         // Hidden until the first page is styled, so the unstyled site never flashes on cold start
         web.setVisibility(View.INVISIBLE);
         content.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        panel = new ProfilePanel(this);
+        content.addView(panel.view, new FrameLayout.LayoutParams(-1, -1));
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
         progress.setIndeterminate(false);
@@ -319,19 +317,23 @@ public class MainActivity extends Activity {
     }
 
     void openTab(int i) {
+        panelIndex = -1;
+        panelPending = false;
         if (TAB_PATHS[i] != null) {
+            panel.hide();
             web.loadUrl(base() + TAB_PATHS[i]);
             return;
         }
-        web.evaluateJavascript(JS_FIND_PROFILE, new ValueCallback<String>() {
-            @Override public void onReceiveValue(String res) {
-                String path = res == null ? "" : res.replace("\"", "").replace("\\/", "/");
-                if (path.startsWith("http")) path = Uri.parse(path).getPath();
-                if (path != null && path.length() > 0) prefs.edit().putString("profile_" + market, path).apply();
-                else path = prefs.getString("profile_" + market, "");
-                web.loadUrl(base() + (path.length() == 0 ? "/settings/profile" : path));
-            }
-        });
+        panel.show();
+        highlight(4);
+    }
+
+    /** A row of the Profile menu: opens the page; Back from it returns to the menu. */
+    void openFromPanel(String path) {
+        panel.hide();
+        panelPending = true;
+        web.loadUrl(base() + path);
+        highlight(4);
     }
 
     void highlight(int sel) {
@@ -354,6 +356,7 @@ public class MainActivity extends Activity {
         else if (p.startsWith("/inbox")) sel = 3;
         else if (p.equals(prefs.getString("profile_" + market, "")) || p.startsWith("/settings")
                 || p.startsWith("/member/items/favourite_list") || p.startsWith("/my_orders")) sel = 4;
+        if (panel.visible() || (panelIndex >= 0 && web.copyBackForwardList().getCurrentIndex() >= panelIndex)) sel = 4;
         highlight(sel);
     }
 
@@ -614,6 +617,10 @@ public class MainActivity extends Activity {
         @Override
         public void doUpdateVisitedHistory(WebView v, String url, boolean reload) {
             followMarket(url);
+            if (panelPending) {
+                panelPending = false;
+                panelIndex = v.copyBackForwardList().getCurrentIndex();
+            }
             updateTabFor(url);
             clearNotificationsFor(url);
             // Client-side navigations (history API) do not commit a new page: re-inject here too
@@ -806,6 +813,18 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (panel.visible()) {
+            panel.hide();
+            updateTabFor(web.getUrl() == null ? base() : web.getUrl());
+            return;
+        }
+        if (panelIndex >= 0 && web.copyBackForwardList().getCurrentIndex() <= panelIndex) {
+            panelIndex = -1;
+            if (web.canGoBack()) web.goBack(); // the page under the menu is where the user came from
+            panel.show();
+            highlight(4);
+            return;
+        }
         if (web.canGoBack()) web.goBack();
         else super.onBackPressed();
     }

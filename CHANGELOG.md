@@ -1,6 +1,9 @@
 # Changelog
 
 ## 1.1.0 (unreleased)
+- Profile tab is a native menu like the official app's: your name and picture ("View my
+  listings"), favourites, balance, orders, notifications, bundle discounts, holiday mode, help,
+  Vinted settings and Vinted Lite settings. Back from a page opened there returns to the menu.
 - Notifications without Google push: every 15 minutes (JobScheduler, network required) the app
   checks the same inbox and notification endpoints the website uses and posts new messages and
   notifications; tapping one opens it in the app. Unread count badge on the Inbox tab. Toggle in

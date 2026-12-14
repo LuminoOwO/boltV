@@ -1,6 +1,9 @@
 # Changelog
 
 ## 1.1.0 (unreleased)
+- Looks closer to the official app: signed in, the logo/icon row is gone and search sits at the top
+  (rounded, without the item/member switch); the sell form has no search bar; bottom nav reads
+  Home, Browse, Sell, Inbox, Profile with outline icons that fill when selected.
 - Market follows the site you're on (e.g. after picking a country in Vinted's chooser), so the
   app reopens there, signed in. A first start in a region without its own Vinted site asks for the
   market once instead of showing vinted.com's country chooser on every page.

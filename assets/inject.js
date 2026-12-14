@@ -13,6 +13,18 @@
   if (!el.isConnected) (d.head || h).appendChild(el);
   h.classList.add('vlite');
 
+  // Page kind for CSS (html[data-vlite-page=...]); refreshed on every run, including history updates.
+  var path = location.pathname, page = 'other';
+  if (path === '/' || path === '') page = 'home';
+  else if (/^\/items\/new/.test(path)) page = 'sell';
+  else if (/^\/items\/\d+/.test(path)) page = 'item';
+  else if (/^\/catalog/.test(path)) page = 'catalog';
+  else if (/^\/inbox/.test(path)) page = 'inbox';
+  else if (/^\/member\/notifications/.test(path)) page = 'notifications';
+  else if (/^\/member\/\d+/.test(path)) page = 'member';
+  else if (/^\/settings/.test(path)) page = 'settings';
+  if (h.getAttribute('data-vlite-page') !== page) h.setAttribute('data-vlite-page', page);
+
   // The site ships a complete [data-theme=dark] token theme; switch it on with the system theme.
   if (__DARK__ && h.getAttribute('data-theme') !== 'dark') h.setAttribute('data-theme', 'dark');
   if (__DARK__ && !window.__vliteTheme && window.MutationObserver) {

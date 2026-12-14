@@ -75,8 +75,9 @@ public class MainActivity extends Activity {
             "paypal.com", "paypalobjects.com", "stripe.com", "stripe.network", "checkout.com", "vinted.com",
             "vinted.net", "captcha-delivery.com", "datadome.co", "google.com", "gstatic.com", "recaptcha.net"};
 
-    static final int[] TAB_ICONS = {R.drawable.ic_home, R.drawable.ic_search, R.drawable.ic_sell, R.drawable.ic_inbox, R.drawable.ic_profile};
-    static final int[] TAB_LABELS = {R.string.tab_home, R.string.tab_search, R.string.tab_sell, R.string.tab_inbox, R.string.tab_profile};
+    static final int[] TAB_ICONS = {R.drawable.ic_home, R.drawable.ic_browse, R.drawable.ic_sell, R.drawable.ic_inbox, R.drawable.ic_profile};
+    static final int[] TAB_ICONS_ON = {R.drawable.ic_home_on, R.drawable.ic_browse_on, R.drawable.ic_sell_on, R.drawable.ic_inbox_on, R.drawable.ic_profile_on};
+    static final int[] TAB_LABELS = {R.string.tab_home, R.string.tab_browse, R.string.tab_sell, R.string.tab_inbox, R.string.tab_profile};
     static final String[] TAB_PATHS = {"/", "/catalog", "/items/new", "/inbox", null};
 
     // Finds the signed-in user's own profile link. The header is checked first: on item pages the
@@ -140,7 +141,7 @@ public class MainActivity extends Activity {
         View divider = new View(this);
         divider.setBackgroundColor(getColor(R.color.divider));
         root.addView(divider, new LinearLayout.LayoutParams(-1, 1));
-        root.addView(buildNav(), new LinearLayout.LayoutParams(-1, dp(56)));
+        root.addView(buildNav(), new LinearLayout.LayoutParams(-1, dp(60)));
 
         setContentView(root);
         setupWebView();
@@ -265,7 +266,8 @@ public class MainActivity extends Activity {
 
             TextView label = new TextView(this);
             label.setText(TAB_LABELS[i]);
-            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            label.setPadding(0, dp(2), 0, 0);
             label.setGravity(Gravity.CENTER);
             label.setSingleLine(true);
             item.addView(label, new LinearLayout.LayoutParams(-2, -2));
@@ -310,6 +312,7 @@ public class MainActivity extends Activity {
     void highlight(int sel) {
         for (int i = 0; i < 5; i++) {
             int c = i == sel ? accent : inactive;
+            tabIcons[i].setImageResource(i == sel ? TAB_ICONS_ON[i] : TAB_ICONS[i]);
             tabIcons[i].setImageTintList(ColorStateList.valueOf(c));
             tabTexts[i].setTextColor(c);
         }

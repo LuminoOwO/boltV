@@ -43,7 +43,7 @@ exceptions are the design-system classes `web_ui__*` and the utility classes `u-
 | `dd.vinted.lt`, `k7v3q2.vinted.com`, `fdde0be2.svc.vinted.com` | DataDome / anti-bot | **keep** |
 | `cdn.cookielaw.org`, `geolocation.onetrust.com`, `privacyportal-eu.onetrust.com` | OneTrust consent | keep (answered in-app) |
 | `metrics-ingress-web.svc.vinted.com` | `POST /v1/metrics` pings (~30 per page) | blocked |
-| `metrics.vinted.lt` | `/web/v4` events, `/web/*cchd_config` | blocked |
+| `metrics.vinted.lt` | `/web/v4` events, `/web/*cchd_config` (anti-bot config; login waits on it) | **keep** |
 | `logs-ingress.svc.vinted.com` | `POST /api/v3/sync-public` client logs | blocked |
 | `conn-check.icg-in.com` | third-party `POST /connectioncheck` | blocked |
 | `pagead2.googlesyndication.com` | ads | blocked |

@@ -39,12 +39,23 @@ jobs:
         run: |
           KEYSTORE=$RUNNER_TEMP/release.jks
           echo "$KEYSTORE_B64" | base64 -d > "$KEYSTORE"
-          cp build/boltv.apk "$RUNNER_TEMP/boltv-debug.apk"
+          mkdir -p "$RUNNER_TEMP/out" && cp build/boltv.apk "$RUNNER_TEMP/out/boltv-debug.apk"
           RELEASE=1 KEYSTORE=$KEYSTORE TOOLS=$PWD/tools ./build.sh
-          cp "$RUNNER_TEMP/boltv-debug.apk" build/
           rm -f "$KEYSTORE"
+          echo "Release certificate SHA-256:"
+          keytool -printcert -jarfile build/boltv-*.apk | grep -m1 SHA256
+      # The one to install: signed with the project's release key (only when the key secrets exist)
+      - uses: actions/upload-artifact@v4
+        if: env.KEYSTORE_B64 != ''
+        with:
+          name: boltv-release-${{ github.sha }}
+          path: build/boltv-*.apk
+          if-no-files-found: error
+      # Debug build (public debug key, inspectable WebView): for testing only, does not update a release install
+      - name: Collect debug build
+        run: mkdir -p "$RUNNER_TEMP/out" && cp build/boltv.apk "$RUNNER_TEMP/out/boltv-debug.apk" 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
-          name: boltv-${{ github.sha }}
-          path: build/boltv*.apk
+          name: boltv-debug-${{ github.sha }}
+          path: ${{ runner.temp }}/out/boltv-debug.apk
           if-no-files-found: error

@@ -1,0 +1,441 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.luminoowo.boltv;
+
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.provider.Settings;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.webkit.CookieManager;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.ScrollView;
+import android.widget.Switch;
+import android.widget.TextView;
+
+import java.util.List;
+
+/**
+ * boltV's own settings as a native page in the style of the Profile menu: sections, switches for
+ * on/off settings and sub-pages with radio rows for choices. Opened from Profile → boltV settings
+ * (or a long-press on the Profile tab); Back leaves a sub-page first, then the page.
+ */
+final class SettingsPanel {
+    static final String SOURCE = "https://github.com/LuminoOwO/boltV";
+
+    final MainActivity a;
+    final LinearLayout view;
+    final TextView title;
+    final ScrollView mainPage, subPage;
+    final LinearLayout mainCol, subCol;
+    final int text, muted;
+    /** Mods changed: the page reloads with the new set when settings close. */
+    boolean modsChanged;
+
+    SettingsPanel(MainActivity act) {
+        a = act;
+        text = a.getColor(R.color.text);
+        muted = a.getColor(R.color.nav_inactive);
+        view = new LinearLayout(a);
+        view.setOrientation(LinearLayout.VERTICAL);
+        view.setBackgroundColor(a.getColor(R.color.page_bg));
+        view.setVisibility(View.GONE);
+        view.setClickable(true); // nothing underneath reacts to touches
+
+        // Top bar: back arrow and title, like the site's own settings pages
+        LinearLayout bar = new LinearLayout(a);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(a.dp(4), 0, a.dp(16), 0);
+        ImageView back = new ImageView(a);
+        back.setImageResource(R.drawable.ic_back);
+        back.setImageTintList(ColorStateList.valueOf(text));
+        back.setPadding(a.dp(12), a.dp(12), a.dp(12), a.dp(12));
+        back.setBackgroundResource(ripple(true));
+        back.setContentDescription(a.getString(R.string.back));
+        back.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { if (!back()) close(); }
+        });
+        bar.addView(back, new LinearLayout.LayoutParams(a.dp(48), a.dp(48)));
+        title = label(a.getString(R.string.settings), 18, text);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setPadding(a.dp(8), 0, 0, 0);
+        bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        view.addView(bar, new LinearLayout.LayoutParams(-1, a.dp(56)));
+        View line = new View(a);
+        line.setBackgroundColor(a.getColor(R.color.divider));
+        view.addView(line, new LinearLayout.LayoutParams(-1, 1));
+
+        FrameLayout pages = new FrameLayout(a);
+        mainPage = new ScrollView(a);
+        mainCol = column();
+        mainPage.addView(mainCol);
+        subPage = new ScrollView(a);
+        subCol = column();
+        subPage.addView(subCol);
+        subPage.setVisibility(View.GONE);
+        pages.addView(mainPage, new FrameLayout.LayoutParams(-1, -1));
+        pages.addView(subPage, new FrameLayout.LayoutParams(-1, -1));
+        view.addView(pages, new LinearLayout.LayoutParams(-1, 0, 1f));
+    }
+
+    View view() { return view; }
+
+    boolean visible() { return view.getVisibility() == View.VISIBLE; }
+
+    void show() {
+        build();
+        subPage.setVisibility(View.GONE);
+        mainPage.setVisibility(View.VISIBLE);
+        mainPage.scrollTo(0, 0);
+        title.setText(R.string.settings);
+        view.setVisibility(View.VISIBLE);
+    }
+
+    /** Back inside settings: from a sub-page to the main page. False on the main page. */
+    boolean back() {
+        if (subPage.getVisibility() != View.VISIBLE) return false;
+        subPage.setVisibility(View.GONE);
+        mainPage.setVisibility(View.VISIBLE);
+        title.setText(R.string.settings);
+        build();
+        return true;
+    }
+
+    /** Leaves settings; applies changes that need a reload. */
+    void close() {
+        if (!visible()) return;
+        view.setVisibility(View.GONE);
+        if (modsChanged) {
+            modsChanged = false;
+            a.updateInjectJs();
+            a.web.reload();
+        }
+    }
+
+    SharedPreferences prefs() { return a.prefs; }
+
+    // ---------- The main page ----------
+
+    void build() {
+        final SharedPreferences p = prefs();
+        mainCol.removeAllViews();
+
+        section(mainCol, R.string.s_vinted, true);
+        nav(mainCol, a.getString(R.string.s_market), "vinted." + a.market, new Runnable() {
+            @Override public void run() { marketPage(); }
+        });
+
+        section(mainCol, R.string.s_privacy, false);
+        toggle(mainCol, R.string.s_consent, R.string.s_consent_sub, "reject_consent", true, new Runnable() {
+            @Override public void run() { a.updateInjectJs(); }
+        });
+        toggle(mainCol, R.string.s_third_party, R.string.s_third_party_sub, "third_party_cookies", true, new Runnable() {
+            @Override public void run() {
+                CookieManager.getInstance().setAcceptThirdPartyCookies(a.web, p.getBoolean("third_party_cookies", true));
+            }
+        });
+        toggle(mainCol, R.string.s_external, R.string.s_external_sub, "external_links", false, null);
+
+        section(mainCol, R.string.s_notifications, false);
+        toggle(mainCol, R.string.s_notify, R.string.s_notify_sub, "notifications", true, new Runnable() {
+            @Override public void run() {
+                Notifier.schedule(a);
+                if (p.getBoolean("notifications", true)) a.askNotificationPermission();
+                build();
+            }
+        });
+        View every = nav(mainCol, a.getString(R.string.s_every), a.getString(R.string.minutes, Notifier.minutes(a)), new Runnable() {
+            @Override public void run() { intervalPage(); }
+        });
+        setEnabled(every, p.getBoolean("notifications", true));
+        nav(mainCol, a.getString(R.string.s_android_notify), a.getString(R.string.s_android_notify_sub), new Runnable() {
+            @Override public void run() {
+                Intent it = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, a.getPackageName());
+                try { a.startActivity(it); } catch (Exception e) { a.toast(R.string.no_app); }
+            }
+        });
+
+        section(mainCol, R.string.s_appearance, false);
+        nav(mainCol, a.getString(R.string.s_colours), a.getString(siteColours() ? R.string.colours_site : R.string.colours_boltv),
+                new Runnable() { @Override public void run() { coloursPage(); } });
+        info(mainCol, a.getString(R.string.s_dark_info));
+
+        section(mainCol, R.string.set_mods, false);
+        List<Mods.Mod> mods = Mods.all(a);
+        for (final Mods.Mod m : mods) modRow(mainCol, m);
+        info(mainCol, a.getString(R.string.s_mods_info, a.getPackageName()));
+
+        section(mainCol, R.string.s_storage, false);
+        nav(mainCol, a.getString(R.string.set_clear_cache), a.getString(R.string.s_clear_cache_sub), new Runnable() {
+            @Override public void run() { a.web.clearCache(true); a.toast(R.string.cache_cleared); }
+        });
+        nav(mainCol, a.getString(R.string.set_clear_data), a.getString(R.string.s_clear_data_sub), new Runnable() {
+            @Override public void run() { a.confirmClearData(); }
+        });
+
+        section(mainCol, R.string.s_about, false);
+        nav(mainCol, a.getString(R.string.s_version), BuildConfig.VERSION_NAME + (BuildConfig.DEBUG ? " (debug)" : ""), null);
+        nav(mainCol, a.getString(R.string.s_source), "github.com/LuminoOwO/boltV", new Runnable() {
+            @Override public void run() { a.openExternal(Uri.parse(SOURCE)); }
+        });
+        nav(mainCol, a.getString(R.string.s_license), "GPL-3.0-or-later", new Runnable() {
+            @Override public void run() { a.openExternal(Uri.parse(SOURCE + "/blob/main/LICENSE")); }
+        });
+        info(mainCol, a.getString(R.string.s_unofficial));
+        mainCol.addView(new View(a), new LinearLayout.LayoutParams(-1, a.dp(24)));
+    }
+
+    boolean siteColours() { return prefs().getBoolean("site_colours", false); }
+
+    void modRow(LinearLayout col, final Mods.Mod m) {
+        final SharedPreferences p = prefs();
+        String name = m.name + (m.builtIn ? "" : " " + a.getString(R.string.mod_user));
+        final Switch sw = new Switch(a);
+        View r = switchRow(col, name, m.description, sw, Mods.enabled(p, m));
+        r.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                final boolean on = !sw.isChecked();
+                if (on && !m.builtIn && !p.getBoolean("mod_ok_" + m.id, false)) {
+                    // Mods added from storage run with the signed-in site's rights: make sure first
+                    new AlertDialog.Builder(a)
+                            .setTitle(m.name)
+                            .setMessage(R.string.mod_warning)
+                            .setPositiveButton(R.string.mod_turn_on, new DialogInterface.OnClickListener() {
+                                @Override public void onClick(DialogInterface d, int w) {
+                                    p.edit().putBoolean("mod_ok_" + m.id, true).putBoolean("mod_" + m.id, true).apply();
+                                    sw.setChecked(true);
+                                    modsChanged = true;
+                                }
+                            })
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show();
+                    return;
+                }
+                p.edit().putBoolean("mod_" + m.id, on).apply();
+                sw.setChecked(on);
+                modsChanged = true;
+            }
+        });
+    }
+
+    // ---------- Sub-pages ----------
+
+    void openSub(int titleRes) {
+        subCol.removeAllViews();
+        title.setText(titleRes);
+        mainPage.setVisibility(View.GONE);
+        subPage.scrollTo(0, 0);
+        subPage.setVisibility(View.VISIBLE);
+    }
+
+    void marketPage() {
+        openSub(R.string.s_market);
+        info(subCol, a.getString(R.string.s_market_info));
+        for (int i = 0; i < MainActivity.MARKETS.length; i++) {
+            final String m = MainActivity.MARKETS[i];
+            radio(subCol, "vinted." + m, null, 0, m.equals(a.market), new Runnable() {
+                @Override public void run() {
+                    a.changeMarket(m);
+                    back();
+                }
+            });
+        }
+    }
+
+    void intervalPage() {
+        openSub(R.string.s_every);
+        info(subCol, a.getString(R.string.s_every_info));
+        for (final int min : Notifier.MINUTES) {
+            radio(subCol, a.getString(R.string.minutes, min),
+                    min == Notifier.DEFAULT_MINUTES ? a.getString(R.string.s_recommended) : null, 0,
+                    min == Notifier.minutes(a), new Runnable() {
+                @Override public void run() {
+                    prefs().edit().putInt("notify_minutes", min).apply();
+                    Notifier.schedule(a);
+                    back();
+                }
+            });
+        }
+    }
+
+    void coloursPage() {
+        openSub(R.string.s_colours);
+        final boolean site = siteColours();
+        radio(subCol, a.getString(R.string.colours_boltv), a.getString(R.string.s_colours_boltv_sub),
+                a.getColor(R.color.accent), !site, new Runnable() {
+            @Override public void run() { setColours(false); }
+        });
+        radio(subCol, a.getString(R.string.colours_site), a.getString(R.string.s_colours_site_sub),
+                a.getColor(R.color.accent_site), site, new Runnable() {
+            @Override public void run() { setColours(true); }
+        });
+    }
+
+    void setColours(boolean site) {
+        if (site == siteColours()) { back(); return; }
+        prefs().edit().putBoolean("site_colours", site).apply();
+        a.settingsReopen = true;
+        a.recreate(); // native colours are read once; settings open again after the restart
+    }
+
+    // ---------- Building blocks ----------
+
+    LinearLayout column() {
+        LinearLayout c = new LinearLayout(a);
+        c.setOrientation(LinearLayout.VERTICAL);
+        return c;
+    }
+
+    TextView label(String s, int sp, int color) {
+        TextView t = new TextView(a);
+        t.setText(s);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(color);
+        return t;
+    }
+
+    int ripple(boolean borderless) {
+        TypedValue v = new TypedValue();
+        a.getTheme().resolveAttribute(borderless ? android.R.attr.selectableItemBackgroundBorderless
+                : android.R.attr.selectableItemBackground, v, true);
+        return v.resourceId;
+    }
+
+    /** A grey gap with the section name, like the site's settings groups. */
+    void section(LinearLayout col, int nameRes, boolean firstOnPage) {
+        LinearLayout s = column();
+        s.setBackgroundColor(a.getColor(R.color.gap));
+        TextView t = label(a.getString(nameRes), 14, muted);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setPadding(a.dp(16), a.dp(firstOnPage ? 16 : 20), a.dp(16), a.dp(8));
+        s.addView(t);
+        col.addView(s);
+    }
+
+    /** Small explanatory text under a group. */
+    void info(LinearLayout col, String s) {
+        TextView t = label(s, 13, muted);
+        t.setPadding(a.dp(16), a.dp(10), a.dp(16), a.dp(12));
+        t.setLineSpacing(0, 1.15f);
+        col.addView(t);
+    }
+
+    LinearLayout baseRow(LinearLayout col, String titleText, String subText, LinearLayout texts) {
+        LinearLayout r = new LinearLayout(a);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(a.dp(16), a.dp(12), a.dp(16), a.dp(12));
+        r.setMinimumHeight(a.dp(56));
+        r.setBackgroundResource(ripple(false));
+        TextView t = label(titleText, 16, text);
+        texts.addView(t);
+        if (subText != null && subText.length() > 0) {
+            TextView s = label(subText, 13, muted);
+            s.setPadding(0, a.dp(2), 0, 0);
+            texts.addView(s);
+        }
+        // A thin line between rows of the same group (not after a section header or a note)
+        if (col.getChildCount() > 0 && ROW.equals(col.getChildAt(col.getChildCount() - 1).getTag())) {
+            View line = new View(a);
+            line.setBackgroundColor(a.getColor(R.color.divider));
+            LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, 1);
+            ll.leftMargin = a.dp(16);
+            col.addView(line, ll);
+        }
+        r.setTag(ROW);
+        col.addView(r, new LinearLayout.LayoutParams(-1, -2));
+        return r;
+    }
+
+    static final String ROW = "row";
+
+    /** A row that opens something (chevron), or shows a value (no action). */
+    View nav(LinearLayout col, String titleText, String value, final Runnable action) {
+        LinearLayout texts = column();
+        LinearLayout r = baseRow(col, titleText, value, texts);
+        r.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (action != null) {
+            ImageView chev = new ImageView(a);
+            chev.setImageResource(R.drawable.ic_p_chevron);
+            chev.setImageTintList(ColorStateList.valueOf(muted));
+            r.addView(chev, new LinearLayout.LayoutParams(a.dp(24), a.dp(24)));
+            r.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { action.run(); }
+            });
+        } else {
+            r.setBackground(null);
+        }
+        return r;
+    }
+
+    View switchRow(LinearLayout col, String titleText, String subText, Switch sw, boolean checked) {
+        LinearLayout texts = column();
+        LinearLayout r = baseRow(col, titleText, subText, texts);
+        r.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
+        sw.setChecked(checked);
+        sw.setClickable(false); // the whole row toggles
+        sw.setFocusable(false);
+        int[][] states = {{android.R.attr.state_checked}, {}};
+        sw.setThumbTintList(new ColorStateList(states, new int[]{a.accent, a.getColor(R.color.switch_off)}));
+        sw.setTrackTintList(new ColorStateList(states, new int[]{(a.accent & 0x00FFFFFF) | 0x66000000, a.getColor(R.color.divider)}));
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
+        sl.leftMargin = a.dp(12);
+        r.addView(sw, sl);
+        return r;
+    }
+
+    /** An on/off setting stored under key; after runs once the value has changed. */
+    void toggle(LinearLayout col, int titleRes, int subRes, final String key, final boolean def, final Runnable after) {
+        final Switch sw = new Switch(a);
+        View r = switchRow(col, a.getString(titleRes), a.getString(subRes), sw, prefs().getBoolean(key, def));
+        r.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                boolean on = !prefs().getBoolean(key, def);
+                prefs().edit().putBoolean(key, on).apply();
+                sw.setChecked(on);
+                if (after != null) after.run();
+            }
+        });
+    }
+
+    /** A choice on a sub-page: radio button, optional colour dot. */
+    void radio(LinearLayout col, String titleText, String subText, int dot, boolean checked, final Runnable pick) {
+        LinearLayout texts = column();
+        LinearLayout r = baseRow(col, titleText, subText, texts);
+        if (dot != 0) {
+            View d = new View(a);
+            GradientDrawable g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            g.setColor(dot);
+            d.setBackground(g);
+            LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(a.dp(20), a.dp(20));
+            dl.rightMargin = a.dp(16);
+            r.addView(d, dl);
+        }
+        r.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
+        RadioButton rb = new RadioButton(a);
+        rb.setChecked(checked);
+        rb.setClickable(false);
+        rb.setFocusable(false);
+        rb.setButtonTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
+                new int[]{a.accent, muted}));
+        r.addView(rb, new LinearLayout.LayoutParams(-2, -2));
+        r.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { pick.run(); }
+        });
+    }
+
+    void setEnabled(View row, boolean on) {
+        row.setEnabled(on);
+        row.setAlpha(on ? 1f : 0.4f);
+    }
+}

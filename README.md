@@ -23,9 +23,10 @@ supports.
   The Inbox badge reads the site's own requests and sends nothing extra
 - **Mods:** the optional looks are mods you can switch off, and you can add your own CSS/JS mods
   (`docs/MODS.md`)
-- **boltV settings** (Profile menu, or long-press Profile): market (follows the site you
-  pick), automatic "necessary cookies only" consent, third-party cookies, opening other websites
-  in the browser, notifications, mods, clearing the cache or all cookies and site data
+- **boltV settings**, a native page (Profile → boltV settings, or long-press Profile): Vinted
+  site, automatic "necessary cookies only" consent, third-party cookies, opening other websites
+  in the browser, notifications and how often they are checked, colours, mods on/off, clearing
+  the cache or all cookies and site data, version, source code and license
 - boltV colours: the site's teal becomes the logo's pink (same contrast; switchable back to
   Vinted's teal in settings)
 - Dark mode through the site's own dark theme, which follows the system setting

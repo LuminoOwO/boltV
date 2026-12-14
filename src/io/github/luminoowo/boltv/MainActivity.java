@@ -89,6 +89,9 @@ public class MainActivity extends Activity {
     WebView web;
     ProfilePanel profile;
     BrowsePanel browse;
+    SettingsPanel settings;
+    /** Set before recreate() (colour change) so the settings page opens again. */
+    boolean settingsReopen;
     /** The panel shown or last opened, and its tab. */
     Panel panel;
     int panelTab = -1;
@@ -146,6 +149,8 @@ public class MainActivity extends Activity {
         browse = new BrowsePanel(this);
         content.addView(profile.view(), new FrameLayout.LayoutParams(-1, -1));
         content.addView(browse.view(), new FrameLayout.LayoutParams(-1, -1));
+        settings = new SettingsPanel(this);
+        content.addView(settings.view(), new FrameLayout.LayoutParams(-1, -1));
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
         progress.setIndeterminate(false);
@@ -171,6 +176,8 @@ public class MainActivity extends Activity {
             // the user on vinted.com's country chooser.
             if (!prefs.contains("market") && regionMarket() == null && !isVinted(data)) pickMarket();
         }
+        if (saved != null && saved.getInt("panel_tab", -1) >= 0) openTab(saved.getInt("panel_tab", -1));
+        if (saved != null && saved.getBoolean("settings_open")) settings.show();
     }
 
     String base() {
@@ -339,6 +346,7 @@ public class MainActivity extends Activity {
     }
 
     void openTab(int i) {
+        settings.close();
         panelIndex = -1;
         panelPending = false;
         profile.hide();
@@ -397,108 +405,18 @@ public class MainActivity extends Activity {
 
     // ---------- Settings ----------
 
+    /** boltV's settings page (SettingsPanel). */
     void showSettings() {
-        final boolean consent = prefs.getBoolean("reject_consent", true);
-        final boolean thirdParty = prefs.getBoolean("third_party_cookies", true);
-        final boolean external = prefs.getBoolean("external_links", false);
-        final boolean notify = prefs.getBoolean("notifications", true);
-        String[] items = {
-                getString(R.string.set_market, "vinted." + market),
-                getString(R.string.set_consent, getString(consent ? R.string.on : R.string.off)),
-                getString(R.string.set_third_party, getString(thirdParty ? R.string.allowed : R.string.blocked)),
-                getString(R.string.set_external, getString(external ? R.string.ext_browser : R.string.ext_app)),
-                getString(R.string.set_notifications, notify
-                        ? getString(R.string.notify_every, Notifier.minutes(this)) : getString(R.string.off)),
-                getString(R.string.set_colours, getString(prefs.getBoolean("site_colours", false)
-                        ? R.string.colours_site : R.string.colours_boltv)),
-                getString(R.string.set_mods),
-                getString(R.string.set_clear_cache),
-                getString(R.string.set_clear_data),
-                getString(R.string.set_about, BuildConfig.VERSION_NAME + (BuildConfig.DEBUG ? " (debug)" : "")),
-        };
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.settings)
-                .setItems(items, new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int which) {
-                        switch (which) {
-                            case 0: pickMarket(); return;
-                            case 1:
-                                prefs.edit().putBoolean("reject_consent", !consent).apply();
-                                updateInjectJs();
-                                break;
-                            case 2:
-                                prefs.edit().putBoolean("third_party_cookies", !thirdParty).apply();
-                                CookieManager.getInstance().setAcceptThirdPartyCookies(web, !thirdParty);
-                                break;
-                            case 3:
-                                prefs.edit().putBoolean("external_links", !external).apply();
-                                break;
-                            case 4: pickNotifications(); return;
-                            case 5:
-                                prefs.edit().putBoolean("site_colours", !prefs.getBoolean("site_colours", false)).apply();
-                                recreate(); // native colours are read once; the page keeps its state in the WebView cache
-                                return;
-                            case 6: pickMods(); return;
-                            case 7:
-                                web.clearCache(true);
-                                toast(R.string.cache_cleared);
-                                break;
-                            case 8: confirmClearData(); return;
-                            case 9: return;
-                        }
-                        showSettings();
-                    }
-                })
-                .setNegativeButton(R.string.close, null)
-                .show();
+        settings.show();
     }
 
-    /** Turns mods on and off (docs/MODS.md); the page reloads with the new set. */
-    void pickMods() {
-        final java.util.List<Mods.Mod> mods = Mods.all(this);
-        final String[] labels = new String[mods.size()];
-        final boolean[] on = new boolean[mods.size()];
-        for (int i = 0; i < labels.length; i++) {
-            Mods.Mod m = mods.get(i);
-            labels[i] = m.name + (m.builtIn ? "" : " " + getString(R.string.mod_user))
-                    + (m.description.length() > 0 ? "\n" + m.description : "");
-            on[i] = Mods.enabled(prefs, m);
-        }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.set_mods)
-                .setMultiChoiceItems(labels, on, new DialogInterface.OnMultiChoiceClickListener() {
-                    @Override public void onClick(final DialogInterface d, final int which, boolean checked) {
-                        final Mods.Mod m = mods.get(which);
-                        if (checked && !m.builtIn && !prefs.getBoolean("mod_ok_" + m.id, false)) {
-                            // Mods added from storage run with the signed-in site's rights: make sure first
-                            new AlertDialog.Builder(MainActivity.this)
-                                    .setTitle(m.name)
-                                    .setMessage(R.string.mod_warning)
-                                    .setPositiveButton(R.string.mod_turn_on, new DialogInterface.OnClickListener() {
-                                        @Override public void onClick(DialogInterface w, int b) {
-                                            prefs.edit().putBoolean("mod_ok_" + m.id, true)
-                                                    .putBoolean("mod_" + m.id, true).apply();
-                                        }
-                                    })
-                                    .setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
-                                        @Override public void onClick(DialogInterface w, int b) {
-                                            ((AlertDialog) d).getListView().setItemChecked(which, false);
-                                        }
-                                    })
-                                    .setCancelable(false)
-                                    .show();
-                            return;
-                        }
-                        prefs.edit().putBoolean("mod_" + m.id, checked).apply();
-                    }
-                })
-                .setPositiveButton(R.string.apply, new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int which) {
-                        updateInjectJs();
-                        web.reload();
-                    }
-                })
-                .show();
+    /** Switches to another Vinted market and opens its home page. */
+    void changeMarket(String m) {
+        if (m.equals(market)) return;
+        market = m;
+        prefs.edit().putString("market", market).apply();
+        web.clearHistory();
+        web.loadUrl(base() + "/");
     }
 
     void pickMarket() {
@@ -513,11 +431,7 @@ public class MainActivity extends Activity {
                 .setSingleChoiceItems(labels, sel, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int which) {
                         d.dismiss();
-                        if (MARKETS[which].equals(market)) return;
-                        market = MARKETS[which];
-                        prefs.edit().putString("market", market).apply();
-                        web.clearHistory();
-                        web.loadUrl(base() + "/");
+                        changeMarket(MARKETS[which]);
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -908,6 +822,7 @@ public class MainActivity extends Activity {
         Uri data = intent.getData();
         if (!isVinted(data)) return;
         // A link or notification from outside: the page goes on top of any open panel
+        settings.close();
         panelIndex = -1;
         panelPending = false;
         profile.hide();
@@ -919,6 +834,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (settings.visible()) {
+            if (!settings.back()) settings.close();
+            return;
+        }
         if (panel != null && panel.visible()) {
             if (panel.back()) return;
             panel.hide();
@@ -941,6 +860,8 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         web.saveState(out);
+        out.putBoolean("settings_open", settingsReopen || settings.visible());
+        out.putInt("panel_tab", panel != null && panel.visible() ? panelTab : -1);
     }
 
     @Override
@@ -993,38 +914,13 @@ public class MainActivity extends Activity {
         inboxBadge.setVisibility(total > 0 ? View.VISIBLE : View.GONE);
     }
 
-    /** Android 13+: asks once for the notification permission, only while notifications are on. */
     /** The accent colour: boltV pink, or the site's own teal if chosen in settings. */
     static int accent(Context c) {
         boolean site = c.getSharedPreferences("settings", MODE_PRIVATE).getBoolean("site_colours", false);
         return c.getColor(site ? R.color.accent_site : R.color.accent);
     }
 
-    void pickNotifications() {
-        final int[] mins = Notifier.MINUTES;
-        String[] items = new String[mins.length + 1];
-        items[0] = getString(R.string.off);
-        int sel = 0;
-        for (int i = 0; i < mins.length; i++) {
-            items[i + 1] = getString(R.string.notify_every, mins[i]);
-            if (prefs.getBoolean("notifications", true) && mins[i] == Notifier.minutes(this)) sel = i + 1;
-        }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.notify_title)
-                .setSingleChoiceItems(items, sel, new DialogInterface.OnClickListener() {
-                    @Override public void onClick(DialogInterface d, int which) {
-                        SharedPreferences.Editor ed = prefs.edit().putBoolean("notifications", which > 0);
-                        if (which > 0) ed.putInt("notify_minutes", mins[which - 1]);
-                        ed.apply();
-                        Notifier.schedule(MainActivity.this);
-                        if (which > 0) askNotificationPermission();
-                        d.dismiss();
-                        showSettings();
-                    }
-                })
-                .show();
-    }
-
+    /** Android 13+: asks once for the notification permission, only while notifications are on. */
     void askNotificationPermission() {
         if (android.os.Build.VERSION.SDK_INT < 33 || !prefs.getBoolean("notifications", true)) return;
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return;

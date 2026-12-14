@@ -1,6 +1,10 @@
 # Changelog
 
 ## 1.1.0 (unreleased)
+- boltV settings are a native page in the app's style instead of a popup: grouped sections,
+  switches for on/off settings, pages with choices for the Vinted site, check interval and
+  colours, mods with descriptions, a link to Android's notification settings, and About
+  (version, source code, license).
 - License: GPL-3.0-or-later.
 - Fix: crash on start on Android 14 and newer (the notification check's background job needs the
   `ACCESS_NETWORK_STATE` permission there). Scheduling problems no longer stop the app.

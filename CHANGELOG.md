@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.3 (2026-12-15)
 - Dark mode: the loading placeholders (grey blocks while a page loads, e.g. an item page) were
   light; they're dark now. The light see-through layer over the screen while something loads (e.g.
   checkout after changing the delivery option) is dark as well.

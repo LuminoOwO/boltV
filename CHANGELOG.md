@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2 (2026-12-15)
+- Fix: Default sizes only worked for searches typed on the search page. A brand link (for
+  example the brand on an item page) starts a new search too and gets your sizes now.
+
 ## 1.5.1 (2026-12-15)
 - Save photos: the default folder is Download › boltV now (was Pictures › boltV).
 - Fix: when a seller made you a lower offer, the item page shows two prices (the offer, and the

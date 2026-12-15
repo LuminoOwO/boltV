@@ -5,7 +5,7 @@
   "settings": [
     {
       "type": "info",
-      "text": "A search you start from the search page gets these sizes in the site's own size filter, as if you had picked them there. Change or remove them in the filter and that search stays as you left it; searches from your recent list keep the filters they had. Items without a size (books, electronics) don't show while a size is picked."
+      "text": "A search you start from the search page or with a brand link gets these sizes in the site's own size filter, as if you had picked them there. Change or remove them in the filter and that search stays as you left it; searches from your recent list keep the filters they had. Items without a size (books, electronics) don't show while a size is picked."
     },
     {
       "type": "section",

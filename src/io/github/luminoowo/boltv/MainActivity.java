@@ -1058,6 +1058,12 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** The "Default sizes" mod's "&size_ids%5B%5D=…" for a new search (a brand link), "" while it is off. */
+        @android.webkit.JavascriptInterface
+        public String defaultSizes() {
+            try { return MainActivity.this.search.defaultSizes(); } catch (Exception e) { return ""; }
+        }
+
         @android.webkit.JavascriptInterface
         public void swipeOk(boolean ok) {
             swJs = ok ? 1 : -1; // read by the touch handling of this same touch; no ui.post: that would come late

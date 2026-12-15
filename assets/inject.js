@@ -136,7 +136,9 @@
     // instead of the site's brand page
     var brandSearch = function (u) {
       var m = u.origin === location.origin && /^\/brand\/(\d+)(-[^/]*)?\/?$/.exec(u.pathname);
-      return m ? new URL('/catalog?brand_ids[]=' + m[1], location.href) : u;
+      // a new search: the "Default sizes" mod's sizes go with it, as with a typed search
+      var sizes = m && app.defaultSizes ? String(app.defaultSizes() || '') : '';
+      return m ? new URL('/catalog?brand_ids[]=' + m[1] + sizes, location.href) : u;
     };
     if (/^\/brand\/\d+(-[^/]*)?\/?$/.test(location.pathname)) location.replace(brandSearch(new URL(location.href)).href);
     window.addEventListener('click', function (e) {

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 (2026-12-15)
 - **Search page like the app:** tapping a search field (Home, results, Browse) opens a page of
   its own without the bottom bar: the search field, Items | Members, your recent searches and,
   while typing, the site's own suggestions (the arrow puts one in the field). A search from a

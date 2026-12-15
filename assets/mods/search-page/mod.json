@@ -1,0 +1,5 @@
+{
+  "name": "Search page",
+  "description": "Search results like the app: a Back arrow beside the search field and quick filter chips (size, brand, condition, colour, price).",
+  "enabled": true
+}

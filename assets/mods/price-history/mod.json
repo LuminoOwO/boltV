@@ -1,0 +1,13 @@
+{
+  "name": "Price history",
+  "description": "Remembers the prices of items you've seen and shows when they dropped.",
+  "enabled": false,
+  "settings": [
+    {"type": "info", "text": "Prices are noted on this device whenever an item shows up on a page you look at (Home, search, item pages), nothing is fetched for it. So a drop shows only for items you've seen before at a higher price."},
+    {"type": "switch", "key": "cards", "title": "On item cards", "sub": "\"↓ was €20.00\" under the price", "default": true},
+    {"type": "switch", "key": "item", "title": "On item pages", "sub": "The prices seen before, with dates", "default": true},
+    {"type": "switch", "key": "rises", "title": "Show price rises too", "default": false},
+    {"type": "choice", "key": "keep", "title": "Remember prices for", "default": "90",
+     "options": [{"value": "30", "title": "30 days"}, {"value": "90", "title": "90 days"}, {"value": "365", "title": "A year"}]}
+  ]
+}

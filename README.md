@@ -29,6 +29,7 @@ Updates only install over a build signed with that key.
   you close the app) or kept on the device up to a size you choose; site files can be kept or
   cleared; pages can be prepared while your finger rests on an item
 - **Update check** (off by default): asks GitHub once a day whether a newer release exists
+- **Swipe between tabs** (off by default)
 - Native **Browse** (category tiles and lists, from the site's own category tree) and **Profile**
   (favourites, balance, orders, settings, help, …) screens
 - **Notifications without Google push** (Vinted's push only reaches its own app): a background
@@ -37,8 +38,10 @@ Updates only install over a build signed with that key.
   The Inbox badge reads the site's own requests and sends nothing extra
 - **Mods:** the optional looks are mods you can switch off, and you can add your own CSS/JS mods
   (`docs/MODS.md`). Mods can have their own settings pages. Built in, off by default:
-  **Shoe sizes** (hide shoes in sizes you don't wear, per brand, men's and women's) and
-  **Real price** (prices with the cheapest shipping added; estimates marked with ≈)
+  **Shoe sizes** (hide shoes in sizes you don't wear, per brand, men's and women's),
+  **Real price** (prices with the cheapest shipping added; estimates marked with ≈),
+  **Price history** (shows price drops of items you've seen) and **Keyword mute** (hide items by
+  words). Add mods from a .zip or folder right in the app
 - **boltV settings**, a native page (Profile → boltV settings, or long-press Profile): Vinted
   site, automatic "necessary cookies only" consent, third-party cookies, opening other websites
   in the browser, notifications and how often they are checked, colours, mods on/off, clearing

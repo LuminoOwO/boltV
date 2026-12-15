@@ -104,6 +104,35 @@
       e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
       app.open(u.href);
     }, true);
+    // Swipe between tabs (a setting, off by default): a quick sideways swipe that no part of the page
+    // scrolls sideways itself (photo strips, chip rows, sliders) and no open sheet
+    if (__SWIPE__ && app.swipeTab) {
+      var sw = null;
+      var sideways = function (el) {
+        for (; el && el !== d.documentElement; el = el.parentElement) {
+          if (el.scrollWidth > el.clientWidth + 2) {
+            var ox = getComputedStyle(el).overflowX;
+            if (ox === 'auto' || ox === 'scroll') return true;
+          }
+          if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.getAttribute('role') === 'slider') return true;
+        }
+        return false;
+      };
+      window.addEventListener('touchstart', function (e) {
+        var t = e.touches[0];
+        sw = null;
+        if (e.touches.length > 1 || t.clientX < 24 || t.clientX > innerWidth - 24) return; // system back gesture
+        if (h.classList.contains('web_ui__Dialog__dialog-open') || d.querySelector('[data-testid="modal"]')) return;
+        if (sideways(e.target)) return;
+        sw = { x: t.clientX, y: t.clientY, t: Date.now() };
+      }, { passive: true, capture: true });
+      window.addEventListener('touchend', function (e) {
+        if (!sw) return;
+        var t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, dt = Date.now() - sw.t;
+        sw = null;
+        if (Math.abs(dx) > 90 && Math.abs(dy) < Math.abs(dx) * 0.45 && dt < 600) app.swipeTab(dx < 0 ? 1 : -1);
+      }, { passive: true, capture: true });
+    }
     // Loading on touch: a finger that rests on an item for a moment (not a scroll) starts the load
     if (__PRELOAD__ && app.preload) {
       var pre = null, sx = 0, sy = 0;

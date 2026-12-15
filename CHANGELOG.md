@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+- **Add mods in the app:** boltV settings → Mods → "Add a mod from a file" (.zip) or "from a
+  folder". Mods you added have "Remove this mod" on their page.
+- New mod **Price history** (off by default): notes the prices of the items you see (no extra
+  requests) and shows drops: "↓ was €20.00" on cards and the prices with dates on item pages.
+- New mod **Keyword mute** (off by default): hides (or fades) items whose title or brand contains
+  a word or phrase you choose; `word*` matches the beginning of words. On Home, in search and
+  elsewhere, each switchable.
+- **Swipe between tabs** (setting, off by default): a quick sideways swipe goes to the next or
+  previous tab; parts of pages that scroll sideways (photos, chip rows) keep their own swipe.
+- Fix: the **Shoe sizes** mod hid clothes with number sizes (suits, belts, hats, "38"). Item cards
+  don't show the category, so an item now only counts as shoes once its category is known: from
+  shoe-category pages, from items you opened, or by looking up the cards on screen one at a time
+  (a setting, on by default). The men's or women's sizes are used by the item's category.
+- "Open other websites in your browser" is on by default.
+- Mod settings: new `words` type (a list of typed texts).
+
 ## 1.2.0 (2026-12-15)
 - **Back keeps the page under it.** Every page you open is its own layer, so Back shows the page
   as you left it (same Home feed, same scroll position) instead of loading new items. Each tab

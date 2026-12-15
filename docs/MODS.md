@@ -12,7 +12,9 @@ The app's optional looks are built-in mods themselves (`assets/mods/`), so each 
 | `inbox-tabs` | "Messages \| Notifications" tabs at the top of the inbox |
 | `item-page` | the app's item page: 3:4 swipeable photos with dots, a top bar (Back, Share, Report), the details in the app's order, member's/similar items as tabs |
 | `search-page` | search results with a Back arrow and quick filter chips (Size, Brand, Condition, Colour, Price) |
-| `shoe-sizes` | off by default: hides shoes in sizes you didn't pick, for all brands or per brand (men's and women's grids); can preset the site's own size filter in searches |
+| `shoe-sizes` | off by default: hides shoes (items in men's/women's shoe categories, never clothes) in sizes you didn't pick, for all brands or per brand; can preset the site's own size filter in searches |
+| `price-history` | off by default: notes the prices of items you see and shows drops on cards ("↓ was …") and item pages |
+| `keyword-mute` | off by default: hides items whose title or brand contains words you choose |
 | `real-price` | off by default: adds the cheapest shipping to prices; estimates (from shipping prices seen before) are marked with ≈ |
 
 Turn mods on or off under **Profile → boltV settings → Mods** (or long-press the Profile
@@ -44,20 +46,22 @@ by the app and handed to the mod as `boltv.settings` (an object keyed by `key`).
 | `switch` | an on/off row | `true` / `false` |
 | `choice` | a page with one choice of `options` (`[{"value": ..., "title": ..., "sub": ...}]`) | the chosen `value` |
 | `multi` | a grid of chips (`options` as strings, `columns`; `short` names it in summaries), with "Clear selection" | list of strings |
+| `words` | a list of texts typed in (`add` is the field's hint); tap one to remove it | list of strings |
 | `list` | a list of entries added with `add`; `source: "brands"` searches the site's brands (`search_hint`); each entry has its own `fields` (any of the types above) | list of objects |
 
 See `assets/mods/shoe-sizes/mod.json` for a full example.
 
 ## Adding your own
 
-Until the app has an import screen, copy the folder to the app's own storage over USB or adb:
+In **boltV settings → Mods**, tap **Add a mod from a file** (a `.zip`) or **Add a mod from a
+folder**. boltV copies `mod.json`, `mod.css` and `mod.js` (at the top of the zip or folder, or in one
+folder inside it; nothing else is read, 1 MB per file at most). The id comes from `"id"` in
+`mod.json`, else the folder or file name. Adding a mod with the same id again updates it.
 
-```bash
-adb push mymod/ /sdcard/Android/data/io.github.luminoowo.boltv/files/mods/mymod/
-```
-
-Then turn it on in the Mods list (it shows as "(added by you)"). Other apps can't write to that
-folder (Android 11+). Deleting the folder removes the mod.
+It shows in the list as "(added by you)" and starts off; turning it on asks you to confirm once.
+Its page has **Remove this mod**. The files live in
+`Android/data/io.github.luminoowo.boltv/files/mods/<id>/` (other apps can't write there), so you can
+also copy a folder there over USB or adb.
 
 ## Writing CSS
 
@@ -90,7 +94,7 @@ Errors are caught per mod and logged to the console as `boltV mod <id>:`.
 
 - Mods run with the page's rights on Vinted pages. The page also has `window.boltvApp`, the app's
   small bridge: `open(url)` (a Vinted link as its own page), `back()`, `share(url, title)` (Android's
-  share sheet), `photos(json, index)` (the photo viewer) and `preload(url)`/`cancelPreload()`. It
+  share sheet), `photos(json, index)` (the photo viewer), `swipeTab(dir)` and `preload(url)`/`cancelPreload()`. It
   only acts for the page on screen and only for https Vinted links. Still, only install mods you
   have read or trust: a mod can do anything the signed-in website can.
 - A mod must not touch checkout, payment or sign-in flows, captchas or Vinted's bot protection.

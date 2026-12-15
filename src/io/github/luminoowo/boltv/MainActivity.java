@@ -64,6 +64,7 @@ public class MainActivity extends Activity {
 
     static final String TAG = "boltV";
     static final int REQ_FILE = 1;
+    static final int REQ_MOD_ZIP = 7, REQ_MOD_DIR = 8;
     static final int REQ_LOCATION = 2;
     static final int REQ_NOTIFY = 3;
 
@@ -280,6 +281,7 @@ public class MainActivity extends Activity {
                 .replace("__PINK__", prefs.getBoolean("site_colours", false) ? "false" : "true")
                 .replace("__CONSENT__", prefs.getBoolean("reject_consent", true) ? "true" : "false")
                 .replace("__PRELOAD__", prefs.getBoolean("preload", true) ? "true" : "false")
+                .replace("__SWIPE__", prefs.getBoolean("tab_swipe", false) ? "true" : "false")
                 // last, so text inside styles and mods is never taken for a placeholder
                 .replace("__CSS__", jsString(coreCss + Mods.css(mods, prefs)))
                 .replace("__MODS__", Mods.js(mods, prefs));
@@ -427,6 +429,56 @@ public class MainActivity extends Activity {
             profile.refreshUser();
         }
         refresh();
+    }
+
+    /** Window y where the bottom bar starts (swipes on it don't count). */
+    float navBarTop() {
+        if (navBar == null || navBar.getVisibility() != View.VISIBLE) return Float.MAX_VALUE;
+        int[] at = new int[2];
+        navBar.getLocationInWindow(at);
+        return at[1];
+    }
+
+    /** Swipe between tabs: the next tab in that direction (Sell is skipped, it's a form). */
+    void swipeTab(int dir) {
+        if (!prefs.getBoolean("tab_swipe", false) || settings.visible() || viewer.visible()) return;
+        int i = tab + (dir > 0 ? 1 : -1);
+        if (i == 2) i += dir > 0 ? 1 : -1;
+        if (i < 0 || i > 4) return;
+        openTab(i);
+    }
+
+    // Swipes on the native Browse/Profile screens (pages report theirs through the bridge)
+    float swX, swY;
+    long swT;
+    boolean swOn;
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (prefs != null && prefs.getBoolean("tab_swipe", false)) {
+            int act = e.getActionMasked();
+            if (act == android.view.MotionEvent.ACTION_DOWN) {
+                Panel p = panelOf(tab);
+                float w = getWindow().getDecorView().getWidth();
+                swOn = p != null && p.visible() && top(tab) == null && !settings.visible() && !viewer.visible()
+                        && e.getX() > dp(24) && e.getX() < w - dp(24) && e.getY() < navBarTop();
+                swX = e.getX(); swY = e.getY(); swT = e.getEventTime();
+            } else if (act == android.view.MotionEvent.ACTION_POINTER_DOWN) {
+                swOn = false;
+            } else if (act == android.view.MotionEvent.ACTION_UP && swOn) {
+                swOn = false;
+                float dx = e.getX() - swX, dy = e.getY() - swY;
+                if (Math.abs(dx) > dp(90) && Math.abs(dy) < Math.abs(dx) * 0.45f && e.getEventTime() - swT < 600) {
+                    android.view.MotionEvent cancel = android.view.MotionEvent.obtain(e);
+                    cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);
+                    super.dispatchTouchEvent(cancel); // no tap on the row the swipe started on
+                    cancel.recycle();
+                    swipeTab(dx < 0 ? 1 : -1);
+                    return true;
+                }
+            }
+        }
+        return super.dispatchTouchEvent(e);
     }
 
     /** Opens a page on top of the current tab; Back closes it and shows what was under it, unchanged. */
@@ -872,6 +924,13 @@ public class MainActivity extends Activity {
         }
 
         @android.webkit.JavascriptInterface
+        public void swipeTab(final int dir) {
+            ui.post(new Runnable() {
+                @Override public void run() { if (owner == visibleWeb()) MainActivity.this.swipeTab(dir); }
+            });
+        }
+
+        @android.webkit.JavascriptInterface
         public void back() {
             ui.post(new Runnable() {
                 @Override public void run() { if (owner == visibleWeb()) onBackPressed(); }
@@ -932,7 +991,7 @@ public class MainActivity extends Activity {
                 if (host.equals("play.google.com") || host.equals("apps.apple.com")) return true;
                 // Only links the user tapped; redirects (3-D Secure, sign-in) always stay in the app
                 if (req.isForMainFrame() && req.hasGesture() && !req.isRedirect() && !isVinted(u)
-                        && !keepInApp(host) && prefs.getBoolean("external_links", false)) {
+                        && !keepInApp(host) && prefs.getBoolean("external_links", true)) {
                     openExternal(u);
                     return true;
                 }
@@ -1141,6 +1200,18 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int req, int result, Intent data) {
+        if (req == REQ_MOD_ZIP || req == REQ_MOD_DIR) {
+            if (result != RESULT_OK || data == null || data.getData() == null) return;
+            final Uri u = data.getData();
+            final boolean dir = req == REQ_MOD_DIR;
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    final ModImport.Result r = dir ? ModImport.fromTree(MainActivity.this, u) : ModImport.fromZip(MainActivity.this, u);
+                    ui.post(new Runnable() { @Override public void run() { if (settings != null) settings.imported(r); } });
+                }
+            }).start();
+            return;
+        }
         if (req != REQ_FILE) { super.onActivityResult(req, result, data); return; }
         if (fileCallback == null) return;
         Uri[] uris = null;
@@ -1160,6 +1231,19 @@ public class MainActivity extends Activity {
         deleteCameraUri();
         fileCallback.onReceiveValue(uris);
         fileCallback = null;
+    }
+
+    /** The system file picker for a mod: a .zip file, or a folder. */
+    void pickMod(boolean folder) {
+        Intent i;
+        if (folder) {
+            i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        } else {
+            i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                    .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"});
+        }
+        try { startActivityForResult(i, folder ? REQ_MOD_DIR : REQ_MOD_ZIP); }
+        catch (Exception e) { android.widget.Toast.makeText(this, R.string.mi_unreadable, android.widget.Toast.LENGTH_SHORT).show(); }
     }
 
     @Override

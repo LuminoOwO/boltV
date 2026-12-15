@@ -60,8 +60,28 @@ final class ModPage {
         });
         boolean on = Mods.enabled(p, m);
         int before = col.getChildCount();
-        fields(col, m.settings, values);
+        if (m.settings != null) fields(col, m.settings, values);
         if (!on) for (int i = before; i < col.getChildCount(); i++) col.getChildAt(i).setAlpha(0.4f);
+        if (!m.builtIn) {
+            s.section(col, "", false);
+            s.nav(col, a.getString(R.string.mi_remove), null, new Runnable() {
+                @Override public void run() {
+                    new android.app.AlertDialog.Builder(a)
+                            .setMessage(a.getString(R.string.mi_remove_q, m.name))
+                            .setPositiveButton(R.string.mi_remove, new android.content.DialogInterface.OnClickListener() {
+                                @Override public void onClick(android.content.DialogInterface d, int w) {
+                                    ModImport.remove(a, m.id.substring("user-".length()));
+                                    p.edit().remove("mod_" + m.id).remove("mod_ok_" + m.id).remove("modset_" + m.id).apply();
+                                    s.modsChanged = true;
+                                    android.widget.Toast.makeText(a, a.getString(R.string.mi_removed, m.name), android.widget.Toast.LENGTH_SHORT).show();
+                                    s.back();
+                                }
+                            })
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show();
+                }
+            });
+        }
     }
 
     /** Rows for fields; their values live in target (the mod's values or a list entry). */
@@ -93,6 +113,10 @@ final class ModPage {
                 s.nav(col, title, summary(f, target.optJSONArray(key)), new Runnable() {
                     @Override public void run() { multiPage(f, target); }
                 });
+            } else if (type.equals("words")) {
+                JSONArray w = target.optJSONArray(key);
+                s.nav(col, title, w == null || w.length() == 0 ? a.getString(R.string.mod_none) : join(w),
+                        new Runnable() { @Override public void run() { wordsPage(f, target); } });
             } else if (type.equals("list")) {
                 JSONArray list = target.optJSONArray(key);
                 int n = list == null ? 0 : list.length();
@@ -228,6 +252,53 @@ final class ModPage {
             chip.setTextColor(s.text);
         }
         chip.setBackground(g);
+    }
+
+    // ---------- Words (a list of typed texts, e.g. keywords) ----------
+
+    static String join(JSONArray w) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < w.length(); i++) { if (i > 0) sb.append(", "); sb.append(w.optString(i)); }
+        return sb.length() > 60 ? sb.substring(0, 58) + "…" : sb.toString();
+    }
+
+    void wordsPage(final JSONObject f, final JSONObject target) {
+        s.go(f.optString("title"), new Runnable() {
+            @Override public void run() {
+                final String key = f.optString("key");
+                if (f.has("info")) s.info(s.subCol, f.optString("info"));
+                final JSONArray list = target.optJSONArray(key) != null ? target.optJSONArray(key) : new JSONArray();
+                put(target, key, list);
+                final EditText q = new EditText(a);
+                q.setHint(f.optString("add", a.getString(R.string.mod_add)));
+                q.setSingleLine(true);
+                q.setInputType(InputType.TYPE_CLASS_TEXT);
+                q.setImeOptions(EditorInfo.IME_ACTION_DONE);
+                q.setTextColor(s.text);
+                q.setHintTextColor(s.muted);
+                q.setBackgroundTintList(android.content.res.ColorStateList.valueOf(a.accent));
+                LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(-1, -2);
+                ql.setMargins(a.dp(16), a.dp(12), a.dp(16), a.dp(4));
+                s.subCol.addView(q, ql);
+                q.setOnEditorActionListener(new android.widget.TextView.OnEditorActionListener() {
+                    @Override public boolean onEditorAction(android.widget.TextView v, int id, android.view.KeyEvent ev) {
+                        String w = q.getText().toString().trim();
+                        if (w.length() == 0) return true;
+                        for (int i = 0; i < list.length(); i++) if (list.optString(i).equalsIgnoreCase(w)) { q.setText(""); return true; }
+                        list.put(w);
+                        save();
+                        s.rerender();
+                        return true;
+                    }
+                });
+                for (int i = 0; i < list.length(); i++) {
+                    final int at = i;
+                    s.nav(s.subCol, list.optString(i), a.getString(R.string.mod_tap_remove), new Runnable() {
+                        @Override public void run() { list.remove(at); save(); s.rerender(); }
+                    });
+                }
+            }
+        });
     }
 
     // ---------- Lists (e.g. one entry per brand) ----------

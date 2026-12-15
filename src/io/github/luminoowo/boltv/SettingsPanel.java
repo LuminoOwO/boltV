@@ -189,7 +189,10 @@ final class SettingsPanel {
                 });
             }
         });
-        toggle(mainCol, R.string.s_external, R.string.s_external_sub, "external_links", false, null);
+        toggle(mainCol, R.string.s_external, R.string.s_external_sub, "external_links", true, null);
+        toggle(mainCol, R.string.s_swipe, R.string.s_swipe_sub, "tab_swipe", false, new Runnable() {
+            @Override public void run() { a.updateInjectJs(); modsChanged = true; }
+        });
 
         section(mainCol, R.string.s_notifications, false);
         toggle(mainCol, R.string.s_notify, R.string.s_notify_sub, "notifications", true, new Runnable() {
@@ -219,7 +222,13 @@ final class SettingsPanel {
         section(mainCol, R.string.set_mods, false);
         List<Mods.Mod> mods = Mods.all(a);
         for (final Mods.Mod m : mods) modRow(mainCol, m);
-        info(mainCol, a.getString(R.string.s_mods_info, a.getPackageName()));
+        nav(mainCol, a.getString(R.string.mi_zip), a.getString(R.string.mi_zip_sub), new Runnable() {
+            @Override public void run() { a.pickMod(false); }
+        });
+        nav(mainCol, a.getString(R.string.mi_dir), a.getString(R.string.mi_dir_sub), new Runnable() {
+            @Override public void run() { a.pickMod(true); }
+        });
+        info(mainCol, a.getString(R.string.s_mods_info));
 
         section(mainCol, R.string.s_speed, false);
         nav(mainCol, a.getString(R.string.s_photos), photoModeTitle(), new Runnable() {
@@ -335,7 +344,7 @@ final class SettingsPanel {
     void modRow(LinearLayout col, final Mods.Mod m) {
         final SharedPreferences p = prefs();
         String name = m.name + (m.builtIn ? "" : " " + a.getString(R.string.mod_user));
-        if (m.settings != null) {
+        if (m.settings != null || !m.builtIn) {
             // Mods with settings get a page of their own (with the on/off switch on it)
             nav(col, name, a.getString(Mods.enabled(p, m) ? R.string.mod_on : R.string.mod_off) + " · " + m.description,
                     new Runnable() { @Override public void run() { new ModPage(SettingsPanel.this, m).open(); } });
@@ -350,6 +359,21 @@ final class SettingsPanel {
                 });
             }
         });
+    }
+
+    /** A mod was picked in the file picker: add it and show the list again. */
+    void imported(ModImport.Result r) {
+        if (r.error != null) {
+            new AlertDialog.Builder(a).setMessage(r.error).setPositiveButton(android.R.string.ok, null).show();
+            return;
+        }
+        if (r.replaced) {
+            modsChanged = true; // it may be on: the pages reload with the new files
+            prefs().edit().remove("mod_ok_user-" + r.id).apply();
+        }
+        android.widget.Toast.makeText(a, a.getString(r.replaced ? R.string.mi_replaced : R.string.mi_added, r.name),
+                android.widget.Toast.LENGTH_LONG).show();
+        rerender();
     }
 
     /** Turns a mod on or off; mods added from storage are confirmed once first. after runs when done. */

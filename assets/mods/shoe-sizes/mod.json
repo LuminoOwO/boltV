@@ -217,8 +217,15 @@
       ]
     },
     {
+      "type": "switch",
+      "key": "lookup",
+      "title": "Look up unknown items",
+      "sub": "Cards don't show the category, so items with a shoe-like size are checked one at a time, like opening them (about 0.3 MB each). Off: only items from shoe categories and items you opened are filtered.",
+      "default": true
+    },
+    {
       "type": "info",
-      "text": "Item cards on Home don't say whether shoes are for men or women, so there a size counts if it is in either list. In a men's or women's shoe category only that list counts."
+      "text": "Only shoes are filtered: clothes with number sizes (suits, belts, hats) stay. An item counts as shoes once its category is known, so a few cards may disappear a moment after they show."
     }
   ]
 }

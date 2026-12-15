@@ -1,0 +1,15 @@
+{
+  "name": "Keyword mute",
+  "description": "Hides items whose title or brand contains words you choose.",
+  "enabled": false,
+  "settings": [
+    {"type": "words", "key": "words", "title": "Muted words", "add": "Add a word or phrase",
+     "info": "Items whose title or brand contains one of these as a whole word are hidden (letter case doesn't matter). A phrase matches as typed, e.g. \"for parts\". End a word with * to match its beginning, e.g. replica*."},
+    {"type": "section", "title": "Where"},
+    {"type": "switch", "key": "home", "title": "Home", "sub": "Mute items in the Home feed", "default": true},
+    {"type": "switch", "key": "search", "title": "Search and categories", "sub": "Mute items in search results and category pages", "default": true},
+    {"type": "switch", "key": "other", "title": "Everywhere else", "sub": "Member's items, similar items, favourites", "default": true},
+    {"type": "choice", "key": "hidden", "title": "Muted items", "default": "hide",
+     "options": [{"value": "hide", "title": "Fully hidden"}, {"value": "fade", "title": "Faded, with the word that matched"}]}
+  ]
+}

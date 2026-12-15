@@ -116,7 +116,7 @@ final class Mods {
             if (type.equals("switch")) into.put(key, f.optBoolean("default", false));
             else if (type.equals("choice")) into.put(key, f.optString("default", ""));
             else if (type.equals("multi")) into.put(key, f.has("default") ? f.getJSONArray("default") : new JSONArray());
-            else if (type.equals("list")) into.put(key, new JSONArray());
+            else if (type.equals("list") || type.equals("words")) into.put(key, f.has("default") ? f.getJSONArray("default") : new JSONArray());
         }
     }
 

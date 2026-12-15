@@ -1,0 +1,5 @@
+/* Price history */
+.boltv-ph-card { display: block; font-size: 12px; line-height: 16px; color: rgb(var(--greyscale-level-2)); }
+.boltv-ph-card.down, .boltv-ph .down { color: rgb(var(--success-default, 31, 132, 90)); }
+.boltv-ph { margin-top: 8px; font-size: 13px; line-height: 18px; color: rgb(var(--greyscale-level-2)); }
+.boltv-ph b { font-weight: 500; color: rgb(var(--greyscale-level-1)); }

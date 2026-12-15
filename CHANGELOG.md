@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.9 (2026-12-15)
+- Fix: items with more than 5 photos only showed 5 (the last pale, with "+ 6"); the others couldn't
+  be seen at all. All photos are in the swipeable strip and the photo viewer now, taken from the
+  page's own data.
+
 ## 1.4.8 (2026-12-15)
 - Fix: the brand on an item page (and brand links in general) opened the site's brand page; it
   now opens the search for that brand, as in the app. A quick filter chip whose filter is set

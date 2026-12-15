@@ -123,11 +123,57 @@ function protects() {
   row.appendChild(mine);
 }
 
+// The site shows up to 5 photos, the last with "+ N" on it. The app shows them all: the others come
+// from the page's own data (their full-size addresses), as more photos in the strip and the viewer.
+var morePhotos = { key: null, urls: null };
+function allPhotoUrls(want) {
+  if (morePhotos.key === location.pathname) return morePhotos.urls;
+  var h = d.documentElement.innerHTML, i = h.search(/\\?"photos\\?":\[/), ids = [], re = /\\?"id\\?":\\?"(\d\d_[0-9a-f]{5}_[A-Za-z0-9]+)/g, m;
+  if (i < 0) return null;
+  re.lastIndex = i;
+  while (ids.length < want && (m = re.exec(h))) if (ids.indexOf(m[1]) < 0) ids.push(m[1]);
+  var urls = [];
+  for (var k = 0; k < ids.length; k++) {
+    var u = new RegExp('https://[\\w.]+/t/' + ids[k] + '/f800/[^"\\\\\\s]+').exec(h);
+    urls.push(u ? u[0].replace(/\\u0026/g, '&') : null);
+  }
+  morePhotos = { key: location.pathname, urls: urls, ids: ids };
+  return urls;
+}
+function photos() {
+  var c = q('[class*="item-photos__container"]'), strip = c && q('[class*="item-photos"]:not([class*="container"])', c);
+  if (!strip) return;
+  var figs = strip.querySelectorAll('[class*="item-photo--"]'), last = figs[figs.length - 1];
+  var label = last && q('[data-testid$="--label"]', last), n = label && +((/\+\s*(\d+)/.exec(label.textContent) || [])[1]);
+  if (!n || strip.querySelector('.boltv-more')) return;
+  var urls = allPhotoUrls(figs.length + n);
+  if (!urls) return;
+  for (var k = figs.length; k < urls.length; k++) {
+    if (!urls[k]) continue;
+    var f = last.cloneNode(true), no = k + 1;
+    f.classList.add('boltv-more');
+    var lb = q('[data-testid$="--label"]', f);
+    if (lb) lb.remove();
+    var bt = q('[data-photoid]', f);
+    if (bt) bt.setAttribute('data-photoid', morePhotos.ids[k]);
+    var box = q('[data-testid^="item-photo-"]', f);
+    if (box) { box.setAttribute('data-testid', 'item-photo-' + no); box.style.backgroundColor = ''; }
+    var im = q('img', f);
+    if (im) {
+      im.removeAttribute('srcset'); im.removeAttribute('sizes');
+      im.src = urls[k];
+      im.setAttribute('data-testid', 'item-photo-' + no + '--img');
+      im.alt = im.alt.replace(/\d+$/, no);
+    }
+    strip.appendChild(f);
+  }
+}
+
 function run() {
   d.documentElement.style.setProperty('--boltv-desc', JSON.stringify(T.description || 'Description'));
   bar();
   if (boltv.page !== 'item') return;
-  dots(); ask(); tabs(); protects();
+  photos(); dots(); ask(); tabs(); protects();
 }
 window.__boltvItemPage = run;
 run();

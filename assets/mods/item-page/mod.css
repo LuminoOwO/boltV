@@ -22,7 +22,10 @@ html[data-boltv-page="item"] [class*="item-photo--"] > button,
 html[data-boltv-page="item"] [class*="item-photo--"] .web_ui__Image__image { width: 100% !important; height: 100% !important; }
 /* the "+3" tile on the last photo is not in the app */
 html[data-boltv-page="item"] [class*="item-photo--"] [class*="item-photos__overlay"],
-html[data-boltv-page="item"] [class*="item-photo--"] [class*="item-photo__overlay"] { display: none !important; }
+html[data-boltv-page="item"] [class*="item-photo--"] [class*="item-photo__overlay"],
+html[data-boltv-page="item"] [class*="item-photo--"] [data-testid$="--label"] { display: none !important; }
+/* the photo under the "+ N" label is shown pale; without the label it's a photo like the others */
+html[data-boltv-page="item"] [class*="item-photo--"] .web_ui__Image__image img { opacity: 1 !important; filter: none !important; }
 .boltv-dots { position: absolute; left: 0; right: 0; bottom: 16px; display: flex; justify-content: center;
   gap: 4px; pointer-events: none; z-index: 2; }
 .boltv-dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.5);

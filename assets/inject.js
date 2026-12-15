@@ -37,18 +37,19 @@
     new MutationObserver(function () {
       if (h.getAttribute('data-theme') !== 'dark') h.setAttribute('data-theme', 'dark');
     }).observe(h, { attributes: true, attributeFilter: ['data-theme'] });
-    // A few parts bring their own light colour instead of a theme token (e.g. the Showcase and Bump
-    // banners on your profile), so the dark theme's light text sits on a light box. Those boxes get
-    // a dark surface with a hint of their own colour.
-    var checked = new WeakSet(), darkQueued = false;
+    // A few parts bring their own light colour instead of a theme token (the Showcase and Bump banners
+    // on your profile, "You saved … with an offer" at checkout), so the dark theme's light text sits on
+    // a light box. Those boxes get a dark surface with a hint of their own colour. Checked again when
+    // their class changes.
+    var seen = new WeakMap(), darkQueued = false;
     var darkFix = function () {
       darkQueued = false;
-      var els = d.querySelectorAll('[style*="background"], [class*="anner"], [class*="romo"], [class*="Card"], [class*="card"]');
+      var els = d.querySelectorAll('[style*="background"], [class*="_"], [class*="anner"], [class*="romo"], [class*="ard"]');
       for (var i = 0; i < els.length; i++) {
-        var el = els[i];
-        if (checked.has(el)) continue;
-        checked.add(el);
-        if (el.closest('#onetrust-consent-sdk, [data-testid="item-photos"], [class*="Image__"], img, picture, video')) continue;
+        var el = els[i], cl = String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className);
+        if (seen.get(el) === cl) continue;
+        seen.set(el, cl);
+        if (el.closest('#onetrust-consent-sdk, [data-testid="item-photos"], [class*="Image__"], img, picture, video, svg')) continue;
         var m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(getComputedStyle(el).backgroundColor);
         if (!m || m[4] !== undefined) continue; // see-through layers: scrim() below
         var r = +m[1], g = +m[2], b = +m[3];
@@ -57,30 +58,40 @@
         el.style.setProperty('background-color', 'rgb(' + mix(r, 23) + ',' + mix(g, 28) + ',' + mix(b, 28) + ')', 'important');
       }
     };
-    // A light see-through layer over the whole screen while something loads (e.g. checkout when the
-    // delivery option changes) turns dark, as see-through.
+    // A light layer over the whole screen while something loads (checkout, after changing the delivery
+    // option): see-through by its colour or by opacity. It may sit in the page all along and only be
+    // shown by a class, so this runs on class and style changes too, and again while it fades in.
     var scrim = function () {
-      var c = d.elementFromPoint(innerWidth / 2, innerHeight / 2), list = [];
-      for (; c && c !== d.body; c = c.parentElement) list.push(c);
-      for (var k = d.body ? d.body.children.length - 1 : -1; k >= 0; k--) list.push(d.body.children[k]);
+      var list = d.elementsFromPoint ? d.elementsFromPoint(innerWidth / 2, innerHeight / 2) : [];
+      var named = d.querySelectorAll('[class*="verlay"], [class*="ackdrop"], [class*="oader"], [class*="oading"], [aria-busy="true"]');
+      for (var n = 0; n < named.length; n++) list.push(named[n]);
+      var top = d.body ? d.body.children : [];
+      for (var k = 0; k < top.length; k++) {
+        list.push(top[k]);
+        for (var j = 0; j < top[k].children.length; j++) list.push(top[k].children[j]);
+      }
       for (var i = 0; i < list.length; i++) {
         var el = list[i], cs = getComputedStyle(el);
         if (cs.position !== 'fixed' && cs.position !== 'absolute') continue;
-        var m = /rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/.exec(cs.backgroundColor);
-        if (!m || +m[4] >= 0.95 || +m[4] === 0 || Math.min(+m[1], +m[2], +m[3]) < 200) continue;
+        var m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(cs.backgroundColor);
+        if (!m || Math.min(+m[1], +m[2], +m[3]) < 200) continue;
+        var bg = m[4] === undefined ? 1 : +m[4];
+        // a solid light page shown on top is left alone; a hidden one (opacity 0) is made dark already
+        if (bg === 0 || bg * +cs.opacity >= 0.95) continue;
         var r = el.getBoundingClientRect();
         if (r.width < innerWidth * 0.9 || r.height < innerHeight * 0.8) continue;
-        // it may still be fading in: the dark layer gets at least a usual dimming, not the momentary value
-        el.style.setProperty('background-color', 'rgba(15, 18, 18, ' + Math.max(+m[4], 0.6) + ')', 'important');
+        // the opacity stays the site's (it fades the layer in and out); a colour caught mid fade-in
+        // gets at least the usual dimming
+        el.style.setProperty('background-color', 'rgba(15, 18, 18, ' + (bg === 1 ? 1 : Math.max(bg, 0.6)) + ')', 'important');
       }
     };
+    var later = [200, 450, 900, 1500];
     new MutationObserver(function () {
       if (darkQueued) return;
       darkQueued = true;
       setTimeout(function () { darkFix(); scrim(); }, 60);
-      // a layer that fades in has its colour only after its transition: look again a few times
-      setTimeout(scrim, 200); setTimeout(scrim, 450); setTimeout(scrim, 900); setTimeout(scrim, 1500);
-    }).observe(d.documentElement, { childList: true, subtree: true });
+      for (var t = 0; t < later.length; t++) setTimeout(scrim, later[t]);
+    }).observe(d.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'aria-busy'] });
     darkFix();
   }
 
@@ -186,6 +197,57 @@
         app.swipeOk(e.touches.length === 1 && !sideways(e.target)
           && !h.classList.contains('web_ui__Dialog__dialog-open') && !d.querySelector('[data-testid="modal"]'));
       }, { passive: true, capture: true });
+    }
+    // Pull to refresh on Home: dragging down at the top of the feed shows a circle that follows the
+    // finger; let go past the mark and the page loads again (new items)
+    if (!window.__boltvPull) {
+      window.__boltvPull = 1;
+      var pull = null, ring = null, PULL = 72;
+      var ringOf = function () {
+        if (!ring) {
+          ring = d.createElement('div');
+          ring.id = 'boltv-pull';
+          ring.innerHTML = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 5V2L8 6l4 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>';
+          d.body.appendChild(ring);
+        }
+        return ring;
+      };
+      window.addEventListener('touchstart', function (e) {
+        pull = null;
+        if (h.getAttribute('data-boltv-page') !== 'home' || e.touches.length > 1 || (d.scrollingElement || h).scrollTop > 0) return;
+        if (d.querySelector('[data-testid="modal"]') || h.classList.contains('web_ui__Dialog__dialog-open')) return;
+        pull = { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0, on: false };
+      }, { passive: true, capture: true });
+      window.addEventListener('touchmove', function (e) {
+        if (!pull) return;
+        var t = e.touches[0], dy = t.clientY - pull.y, dx = t.clientX - pull.x;
+        if (!pull.on) {
+          if (dy < 10 || Math.abs(dx) > dy || (d.scrollingElement || h).scrollTop > 0) { if (dy < -10 || Math.abs(dx) > 10) pull = null; return; }
+          pull.on = true;
+        }
+        pull.d = Math.max(0, Math.min(dy * 0.5, PULL * 1.6));
+        var r = ringOf();
+        r.className = pull.d >= PULL ? 'ready' : '';
+        r.style.transform = 'translate(-50%,' + pull.d + 'px) rotate(' + pull.d * 4 + 'deg)';
+        r.style.opacity = Math.min(1, pull.d / PULL);
+      }, { passive: true, capture: true });
+      var letGo = function () {
+        if (!pull || !pull.on) { pull = null; return; }
+        var go = pull.d >= PULL, r = ringOf();
+        pull = null;
+        r.style.transition = 'transform .2s, opacity .2s';
+        if (go) {
+          r.className = 'spin';
+          r.style.transform = 'translate(-50%,' + PULL + 'px)';
+          location.reload();
+        } else {
+          r.style.transform = 'translate(-50%,0)';
+          r.style.opacity = 0;
+        }
+        setTimeout(function () { r.style.transition = ''; }, 220);
+      };
+      window.addEventListener('touchend', letGo, { passive: true, capture: true });
+      window.addEventListener('touchcancel', letGo, { passive: true, capture: true });
     }
     // Loading on touch: a finger that rests on an item for a moment (not a scroll) starts the load
     if (__PRELOAD__ && app.preload) {

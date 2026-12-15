@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.5 (2026-12-15)
+- **Pull to refresh on Home:** drag down at the top of the feed; a circle follows your finger, let
+  go once it turns pink and Home loads again with new items.
+- Fix (dark mode): the loading layer at checkout was still light the first time. It's in the page
+  all along and only shown by a class, which wasn't watched; it's dark now before it ever shows.
+- Fix (dark mode): the light "You saved … with an offer" bar at checkout is dark now, like other
+  boxes that bring their own light colour.
+
 ## 1.4.4 (2026-12-15)
 - Fix (dark mode): the loading layer at checkout was still light the first time it showed (it fades
   in, and was checked before it had its colour). It's now checked again while it fades in.

@@ -23,3 +23,13 @@ html[data-theme="dark"] [class*="seller-promotion__temp-banner"] { background: r
 /* Loading placeholders set a light colour inline; in dark mode they use the dark surface */
 html[data-theme="dark"] .react-loading-skeleton {
   --base-color: rgb(42, 50, 51) !important; --highlight-color: rgb(56, 65, 66) !important; }
+
+/* Pull to refresh (Home) */
+#boltv-pull { position: fixed; top: 4px; left: 50%; z-index: 2147483000; width: 40px; height: 40px; margin-top: -44px;
+  border-radius: 50%; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none;
+  background: rgb(var(--greyscale-level-6, 255,255,255)); color: rgb(var(--greyscale-level-2, 100,100,100));
+  box-shadow: 0 1px 6px rgba(0,0,0,.3); transform: translate(-50%, 0); }
+#boltv-pull svg { width: 24px; height: 24px; }
+#boltv-pull.ready, #boltv-pull.spin { color: rgb(var(--primary-default, 230,103,167)); }
+#boltv-pull.spin svg { animation: boltv-pull-spin .8s linear infinite; }
+@keyframes boltv-pull-spin { to { transform: rotate(360deg); } }

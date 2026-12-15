@@ -36,6 +36,7 @@ final class ProfilePanel implements Panel {
             {R.string.p_balance, R.drawable.ic_p_wallet, "/wallet/balance"},
             {R.string.p_orders, R.drawable.ic_p_orders, "/my_orders"},
             {null},
+            {R.string.p_personal, R.drawable.ic_p_sliders, "/member/personalization/sizes"},
             {R.string.p_bundles, R.drawable.ic_p_tag, "/settings/bundle_discount"},
             {R.string.p_holiday, R.drawable.ic_p_holiday, "/settings/account"},
             {null},
@@ -44,10 +45,16 @@ final class ProfilePanel implements Panel {
             {null},
             {R.string.p_settings, R.drawable.ic_p_settings, "/settings/profile"},
             {R.string.p_app_settings, R.drawable.ic_p_tune, null},
-            {null},
-            {R.string.p_about, 0, "/about"},
-            {R.string.p_privacy, 0, "/privacy"},
-            {R.string.p_terms, 0, "/terms_and_conditions"},
+            {R.string.p_cookies, R.drawable.ic_p_cookie, "/cookie-policy"},
+            {R.string.p_about, R.drawable.ic_p_info, "/about"},
+            {R.string.p_platform, R.drawable.ic_p_platform, "/our-platform"},
+    };
+
+    /** The small links under the menu. */
+    static final Object[][] FOOTER = {
+            {R.string.p_privacy, "/privacy"},
+            {R.string.p_terms, "/terms_and_conditions"},
+            {R.string.p_pro_terms, "/pro-terms-and-conditions"},
     };
 
     final MainActivity a;
@@ -119,7 +126,7 @@ final class ProfilePanel implements Panel {
             if (r[0] == null) {
                 View gap = new View(a);
                 gap.setBackgroundColor(a.getColor(R.color.gap));
-                col.addView(gap, new LinearLayout.LayoutParams(-1, a.dp(8)));
+                col.addView(gap, new LinearLayout.LayoutParams(-1, a.dp(16)));
                 first = true;
                 continue;
             }
@@ -131,8 +138,21 @@ final class ProfilePanel implements Panel {
             first = false;
             col.addView(row((Integer) r[0], (Integer) r[1], (String) r[2]));
         }
-        View end = new View(a);
-        col.addView(end, new LinearLayout.LayoutParams(-1, a.dp(24)));
+        LinearLayout foot = new LinearLayout(a);
+        foot.setOrientation(LinearLayout.VERTICAL);
+        foot.setBackgroundColor(a.getColor(R.color.gap));
+        foot.setPadding(0, a.dp(12), 0, a.dp(24));
+        for (final Object[] f : FOOTER) {
+            TextView l = label(a.getString((Integer) f[0]), 13, muted);
+            l.setGravity(Gravity.CENTER);
+            l.setPadding(0, a.dp(3), 0, a.dp(3));
+            l.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { a.openFromPanel((String) f[1]); }
+            });
+            foot.addView(l, new LinearLayout.LayoutParams(-1, -2));
+        }
+        col.addView(foot, new LinearLayout.LayoutParams(-1, 0, 1f));
+        view.setFillViewport(true);
         showUser();
     }
 
@@ -158,7 +178,7 @@ final class ProfilePanel implements Panel {
             i.setImageResource(iconRes);
             i.setImageTintList(ColorStateList.valueOf(text));
             LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(a.dp(24), a.dp(24));
-            il.rightMargin = a.dp(16);
+            il.rightMargin = a.dp(8);
             r.addView(i, il);
         }
         TextView t = label(a.getString(labelRes), iconRes == 0 ? 15 : 16, text);

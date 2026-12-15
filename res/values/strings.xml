@@ -20,6 +20,10 @@
     <string name="p_help">Help Centre</string>
     <string name="p_settings">Settings</string>
     <string name="p_app_settings">boltV settings</string>
+    <string name="p_personal">Personalisation</string>
+    <string name="p_cookies">Cookie settings</string>
+    <string name="p_platform">Our platform</string>
+    <string name="p_pro_terms">Vinted Pro Terms and Conditions</string>
     <string name="p_about">About Vinted</string>
     <string name="p_privacy">Privacy Centre</string>
     <string name="p_terms">Terms &amp; Conditions</string>

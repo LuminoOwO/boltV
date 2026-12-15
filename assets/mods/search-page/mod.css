@@ -11,6 +11,7 @@ html[data-boltv-page="catalog"] .u-flexbox:has(> .u-flexbox > [data-testid="trig
 .boltv-qchips { display: flex; gap: 8px; margin-left: 8px; flex: none; }
 .boltv-qchips button { flex: none; height: 36px; padding: 0 16px; border-radius: 18px; font: inherit; font-size: 14px;
   color: rgb(var(--greyscale-level-1)); background: none; border: 1px solid rgb(var(--greyscale-level-3)); white-space: nowrap; }
+.boltv-qchips button.on { border-color: rgb(var(--primary-default)); background: rgba(var(--primary-default), 0.2); }
 html[data-boltv-page="search"] .u-ui-padding-vertical-medium:has(> [data-testid="search_results_ranking_link--pressable-button"]) {
   padding-top: 0 !important; padding-bottom: 0 !important; }
 /* while a chip opens its section, the filter list itself isn't shown */

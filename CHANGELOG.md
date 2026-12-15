@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.8 (2026-12-15)
+- Fix: the brand on an item page (and brand links in general) opened the site's brand page; it
+  now opens the search for that brand, as in the app. A quick filter chip whose filter is set
+  (Size, Brand, Condition, Colour, Price) is shown as on.
+
 ## 1.4.7 (2026-12-15)
 - The addresses without www (vinted.at, …) are back in boltV's supported links, so links written
   that way open in boltV again. Android lists them separately, so the list has 56 entries again.

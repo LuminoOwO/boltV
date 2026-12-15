@@ -68,7 +68,17 @@ function run() {
   back();
   if (!search) return;
   chips(false);
+  mark();
   learn();
+}
+// a chip whose filter is set (in the address) is shown as on, as in the app
+var PARAM = { Size: /size_ids/, Brand: /brand_ids/, Condition: /status_ids/, Colour: /color_ids/, Price: /price_(from|to)=/ };
+function mark() {
+  var q = decodeURIComponent(location.search), bs = d.querySelectorAll('.boltv-qchips button');
+  for (var i = 0; i < bs.length; i++) {
+    var re = PARAM[bs[i].textContent], on = !!(re && re.test(q));
+    if (bs[i].classList.contains('on') !== on) bs[i].classList.toggle('on', on);
+  }
 }
 window.__boltvSearchPage = run;
 run();

@@ -132,6 +132,13 @@
       return u.origin === location.origin && u.pathname !== location.pathname
         && !flow.test(location.pathname) && !flow.test(u.pathname) && !/\/logout/.test(u.pathname);
     };
+    // A brand link (the brand on an item page) opens the search for that brand, as in the app,
+    // instead of the site's brand page
+    var brandSearch = function (u) {
+      var m = u.origin === location.origin && /^\/brand\/(\d+)(-[^/]*)?\/?$/.exec(u.pathname);
+      return m ? new URL('/catalog?brand_ids[]=' + m[1], location.href) : u;
+    };
+    if (/^\/brand\/\d+(-[^/]*)?\/?$/.test(location.pathname)) location.replace(brandSearch(new URL(location.href)).href);
     window.addEventListener('click', function (e) {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       var t = e.target;
@@ -156,6 +163,7 @@
       if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
       var u;
       try { u = new URL(a.href, location.href); } catch (x) { return; }
+      u = brandSearch(u);
       if (!pushable(u)) return;
       e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
       app.open(u.href);

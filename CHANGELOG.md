@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 (2026-12-15)
 - New mod **Save photos** (on): a save button in the photo viewer saves the photo on screen or all
   photos of the item, as JPEG, to Pictures › boltV or a folder you choose in the mod's settings,
   optionally with a folder per item.

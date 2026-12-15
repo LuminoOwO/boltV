@@ -38,3 +38,15 @@ html[data-boltv-page="search"] .u-flexbox:has(> .u-flexbox > [data-testid="trigg
 html[data-boltv-page="catalog"] .u-flexbox:has(> .u-flexbox > [data-testid="trigger"]) { justify-content: flex-start !important; }
 html[data-boltv-page="search"] .u-flexbox:has(> .u-flexbox > [data-testid="trigger"]) > .u-margin-right-auto,
 html[data-boltv-page="catalog"] .u-flexbox:has(> .u-flexbox > [data-testid="trigger"]) > .u-margin-right-auto { margin-right: 0 !important; }
+
+/* Other pages (favourites, orders, balance, settings, help, member profiles...): the app shows a
+   title bar with Back instead of search. The bar comes from mod.js. */
+html.boltv-titled .js-header-search { display: none !important; }
+html.boltv-titled body { padding-top: 56px !important; }
+#boltv-pagebar { position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 40; display: flex; align-items: center;
+  background: rgb(var(--greyscale-level-6)); color: rgb(var(--greyscale-level-1)); box-shadow: 0 1px 0 rgba(var(--greyscale-level-4), 0.8); }
+#boltv-pagebar button { width: 48px; height: 48px; margin: 0 4px; border: 0; background: none; color: inherit; padding: 0;
+  display: flex; align-items: center; justify-content: center; flex: none; }
+#boltv-pagebar svg { width: 24px; height: 24px; }
+#boltv-pagebar .t { flex: 1; min-width: 0; font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; margin: 0 16px 0 4px; }

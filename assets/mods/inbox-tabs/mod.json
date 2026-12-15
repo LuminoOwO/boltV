@@ -1,5 +1,6 @@
 {
   "name": "Inbox tabs",
   "description": "Messages | Notifications tabs at the top of the inbox, like the official app.",
-  "enabled": true
+  "enabled": true,
+  "permanent": true
 }

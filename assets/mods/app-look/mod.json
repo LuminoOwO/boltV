@@ -1,5 +1,6 @@
 {
   "name": "Official-app look",
   "description": "Search on top without the logo row, no footer or app banners, no search bar on the sell form, inbox and item pages; a title bar with Back on other pages.",
-  "enabled": true
+  "enabled": true,
+  "permanent": true
 }

@@ -221,7 +221,7 @@ final class SettingsPanel {
 
         section(mainCol, R.string.set_mods, false);
         List<Mods.Mod> mods = Mods.all(a);
-        for (final Mods.Mod m : mods) modRow(mainCol, m);
+        for (final Mods.Mod m : mods) if (!m.permanent) modRow(mainCol, m);
         nav(mainCol, a.getString(R.string.mi_zip), a.getString(R.string.mi_zip_sub), new Runnable() {
             @Override public void run() { a.pickMod(false); }
         });

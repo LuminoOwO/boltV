@@ -171,4 +171,17 @@
     <string name="mod_search_none">Nothing found.</string>
     <string name="mod_added">Already added</string>
     <string name="mod_items">%1$s items</string>
+    <string name="mod_folder_default">Default folder</string>
+    <string name="mod_folder_pick">Choose a folder…</string>
+    <string name="mod_folder_failed">That folder can\'t be used. Pick another one.</string>
+    <string name="save_photo">Save</string>
+    <string name="save_this">Save this photo</string>
+    <string name="save_all">Save all %1$d photos</string>
+    <string name="saving">Saving…</string>
+    <plurals name="saved">
+        <item quantity="one">Photo saved to %2$s</item>
+        <item quantity="other">%1$d photos saved to %2$s</item>
+    </plurals>
+    <string name="save_failed">The photos couldn\'t be saved</string>
+    <string name="save_folder_gone">The chosen folder can\'t be written any more, so the photos went to Pictures › boltV. Choose the folder again in the mod\'s settings.</string>
 </resources>

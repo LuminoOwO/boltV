@@ -117,6 +117,10 @@ final class ModPage {
                 JSONArray w = target.optJSONArray(key);
                 s.nav(col, title, w == null || w.length() == 0 ? a.getString(R.string.mod_none) : join(w),
                         new Runnable() { @Override public void run() { wordsPage(f, target); } });
+            } else if (type.equals("folder")) {
+                String uri = target.optString(key, "");
+                s.nav(col, title, uri.length() == 0 ? f.optString("default_title", a.getString(R.string.mod_folder_default)) : PhotoSave.folderName(uri),
+                        new Runnable() { @Override public void run() { folderPage(f, target); } });
             } else if (type.equals("list")) {
                 JSONArray list = target.optJSONArray(key);
                 int n = list == null ? 0 : list.length();
@@ -158,6 +162,39 @@ final class ModPage {
                         }
                     });
                 }
+            }
+        });
+    }
+
+    // ---------- Folder (picked with the system's folder picker) ----------
+
+    void folderPage(final JSONObject f, final JSONObject target) {
+        s.go(f.optString("title"), new Runnable() {
+            @Override public void run() {
+                final String key = f.optString("key");
+                String cur = target.optString(key, "");
+                if (f.has("info")) s.info(s.subCol, f.optString("info"));
+                s.radio(s.subCol, f.optString("default_title", a.getString(R.string.mod_folder_default)), null, 0, cur.length() == 0, new Runnable() {
+                    @Override public void run() {
+                        put(target, key, "");
+                        save();
+                        s.back();
+                    }
+                });
+                if (cur.length() > 0) s.radio(s.subCol, PhotoSave.folderName(cur), null, 0, true, new Runnable() {
+                    @Override public void run() { s.back(); }
+                });
+                s.nav(s.subCol, a.getString(R.string.mod_folder_pick), null, new Runnable() {
+                    @Override public void run() {
+                        a.pickFolder(new MainActivity.Picked() {
+                            @Override public void picked(android.net.Uri u) {
+                                put(target, key, u.toString());
+                                save();
+                                s.back();
+                            }
+                        });
+                    }
+                });
             }
         });
     }

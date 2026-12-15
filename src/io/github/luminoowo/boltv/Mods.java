@@ -25,9 +25,12 @@ final class Mods {
 
     static final class Mod {
         String id, name, description, css = "", js = "";
-        boolean builtIn, defaultOn;
+        /** permanent: a built-in part of the app, always on and not listed under Mods. */
+        boolean builtIn, defaultOn, permanent;
         /** Settings the mod declares (docs/MODS.md); null if it has none. */
         JSONArray settings;
+        /** The whole mod.json, for data a built-in mod hands to the app (e.g. size ids). */
+        JSONObject json;
     }
 
     /**
@@ -75,6 +78,8 @@ final class Mods {
             m.name = o.optString("name", id);
             m.description = o.optString("description", "");
             m.defaultOn = builtIn && o.optBoolean("enabled", true); // user mods start off
+            m.permanent = builtIn && o.optBoolean("permanent", false);
+            m.json = o;
             m.css = css == null ? "" : css;
             m.js = js == null ? "" : js;
             m.settings = o.optJSONArray("settings");
@@ -86,7 +91,18 @@ final class Mods {
     }
 
     static boolean enabled(SharedPreferences prefs, Mod m) {
-        return prefs.getBoolean("mod_" + m.id, m.defaultOn);
+        return m.permanent || prefs.getBoolean("mod_" + m.id, m.defaultOn);
+    }
+
+    /** A built-in mod by id, or null. */
+    static Mod builtIn(Context c, String id) {
+        return read(id, true, asset(c, "mods/" + id + "/mod.json"), asset(c, "mods/" + id + "/mod.css"), asset(c, "mods/" + id + "/mod.js"));
+    }
+
+    /** The settings of a built-in mod the app itself acts on, or null while it is off. */
+    static JSONObject ifOn(Context c, SharedPreferences prefs, String id) {
+        Mod m = builtIn(c, id);
+        return m != null && enabled(prefs, m) ? values(prefs, m) : null;
     }
 
     /**

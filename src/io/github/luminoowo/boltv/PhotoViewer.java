@@ -41,6 +41,11 @@ final class PhotoViewer {
     final FrameLayout view;
     final Pager pager;
     final TextView close, counter;
+    final android.widget.ImageView save;
+    /** The page the photos are from (names the saved files), and the save mod's settings while it is on. */
+    String page;
+    org.json.JSONObject saveSettings;
+    boolean saving;
     final ProgressBar spinner;
     final ExecutorService pool = Executors.newFixedThreadPool(2);
     List<String> urls = new ArrayList<String>();
@@ -79,6 +84,22 @@ final class PhotoViewer {
         cl.topMargin = a.dp(12);
         view.addView(close, cl);
 
+        save = new android.widget.ImageView(a);
+        save.setImageResource(R.drawable.ic_v_save);
+        save.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        save.setContentDescription(a.getString(R.string.save_photo));
+        GradientDrawable round = new GradientDrawable();
+        round.setColor(0x33000000);
+        round.setShape(GradientDrawable.OVAL);
+        save.setBackground(round);
+        save.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { saveMenu(); }
+        });
+        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(a.dp(40), a.dp(40), Gravity.TOP | Gravity.END);
+        sl.topMargin = a.dp(8);
+        sl.rightMargin = a.dp(10);
+        view.addView(save, sl);
+
         counter = new TextView(a);
         counter.setTextColor(0xCCFFFFFF);
         counter.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -104,6 +125,8 @@ final class PhotoViewer {
             return;
         }
         if (list.isEmpty()) return;
+        saveSettings = PhotoSave.settings(a);
+        save.setVisibility(saveSettings != null ? View.VISIBLE : View.GONE);
         generation++;
         urls = list;
         bitmaps = new Bitmap[list.size()];
@@ -137,6 +160,46 @@ final class PhotoViewer {
         w.setStatusBarColor(savedStatus);
         w.setNavigationBarColor(savedNav);
         a.applySystemBars();
+    }
+
+    /** The save button: this photo, or all of them (asked when there are several). */
+    void saveMenu() {
+        if (saveSettings == null || saving) return;
+        final int cur = pager.index, n = urls.size();
+        if (n <= 1) { saveRange(0, n); return; }
+        new android.app.AlertDialog.Builder(a)
+                .setItems(new CharSequence[]{a.getString(R.string.save_this), a.getString(R.string.save_all, n)},
+                        new android.content.DialogInterface.OnClickListener() {
+                            @Override public void onClick(android.content.DialogInterface d, int w) {
+                                if (w == 0) saveRange(cur, cur + 1); else saveRange(0, n);
+                            }
+                        })
+                .show();
+    }
+
+    void saveRange(final int from, final int to) {
+        saving = true;
+        final List<String> list = new ArrayList<String>(urls);
+        final org.json.JSONObject set = saveSettings;
+        final String from_page = page;
+        if (to - from > 1) android.widget.Toast.makeText(a, R.string.saving, android.widget.Toast.LENGTH_SHORT).show();
+        pool.execute(new Runnable() {
+            @Override public void run() {
+                PhotoSave.save(a, set, list, from, to, from_page, new PhotoSave.Done() {
+                    @Override public void done(final int saved, final String where, final boolean fellBack) {
+                        a.ui.post(new Runnable() {
+                            @Override public void run() {
+                                saving = false;
+                                String msg = saved == 0 ? a.getString(R.string.save_failed)
+                                        : a.getResources().getQuantityString(R.plurals.saved, saved, saved, where);
+                                if (fellBack && saved > 0) msg += "\n" + a.getString(R.string.save_folder_gone);
+                                android.widget.Toast.makeText(a, msg, android.widget.Toast.LENGTH_LONG).show();
+                            }
+                        });
+                    }
+                });
+            }
+        });
     }
 
     void update() {

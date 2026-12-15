@@ -288,10 +288,33 @@ final class SearchPage {
             try {
                 u = a.base() + (members ? "/member/general/search?search_text=" : "/catalog?search_text=") + URLEncoder.encode(t, "UTF-8");
             } catch (Exception e) { return; }
+            if (!members) u += defaultSizes();
         }
         remember(t, members, u);
         hide();
         a.searchFor(u);
+    }
+
+    /**
+     * The "Default sizes" mod: "&size_ids[]=..." for a new search, so the site's own size filter
+     * shows them picked. Only new searches get them: what the user changes there stays.
+     */
+    String defaultSizes() {
+        Mods.Mod m = Mods.builtIn(a, "search-sizes");
+        if (m == null || !Mods.enabled(a.prefs, m)) return "";
+        JSONObject v = Mods.values(a.prefs, m), ids = m.json.optJSONObject("size_ids");
+        StringBuilder sb = new StringBuilder();
+        java.util.Iterator<String> groups = ids == null ? null : ids.keys();
+        while (groups != null && groups.hasNext()) {
+            String g = groups.next();
+            JSONArray sel = v.optJSONArray(g);
+            JSONObject map = ids.optJSONObject(g);
+            for (int i = 0; sel != null && map != null && i < sel.length(); i++) {
+                int id = map.optInt(sel.optString(i), 0);
+                if (id > 0) sb.append("&size_ids%5B%5D=").append(id);
+            }
+        }
+        return sb.toString();
     }
 
     JSONArray history() {
@@ -345,7 +368,7 @@ final class SearchPage {
         java.util.Set<String> seen = new java.util.HashSet<String>();
         for (String k : u.getQueryParameterNames()) {
             String n = k.replace("[]", "").toLowerCase(Locale.ROOT);
-            if (n.equals("search_text") || n.equals("search_id") || n.equals("page") || n.equals("time") || n.equals("search_by_image_uuid")) continue;
+            if (n.equals("search_text") || n.equals("search_id") || n.equals("page") || n.equals("time") || n.equals("currency") || n.equals("search_by_image_uuid")) continue;
             seen.add(n);
         }
         return seen.isEmpty() ? a.getString(R.string.sr_no_filters)

@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
 
     static final String TAG = "boltV";
     static final int REQ_FILE = 1;
-    static final int REQ_MOD_ZIP = 7, REQ_MOD_DIR = 8;
+    static final int REQ_MOD_ZIP = 7, REQ_MOD_DIR = 8, REQ_FOLDER = 9;
     static final int REQ_LOCATION = 2;
     static final int REQ_NOTIFY = 3;
 
@@ -1012,6 +1012,7 @@ public class MainActivity extends Activity {
             ui.post(new Runnable() {
                 @Override public void run() {
                     if (owner != visibleWeb()) return;
+                    viewer.page = owner.getUrl();
                     viewer.show(json, index);
                 }
             });
@@ -1335,6 +1336,21 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int req, int result, Intent data) {
+        if (req == REQ_FOLDER) {
+            Picked cb = folderPicked;
+            folderPicked = null;
+            if (result != RESULT_OK || data == null || data.getData() == null || cb == null) return;
+            Uri u = data.getData();
+            try {
+                getContentResolver().takePersistableUriPermission(u,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            } catch (Exception e) {
+                android.widget.Toast.makeText(this, R.string.mod_folder_failed, android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            cb.picked(u);
+            return;
+        }
         if (req == REQ_MOD_ZIP || req == REQ_MOD_DIR) {
             if (result != RESULT_OK || data == null || data.getData() == null) return;
             final Uri u = data.getData();
@@ -1366,6 +1382,19 @@ public class MainActivity extends Activity {
         deleteCameraUri();
         fileCallback.onReceiveValue(uris);
         fileCallback = null;
+    }
+
+    interface Picked { void picked(Uri u); }
+    Picked folderPicked;
+
+    /** The system folder picker (for a mod's "folder" setting); the folder stays writable. */
+    void pickFolder(Picked cb) {
+        folderPicked = cb;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try { startActivityForResult(i, REQ_FOLDER); }
+        catch (Exception e) { folderPicked = null; android.widget.Toast.makeText(this, R.string.mod_folder_failed, android.widget.Toast.LENGTH_SHORT).show(); }
     }
 
     /** The system file picker for a mod: a .zip file, or a folder. */

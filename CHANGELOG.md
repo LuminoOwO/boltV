@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+- New mod **Save photos** (on): a save button in the photo viewer saves the photo on screen or all
+  photos of the item, as JPEG, to Pictures › boltV or a folder you choose in the mod's settings,
+  optionally with a folder per item.
+- New mod **Default sizes** (off): pick your women's and men's clothes and shoe sizes, and every
+  new search from the search page starts with them set in the site's size filter. Remove or change
+  them there and that search stays as you left it; recent searches keep their own filters.
+- Official-app look, Inbox tabs and Search page are part of the app now: always on and no longer
+  in the mods list.
+- Fix: a recent search counted the site's currency parameter as a filter ("1 filter").
+
 ## 1.4.9 (2026-12-15)
 - Fix: items with more than 5 photos only showed 5 (the last pale, with "+ 6"); the others couldn't
   be seen at all. All photos are in the swipeable strip and the photo viewer now, taken from the

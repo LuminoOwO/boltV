@@ -3,16 +3,20 @@
 A mod changes how Vinted pages look or behave inside boltV. Each one is a folder with up to
 three files. They're injected into every Vinted page, the same way as the app's own styling.
 
-The app's optional looks are built-in mods themselves (`assets/mods/`), so each can be turned off:
+The app's own look and its optional features are built-in mods themselves (`assets/mods/`).
+The ones marked *always on* are part of the app (`"permanent": true`): they aren't listed in the
+settings and can't be turned off. The others can.
 
 | id | What it does |
 |---|---|
-| `app-look` | search on top without the logo row; no footer, app banners or breadcrumbs; no search bar on the sell form, inbox, notifications and item pages; a title bar with Back on other pages |
+| `app-look` | *always on*: search on top without the logo row; no footer, app banners or breadcrumbs; no search bar on the sell form, inbox, notifications and item pages; a title bar with Back on other pages |
+| `inbox-tabs` | *always on*: "Messages \| Notifications" tabs at the top of the inbox |
+| `search-page` | *always on*: search results with a Back arrow and quick filter chips (Size, Brand, Condition, Colour, Price) |
 | `hide-ads` | hides ad slots (ad requests are blocked by the app either way) |
-| `inbox-tabs` | "Messages \| Notifications" tabs at the top of the inbox |
 | `infinite-scroll` | more items load as you near the end of a list: taps Home's "See more" for you, and adds the next page of a search or category under the list (one load at a time, only near the end, "Show more" after a number of loads) |
 | `item-page` | the app's item page: 3:4 swipeable photos with dots, a top bar (Back, Share, Report), the details in the app's order, member's/similar items as tabs |
-| `search-page` | search results with a Back arrow and quick filter chips (Size, Brand, Condition, Colour, Price) |
+| `photo-save` | a save button in the photo viewer: the photo on screen or all photos of the item, to Pictures › boltV or a folder picked in its settings (optionally a folder per item). The app does the saving; the mod has no CSS or JS |
+| `search-sizes` | off by default: the sizes you pick (women's and men's clothes and shoes) are set in the site's size filter of every new search from the search page. Changing them there sticks, and recent searches keep their own filters. The app adds them; the mod has no CSS or JS |
 | `shoe-sizes` | off by default: hides shoes (items in men's/women's shoe categories, never clothes) in sizes you didn't pick, for all brands or per brand; can preset the site's own size filter in searches |
 | `price-history` | off by default: notes the prices of items you see and shows drops on cards ("↓ was …") and item pages |
 | `keyword-mute` | off by default: hides items whose title or brand contains words you choose |
@@ -32,6 +36,7 @@ tab). The page reloads with the new set.
 
 - `id`: lowercase letters, digits and `-`, up to 41 characters.
 - `enabled` is the default for built-in mods. Mods you add yourself always start off.
+- `permanent: true` (built-in mods only) keeps a mod on and out of the settings list.
 - Order: built-in mods by id, then user mods by id. Later CSS wins on equal specificity.
 
 ## Settings
@@ -48,6 +53,7 @@ by the app and handed to the mod as `boltv.settings` (an object keyed by `key`).
 | `choice` | a page with one choice of `options` (`[{"value": ..., "title": ..., "sub": ...}]`) | the chosen `value` |
 | `multi` | a grid of chips (`options` as strings, `columns`; `short` names it in summaries), with "Clear selection" | list of strings |
 | `words` | a list of texts typed in (`add` is the field's hint); tap one to remove it | list of strings |
+| `folder` | a folder picked with Android's folder picker (`default_title` names the default, `info` explains it) | the folder's URI, `""` for the default |
 | `list` | a list of entries added with `add`; `source: "brands"` searches the site's brands (`search_hint`); each entry has its own `fields` (any of the types above) | list of objects |
 
 See `assets/mods/shoe-sizes/mod.json` for a full example.

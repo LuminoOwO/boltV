@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Fix (dark mode): boxes that bring their own light colour (the Showcase and Bump banners on your
+  profile, the "Invite friends" banner in search) showed light text on a light box. They now get a
+  dark surface with a hint of their colour.
+
 ## 1.4.0 (2026-12-15)
 - **Search page like the app:** tapping a search field (Home, results, Browse) opens a page of
   its own without the bottom bar: the search field, Items | Members, your recent searches and,

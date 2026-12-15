@@ -37,6 +37,32 @@
     new MutationObserver(function () {
       if (h.getAttribute('data-theme') !== 'dark') h.setAttribute('data-theme', 'dark');
     }).observe(h, { attributes: true, attributeFilter: ['data-theme'] });
+    // A few parts bring their own light colour instead of a theme token (e.g. the Showcase and Bump
+    // banners on your profile), so the dark theme's light text sits on a light box. Those boxes get
+    // a dark surface with a hint of their own colour.
+    var checked = new WeakSet(), darkQueued = false;
+    var darkFix = function () {
+      darkQueued = false;
+      var els = d.querySelectorAll('[style*="background"], [class*="anner"], [class*="romo"], [class*="Card"], [class*="card"]');
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (checked.has(el)) continue;
+        checked.add(el);
+        if (el.closest('#onetrust-consent-sdk, [data-testid="item-photos"], [class*="Image__"], img, picture, video')) continue;
+        var m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(getComputedStyle(el).backgroundColor);
+        if (!m || (m[4] !== undefined && +m[4] < 0.5)) continue;
+        var r = +m[1], g = +m[2], b = +m[3];
+        if (Math.min(r, g, b) < 200 || el.offsetWidth < 120 || el.offsetHeight < 40) continue;
+        var mix = function (c, base) { return Math.round(base + (c - Math.max(r, g, b) + 255 - base) * 0.12); };
+        el.style.setProperty('background-color', 'rgb(' + mix(r, 23) + ',' + mix(g, 28) + ',' + mix(b, 28) + ')', 'important');
+      }
+    };
+    new MutationObserver(function () {
+      if (darkQueued) return;
+      darkQueued = true;
+      setTimeout(darkFix, 300);
+    }).observe(d.documentElement, { childList: true, subtree: true });
+    darkFix();
   }
 
   // Unread counts for the Inbox badge, read from the site's own requests (no extra traffic), and the

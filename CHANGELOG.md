@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Item page: "Item Verification" now sits with "Shop and sell safely" below the seller, as in the
+  app, instead of above the title. In dark mode the "Item Verification available" band under the
+  photos is grey with white text and the two icons are on dark circles (they were light).
+
 ## 1.4.1 (2026-12-15)
 - Fix (dark mode): boxes that bring their own light colour (the Showcase and Bump banners on your
   profile, the "Invite friends" banner in search) showed light text on a light box. They now get a

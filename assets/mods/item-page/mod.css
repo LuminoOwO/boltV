@@ -121,8 +121,19 @@ html[data-boltv-page="item"] .u-phones-only .web_ui__Cell__title * { font-size: 
   height: 36px !important; padding: 0 15px !important; z-index: 1; }
 .boltv-ask .web_ui__Button__label { font-size: 14px !important; }
 
-/* 30 buyer protection, 40 postage, 50 legal text on the band */
+/* 30 Item Verification and buyer protection as one section, 40 postage, 50 legal text on the band */
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:has([data-testid="item-offline-verification-block-title"]) { order: 29; }
 html[data-boltv-page="item"] [data-testid="buyer-protection-information-block"] { order: 30; }
+html[data-boltv-page="item"]:has([data-testid="item-offline-verification-block-title"]) [data-testid="buyer-protection-information-block"] {
+  border-top: 0 !important; margin-top: -8px !important; }
+/* dark theme: the site's light-only bits. The band under the photos in grey with white text, and the
+   icons (images with a light circle) turned dark, keeping their colour */
+html[data-theme="dark"][data-boltv-page="item"] [class*="offline-verification-status"] {
+  background: rgba(var(--greyscale-level-1), 0.22) !important; }
+html[data-theme="dark"][data-boltv-page="item"] [class*="offline-verification-status"] h4 { color: rgb(var(--greyscale-level-1)) !important; }
+html[data-theme="dark"][data-boltv-page="item"] [data-testid="item-offline-verification-block-icon"] img,
+html[data-theme="dark"][data-boltv-page="item"] [data-testid="buyer-protection-information-block"] .web_ui__Cell__prefix img {
+  filter: invert(1) hue-rotate(180deg) brightness(1.15); }
 html[data-boltv-page="item"] [data-testid="item-shipping-banner"] { order: 40; padding: 17px 16px !important; }
 html[data-boltv-page="item"] [data-testid="item-shipping-banner"] h2,
 html[data-boltv-page="item"] [data-testid="item-shipping-banner"] [data-testid="item-shipping-banner-price"] {

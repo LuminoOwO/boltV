@@ -1,0 +1,41 @@
+{
+  "name": "Real price",
+  "description": "Adds the cheapest shipping to prices: exact on item pages, estimated (≈) elsewhere",
+  "enabled": false,
+  "settings": [
+    {
+      "type": "info",
+      "text": "Item pages show the exact price with the cheapest shipping option. Item cards don't say what shipping costs, so there the price is an estimate from the shipping prices of items you opened; estimates start with ≈ and are shown in italics. Tap one for details."
+    },
+    {
+      "type": "choice",
+      "key": "show",
+      "title": "On item cards",
+      "default": "beside",
+      "options": [
+        {
+          "value": "beside",
+          "title": "Below the normal price"
+        },
+        {
+          "value": "instead",
+          "title": "Instead of the price with Vinted fee"
+        }
+      ]
+    },
+    {
+      "type": "switch",
+      "key": "fee",
+      "title": "Include the Vinted fee",
+      "sub": "The buyer protection fee every purchase has",
+      "default": true
+    },
+    {
+      "type": "switch",
+      "key": "exact",
+      "title": "Exact prices on cards",
+      "sub": "Looks up the items on screen one at a time (slower, uses more data)",
+      "default": false
+    }
+  ]
+}

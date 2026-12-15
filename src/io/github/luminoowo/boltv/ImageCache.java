@@ -40,6 +40,8 @@ final class ImageCache {
     final File session, keep;
 
     ImageCache(Context c) {
+        // Keep enough connections to the photo server alive for the download pool (default 5)
+        System.setProperty("http.maxConnections", "16");
         this.c = c.getApplicationContext();
         prefs = c.getSharedPreferences("settings", Context.MODE_PRIVATE);
         session = new File(c.getCacheDir(), "img-session");
@@ -91,16 +93,58 @@ final class ImageCache {
     WebResourceResponse intercept(WebResourceRequest req) {
         Uri u = req.getUrl();
         if (!"GET".equals(req.getMethod()) || !isPhoto(u)) return null;
-        try {
-            Result r = open(u.toString(), req.getRequestHeaders());
-            if (r == null) return null;
-            Map<String, String> h = new HashMap<String, String>();
-            h.put("Access-Control-Allow-Origin", "*");
-            h.put("Cache-Control", "no-store"); // the WebView must not keep a copy of its own
-            return new WebResourceResponse(r.mime, null, 200, "OK", h, r.in);
-        } catch (Exception e) {
-            return null;
+        // Answer at once and download in the app's own pool: the WebView reads intercepted bodies
+        // on only a few threads, so streaming from the network there queues the photos one after
+        // another (measured: 6x slower than the WebView's own loading).
+        Map<String, String> h = new HashMap<String, String>();
+        h.put("Access-Control-Allow-Origin", "*");
+        h.put("Cache-Control", "no-store"); // the WebView must not keep a copy of its own
+        final String url = u.toString();
+        final Map<String, String> headers = req.getRequestHeaders();
+        final java.util.concurrent.Future<byte[]> body = pool.submit(new java.util.concurrent.Callable<byte[]>() {
+            @Override public byte[] call() throws Exception { return bytes(url, headers); }
+        });
+        return new WebResourceResponse(mimeOf(url), null, 200, "OK", h, new Waiting(body));
+    }
+
+    final java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(16);
+
+    /** The photo's bytes once the download is done; an error shows as a broken image. */
+    static final class Waiting extends InputStream {
+        final java.util.concurrent.Future<byte[]> body;
+        java.io.ByteArrayInputStream in;
+
+        Waiting(java.util.concurrent.Future<byte[]> body) { this.body = body; }
+
+        InputStream in() throws IOException {
+            if (in == null) {
+                byte[] b;
+                try { b = body.get(30, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception e) { b = null; }
+                if (b == null) throw new IOException("photo not available");
+                in = new java.io.ByteArrayInputStream(b);
+            }
+            return in;
         }
+
+        @Override public int read() throws IOException { return in().read(); }
+        @Override public int read(byte[] b, int off, int len) throws IOException { return in().read(b, off, len); }
+        @Override public int available() throws IOException { return in == null ? 0 : in.available(); }
+        @Override public void close() { body.cancel(false); }
+    }
+
+    /** A photo's bytes from the store, else from the network (and then stored). Worker thread. */
+    byte[] bytes(String url, Map<String, String> headers) throws IOException {
+        Result r = open(url, headers);
+        if (r == null) return null;
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(64 * 1024);
+        byte[] buf = new byte[16384];
+        int n;
+        try {
+            while ((n = r.in.read(buf)) > 0) out.write(buf, 0, n);
+        } finally {
+            r.in.close();
+        }
+        return out.toByteArray();
     }
 
     static final class Result {

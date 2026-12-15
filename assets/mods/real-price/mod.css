@@ -1,0 +1,14 @@
+/* Real price (mod.js) */
+.boltv-real { margin-top: 8px; }
+.boltv-real__total { font-weight: 500; font-size: 16px; color: rgb(var(--greyscale-level-1)); }
+.boltv-real__label { font-size: 14px; color: rgb(var(--greyscale-level-2)); }
+.boltv-real__parts { margin-top: 2px; font-size: 12px; color: rgb(var(--greyscale-level-3)); }
+.boltv-real-card { position: relative; z-index: 2; margin-top: 2px; font-size: 12px; line-height: 16px;
+  color: rgb(var(--greyscale-level-1)); }
+/* Estimates look different on purpose: ≈, grey, italic, dashed underline */
+.boltv-real-card.boltv-est { font-style: italic; color: rgb(var(--greyscale-level-3));
+  text-decoration: underline dashed; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.boltv-real-hide { display: none !important; }
+.boltv-real-tip { position: absolute; z-index: 5; left: 0; right: 0; bottom: 100%; margin-bottom: 4px;
+  padding: 8px 10px; border-radius: 6px; font-size: 12px; font-style: normal; line-height: 16px;
+  text-decoration: none; color: #fff; background: rgba(20, 20, 20, 0.95); }

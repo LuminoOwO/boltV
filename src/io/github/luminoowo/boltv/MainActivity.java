@@ -183,6 +183,14 @@ public class MainActivity extends Activity {
         Notifier.schedule(this);
         Updates.check(this, false);
 
+        if (!prefs.getBoolean("photos_moved", false)) {
+            // Up to 1.1.0 photos went into the WebView's own cache, which keeps them: clear it once
+            WebView t = new WebView(this);
+            t.clearCache(true);
+            t.destroy();
+            prefs.edit().putBoolean("photos_moved", true).apply();
+        }
+
         if (saved != null && restoreStacks(saved)) {
             refresh();
         } else {

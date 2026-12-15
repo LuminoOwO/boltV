@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 (2026-12-15)
 - **Add mods in the app:** boltV settings → Mods → "Add a mod from a file" (.zip) or "from a
   folder". Mods you added have "Remove this mod" on their page.
 - New mod **Price history** (off by default): notes the prices of the items you see (no extra

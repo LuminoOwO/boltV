@@ -793,6 +793,13 @@ public class MainActivity extends Activity {
         return null;
     }
 
+    /** The user signed in or out on page w: the other pages still show the old state, so reload them. */
+    void reloadOthers(final WebView w) {
+        forEachWeb(new ValueCallback<WebView>() {
+            @Override public void onReceiveValue(WebView o) { if (o != w && isVinted(Uri.parse(String.valueOf(o.getUrl())))) o.reload(); }
+        });
+    }
+
     void forEachWeb(ValueCallback<WebView> f) {
         for (int k = 0; k < 5; k++) for (Layer l : stacks[k]) if (l.web != null) f.onReceiveValue(l.web);
     }
@@ -1202,7 +1209,10 @@ public class MainActivity extends Activity {
             if (v == visibleWeb()) progress.setVisibility(View.GONE);
             reveal(v);
             injectNow(v, url);
-            if (isVinted(Uri.parse(url))) browse.maybeCapture(v);
+            if (isVinted(Uri.parse(url))) {
+                browse.maybeCapture(v);
+                profile.refreshUser(v, true); // a sign-in or sign-out on this page updates the others
+            }
             ui.removeCallbacks(readCounts);
             ui.postDelayed(readCounts, 3000);
             CookieManager.getInstance().flush();

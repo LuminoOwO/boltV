@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.6.0 (2026-12-15)
+- Fix: after signing in (or out), the Profile page and the other open pages kept showing the old
+  state until the app was restarted. They follow the change now.
 - Real price: new setting "Shipping I use". With "Home delivery", prices use the cheapest shipping
   plus an extra you set ("Home delivery costs more by", + 0.50 to + 7.00), since the site shows
   the home delivery price only at checkout. Those prices are estimates, shown with ≈ and

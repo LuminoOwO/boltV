@@ -239,20 +239,31 @@ final class ProfilePanel implements Panel {
             + "return JSON.stringify({id:id&&id[1],login:lo&&lo[1],photo:img&&!/empty-state|\\.svg/.test(img.src)?img.src:null})})()";
 
     void refreshUser() {
+        refreshUser(a.anyVintedWeb(), false);
+    }
+
+    /**
+     * Reads the user from page w. With watch (a page that just loaded), a change against the cached
+     * user (signed in or out on that page) makes the other open pages reload, since they still show
+     * the old state, and the Profile page shows the new user.
+     */
+    void refreshUser(final android.webkit.WebView w, final boolean watch) {
         final String m = a.market;
-        android.webkit.WebView w = a.anyVintedWeb();
         if (w == null) return;
         w.evaluateJavascript(USER_JS, new android.webkit.ValueCallback<String>() {
             @Override public void onReceiveValue(String v) {
+                String cached = prefs().getString("user_login_" + m, "");
                 if ("\"out\"".equals(v)) { // signed out: forget the cached user
                     prefs().edit().remove("user_login_" + m).remove("user_path_" + m).apply();
                     showUser();
+                    if (watch && cached.length() > 0) a.reloadOthers(w);
                     return;
                 }
                 JSONObject u = null;
                 try { u = new JSONObject(new org.json.JSONTokener(v).nextValue().toString()); } catch (Exception ignored) { }
                 if (u == null || u.optString("id", "").length() == 0 || u.isNull("id")) return;
                 final String login = u.optString("login", ""), path = "/member/" + u.optString("id");
+                if (watch && !login.equals(cached)) a.reloadOthers(w);
                 prefs().edit().putString("user_login_" + m, login).putString("user_path_" + m, path)
                         .putString("profile_" + m, path).apply();
                 showUser();

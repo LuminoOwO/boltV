@@ -94,7 +94,7 @@ Errors are caught per mod and logged to the console as `boltV mod <id>:`.
 
 - Mods run with the page's rights on Vinted pages. The page also has `window.boltvApp`, the app's
   small bridge: `open(url)` (a Vinted link as its own page), `back()`, `share(url, title)` (Android's
-  share sheet), `photos(json, index)` (the photo viewer), `swipeTab(dir)` and `preload(url)`/`cancelPreload()`. It
+  share sheet), `photos(json, index)` (the photo viewer), `swipeTab(dir)`, `search(text, members)` (the search page) and `preload(url)`/`cancelPreload()`. It
   only acts for the page on screen and only for https Vinted links. Still, only install mods you
   have read or trust: a mod can do anything the signed-in website can.
 - A mod must not touch checkout, payment or sign-in flows, captchas or Vinted's bot protection.

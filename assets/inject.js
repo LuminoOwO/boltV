@@ -104,6 +104,25 @@
       e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
       app.open(u.href);
     }, true);
+    // The search field opens the app's search page instead (recent searches, suggestions, Items | Members)
+    if (app.search) {
+      var field = function (t) { return t && t.closest && t.closest('[data-testid="search-text--input"], input#search_text'); };
+      var tx = 0, ty = 0;
+      window.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { capture: true, passive: true });
+      var open = function (e) {
+        var f = field(e.target);
+        if (!f) return;
+        var t = e.changedTouches && e.changedTouches[0];
+        if (t && Math.abs(t.clientX - tx) + Math.abs(t.clientY - ty) > 12) return; // a scroll, not a tap
+        e.preventDefault(); e.stopPropagation();
+        f.blur();
+        var members = !!(f.form && /\/member\//.test(f.form.getAttribute('action') || ''));
+        app.search(location.pathname === '/catalog' || /^\/member\/general\/search/.test(location.pathname) ? f.value : '', members);
+      };
+      window.addEventListener('touchend', open, { capture: true, passive: false });
+      window.addEventListener('click', open, true);
+      window.addEventListener('focusin', function (e) { if (field(e.target)) e.target.blur(); }, true);
+    }
     // Swipe between tabs (a setting, off by default): a quick sideways swipe that no part of the page
     // scrolls sideways itself (photo strips, chip rows, sliders) and no open sheet
     if (__SWIPE__ && app.swipeTab) {

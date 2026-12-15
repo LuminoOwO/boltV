@@ -39,6 +39,22 @@
     <string name="settings">boltV settings</string>
     <string name="set_clear_cache">Clear cache</string>
     <string name="set_clear_data">Clear cookies and site data</string>
+    <string name="sr_hint">Search for items or members</string>
+    <string name="sr_items">Items</string>
+    <string name="sr_members">Members</string>
+    <string name="sr_recent">Recent searches</string>
+    <string name="sr_clear_all">Clear all</string>
+    <string name="sr_clear_q">Delete all recent searches?</string>
+    <string name="sr_delete">Delete</string>
+    <string name="sr_none">Your searches show up here</string>
+    <string name="sr_no_filters">No filters</string>
+    <plurals name="sr_filters">
+        <item quantity="one">%d filter</item>
+        <item quantity="other">%d filters</item>
+    </plurals>
+    <string name="sr_member">Member</string>
+    <string name="sr_fill">Put in the search field</string>
+    <string name="sr_clear">Clear</string>
     <string name="it_share">Share</string>
     <string name="it_report">Report</string>
     <string name="it_back">Back</string>

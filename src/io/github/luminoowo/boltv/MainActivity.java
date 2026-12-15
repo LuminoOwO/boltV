@@ -107,6 +107,7 @@ public class MainActivity extends Activity {
     ProfilePanel profile;
     BrowsePanel browse;
     SettingsPanel settings;
+    SearchPage search;
     /** Set before recreate() (colour change) so the settings page opens again. */
     boolean settingsReopen;
     final boolean[] panelShown = new boolean[5];
@@ -163,6 +164,8 @@ public class MainActivity extends Activity {
         content.addView(browse.view(), new FrameLayout.LayoutParams(-1, -1));
         settings = new SettingsPanel(this);
         content.addView(settings.view(), new FrameLayout.LayoutParams(-1, -1));
+        search = new SearchPage(this);
+        content.addView(search.view(), new FrameLayout.LayoutParams(-1, -1));
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
         progress.setIndeterminate(false);
@@ -407,6 +410,7 @@ public class MainActivity extends Activity {
 
     /** A tab tapped in the bottom bar. Tapping the open tab again goes back to its start. */
     void openTab(int i) {
+        search.hide();
         settings.close();
         viewer.close();
         if (i == tab) {
@@ -483,6 +487,7 @@ public class MainActivity extends Activity {
 
     /** Opens a page on top of the current tab; Back closes it and shows what was under it, unchanged. */
     void push(String url) {
+        search.hide();
         settings.close();
         viewer.close();
         ArrayList<Layer> st = stacks[tab];
@@ -697,11 +702,20 @@ public class MainActivity extends Activity {
     }
 
     /** The Browse search field: the site's catalog page with its search box focused. */
+    /** The search page (SearchPage), as the official app opens it. */
     void openSearch() {
-        openFromPanel("/catalog");
-        searchFocus = web;
+        search.show("", false);
     }
-    WebView searchFocus;
+
+    /** A search from the search page: on a results page it loads there (Back returns to the earlier
+     *  results), anywhere else it opens as its own page. */
+    void searchFor(String url) {
+        Layer t = top(tab);
+        String cur = t != null && t.web != null ? t.web.getUrl() : null;
+        boolean onResults = cur != null && "/catalog".equals(Uri.parse(cur).getPath()) && stacks[tab].size() > base(tab);
+        if (onResults && "/catalog".equals(Uri.parse(url).getPath())) t.web.loadUrl(url);
+        else openLink(url);
+    }
 
     void highlight(int sel) {
         for (int i = 0; i < 5; i++) {
@@ -724,7 +738,8 @@ public class MainActivity extends Activity {
             if (l != null) p = Uri.parse(l.url).getPath();
             if (p == null) p = "";
         }
-        boolean full = p.matches("/items/\\d+.*") || p.startsWith("/checkout") || p.startsWith("/transaction");
+        boolean full = p.matches("/items/\\d+.*") || p.startsWith("/checkout") || p.startsWith("/transaction")
+                || (search != null && search.visible());
         int vis = full ? View.GONE : View.VISIBLE;
         if (navBar.getVisibility() != vis) {
             navBar.setVisibility(vis);
@@ -924,6 +939,13 @@ public class MainActivity extends Activity {
         }
 
         @android.webkit.JavascriptInterface
+        public void search(final String text, final boolean members) {
+            ui.post(new Runnable() {
+                @Override public void run() { if (owner == visibleWeb()) MainActivity.this.search.show(text, members); }
+            });
+        }
+
+        @android.webkit.JavascriptInterface
         public void swipeTab(final int dir) {
             ui.post(new Runnable() {
                 @Override public void run() { if (owner == visibleWeb()) MainActivity.this.swipeTab(dir); }
@@ -1059,17 +1081,13 @@ public class MainActivity extends Activity {
             if (isVinted(Uri.parse(url))) browse.maybeCapture(v);
             ui.removeCallbacks(readCounts);
             ui.postDelayed(readCounts, 3000);
-            if (searchFocus == v && Uri.parse(url).getPath() != null && Uri.parse(url).getPath().startsWith("/catalog")) {
-                searchFocus = null;
-                v.evaluateJavascript("(function(){var i=document.querySelectorAll('[data-testid=search-text--input]');"
-                        + "for(var k=0;k<i.length;k++)if(i[k].offsetWidth){i[k].focus();return 1}return 0})()", null);
-            }
             CookieManager.getInstance().flush();
         }
 
         @Override
         public void doUpdateVisitedHistory(WebView v, String url, boolean reload) {
             followMarket(url);
+            if (url.startsWith("https://") && isVinted(Uri.parse(url))) search.resultsShown(url);
             Layer l = layerOf(v);
             if (l != null && url.startsWith("http")) l.url = url;
             if (v == visibleWeb()) updateChrome();
@@ -1298,6 +1316,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (viewer.visible()) { viewer.close(); return; }
+        if (search.visible()) { search.hide(); return; }
         if (settings.visible()) {
             if (!settings.back()) settings.close();
             return;

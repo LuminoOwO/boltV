@@ -20,8 +20,9 @@ Updates only install over a build signed with that key.
 ## Features
 - Looks like the official app: native bottom navigation (Home, Browse, Sell, Inbox, Profile;
   long-press Home to reload), search on top, Messages | Notifications tabs in the inbox, the app's
-  item page (3:4 photos with dots, Back/Share/Report bar, member's/similar items tabs), quick
-  filter chips on search results
+  item page (3:4 photos with dots, Back/Share/Report bar, member's/similar items tabs), a search
+  page of its own (recent searches you can delete, suggestions, Items | Members), quick filter chips
+  on search results
 - **Back keeps the page under it**: every opened page is its own layer, so going back shows the
   page exactly as you left it (same items, same scroll position), also after Android closed the app
 - Native **full-screen photo viewer**: swipe, pinch or double-tap to zoom, swipe down to close

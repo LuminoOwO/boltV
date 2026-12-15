@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+- **Search page like the app:** tapping a search field (Home, results, Browse) opens a page of
+  its own without the bottom bar: the search field, Items | Members, your recent searches and,
+  while typing, the site's own suggestions (the arrow puts one in the field). A search from a
+  results page loads there, so Back returns to the earlier results.
+- **Recent searches can be deleted:** the × on each one, or "Clear all". They're kept on the
+  device per Vinted site (up to 25), and remember the filters you set on the results page.
+
 ## 1.3.0 (2026-12-15)
 - **Add mods in the app:** boltV settings → Mods → "Add a mod from a file" (.zip) or "from a
   folder". Mods you added have "Remove this mod" on their page.

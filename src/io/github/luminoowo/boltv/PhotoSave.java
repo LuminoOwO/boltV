@@ -18,12 +18,12 @@ import java.util.List;
 
 /**
  * The "Save photos" mod (assets/mods/photo-save): saves item photos from the photo viewer, to
- * Pictures/boltV through the media store (no storage permission needed), or to a folder the user
+ * Download/boltV through the media store (no storage permission needed), or to a folder the user
  * picked with the system's folder picker.
  */
 final class PhotoSave {
     static final String MOD = "photo-save";
-    static final String DEFAULT_DIR = Environment.DIRECTORY_PICTURES + "/boltV";
+    static final String DEFAULT_DIR = Environment.DIRECTORY_DOWNLOADS + "/boltV";
 
     private PhotoSave() { }
 
@@ -32,7 +32,7 @@ final class PhotoSave {
         return Mods.ifOn(a, a.prefs, MOD);
     }
 
-    /** "Pictures › Vinted" for a picked folder's tree URI. */
+    /** "Download › Vinted" for a picked folder's tree URI. */
     static String folderName(String uri) {
         try {
             String id = DocumentsContract.getTreeDocumentId(Uri.parse(uri));
@@ -85,7 +85,7 @@ final class PhotoSave {
             } catch (Exception ignored) { }
         }
         String where = parent != null ? folderName(tree) + (sub != null ? " › " + sub : "")
-                : "Pictures › boltV" + (sub != null ? " › " + sub : "");
+                : "Download › boltV" + (sub != null ? " › " + sub : "");
         done.done(saved, where, fellBack);
     }
 
@@ -121,19 +121,19 @@ final class PhotoSave {
 
     static boolean toMediaStore(ContentResolver cr, String mime, String name, String sub, byte[] data) {
         ContentValues v = new ContentValues();
-        v.put(MediaStore.Images.Media.DISPLAY_NAME, name);
-        v.put(MediaStore.Images.Media.MIME_TYPE, mime);
-        v.put(MediaStore.Images.Media.RELATIVE_PATH, DEFAULT_DIR + (sub != null ? "/" + sub : ""));
-        v.put(MediaStore.Images.Media.IS_PENDING, 1);
+        v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+        v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+        v.put(MediaStore.MediaColumns.RELATIVE_PATH, DEFAULT_DIR + (sub != null ? "/" + sub : ""));
+        v.put(MediaStore.MediaColumns.IS_PENDING, 1);
         Uri u = null;
         try {
-            u = cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+            u = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
             if (u == null) return false;
             OutputStream out = cr.openOutputStream(u);
             if (out == null) throw new java.io.IOException("no stream");
             try { out.write(data); } finally { out.close(); }
             v.clear();
-            v.put(MediaStore.Images.Media.IS_PENDING, 0);
+            v.put(MediaStore.MediaColumns.IS_PENDING, 0);
             cr.update(u, v, null, null);
             return true;
         } catch (Exception e) {

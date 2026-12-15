@@ -41,7 +41,7 @@ Updates only install over a build signed with that key.
   (`docs/MODS.md`). Mods can have their own settings pages. Built in and on: **Infinite scroll**
   (more items load as you near the end of Home or a search, instead of "See more" or page
   numbers) and **Save photos** (a save button in the photo viewer: this photo or all of the item,
-  to Pictures › boltV or a folder you choose). Built in, off by default:
+  to Download › boltV or a folder you choose). Built in, off by default:
   **Default sizes** (your sizes picked in the size filter of every new search),
   **Shoe sizes** (hide shoes in sizes you don't wear, per brand, men's and women's),
   **Real price** (prices with the cheapest shipping added; estimates marked with ≈),

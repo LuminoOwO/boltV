@@ -183,5 +183,5 @@
         <item quantity="other">%1$d photos saved to %2$s</item>
     </plurals>
     <string name="save_failed">The photos couldn\'t be saved</string>
-    <string name="save_folder_gone">The chosen folder can\'t be written any more, so the photos went to Pictures › boltV. Choose the folder again in the mod\'s settings.</string>
+    <string name="save_folder_gone">The chosen folder can\'t be written any more, so the photos went to Download › boltV. Choose the folder again in the mod\'s settings.</string>
 </resources>

@@ -15,7 +15,7 @@ settings and can't be turned off. The others can.
 | `hide-ads` | hides ad slots (ad requests are blocked by the app either way) |
 | `infinite-scroll` | more items load as you near the end of a list: taps Home's "See more" for you, and adds the next page of a search or category under the list (one load at a time, only near the end, "Show more" after a number of loads) |
 | `item-page` | the app's item page: 3:4 swipeable photos with dots, a top bar (Back, Share, Report), the details in the app's order, member's/similar items as tabs |
-| `photo-save` | a save button in the photo viewer: the photo on screen or all photos of the item, to Pictures › boltV or a folder picked in its settings (optionally a folder per item). The app does the saving; the mod has no CSS or JS |
+| `photo-save` | a save button in the photo viewer: the photo on screen or all photos of the item, to Download › boltV or a folder picked in its settings (optionally a folder per item). The app does the saving; the mod has no CSS or JS |
 | `search-sizes` | off by default: the sizes you pick (women's and men's clothes and shoes) are set in the site's size filter of every new search from the search page. Changing them there sticks, and recent searches keep their own filters. The app adds them; the mod has no CSS or JS |
 | `shoe-sizes` | off by default: hides shoes (items in men's/women's shoe categories, never clothes) in sizes you didn't pick, for all brands or per brand; can preset the site's own size filter in searches |
 | `price-history` | off by default: notes the prices of items you see and shows drops on cards ("↓ was …") and item pages |

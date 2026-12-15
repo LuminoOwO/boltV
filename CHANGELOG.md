@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.1 (2026-12-15)
+- Save photos: the default folder is Download › boltV now (was Pictures › boltV).
+- Fix: when a seller made you a lower offer, the item page shows two prices (the offer, and the
+  item's price struck through). Real price added them up in its text ("€140.45€140.00 with
+  shipping"), and Price history took the offer for a price change, so the price seemed to jump
+  back and forth. Real price now uses your offer price; Price history keeps the item's own price
+  and mentions the offer. Prices recorded wrongly that way are cleaned up once.
+- Price history on item pages is a small table now: the dates and prices seen, with the change
+  in % beside each price, and "Now" for the current one.
+
 ## 1.5.0 (2026-12-15)
 - New mod **Save photos** (on): a save button in the photo viewer saves the photo on screen or all
   photos of the item, as JPEG, to Pictures › boltV or a folder you choose in the mod's settings,

@@ -1,5 +1,12 @@
 /* Price history */
 .boltv-ph-card { display: block; font-size: 12px; line-height: 16px; color: rgb(var(--greyscale-level-2)); }
 .boltv-ph-card.down, .boltv-ph .down { color: rgb(var(--success-default, 31, 132, 90)); }
-.boltv-ph { margin-top: 8px; font-size: 13px; line-height: 18px; color: rgb(var(--greyscale-level-2)); }
-.boltv-ph b { font-weight: 500; color: rgb(var(--greyscale-level-1)); }
+.boltv-ph { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 20px;
+  color: rgb(var(--greyscale-level-2)); background: rgba(var(--greyscale-level-1), 0.06); }
+.boltv-ph__t { margin-bottom: 4px; font-size: 12px; color: rgb(var(--greyscale-level-3)); }
+.boltv-ph__r { display: flex; gap: 12px; align-items: baseline; }
+.boltv-ph__d { min-width: 56px; }
+.boltv-ph__p { min-width: 72px; }
+.boltv-ph__r.now { font-weight: 500; color: rgb(var(--greyscale-level-1)); }
+.boltv-ph__c { font-size: 12px; }
+.boltv-ph__o { margin-top: 4px; font-size: 12px; color: rgb(var(--greyscale-level-3)); }

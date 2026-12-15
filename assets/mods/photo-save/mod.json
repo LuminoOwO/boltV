@@ -3,8 +3,8 @@
   "description": "A save button in the photo viewer: saves the photo on screen or all photos of the item to your phone",
   "enabled": true,
   "settings": [
-    {"type": "folder", "key": "folder", "title": "Save to", "default_title": "Pictures › boltV",
-     "info": "Photos go to Pictures › boltV, where gallery apps find them, unless you choose another folder."},
+    {"type": "folder", "key": "folder", "title": "Save to", "default_title": "Download › boltV",
+     "info": "Photos go to Download › boltV unless you choose another folder."},
     {"type": "switch", "key": "per_item", "title": "A folder for each item", "sub": "Named after the item, inside the folder above", "default": false}
   ]
 }

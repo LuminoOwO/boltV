@@ -24,7 +24,31 @@ function parse(s) {
   var num = m[0].replace(/[\s  ]/g, ''), k = Math.max(num.lastIndexOf('.'), num.lastIndexOf(','));
   var dec = k >= 0 && num.length - k - 1 === 2 ? num.charAt(k) : null;
   var v = dec ? +(num.slice(0, k).replace(/[.,]/g, '') + '.' + num.slice(k + 1)) : +num.replace(/[.,]/g, '');
-  return { v: v, pre: s.slice(0, m.index), post: s.slice(m.index + m[0].length), dec: dec || '.' };
+  var pre = s.slice(0, m.index), rest = s.slice(m.index + m[0].length);
+  // only a currency after the number ("13,30 €"), never a second price after it
+  var post = /\S/.test(pre) ? '' : (/^\s?[^\d\s]{1,4}/.exec(rest) || [''])[0];
+  return { v: v, pre: pre, post: post, dec: dec || '.' };
+}
+// The prices in a price element: now (what you pay) and was (a struck-through price beside it,
+// e.g. when the seller made you a lower offer), else was is null.
+function prices(el) {
+  if (!el) return null;
+  var leaves = [].filter.call(el.querySelectorAll('*'), function (x) { return !x.children.length && /\d/.test(x.textContent); });
+  if (leaves.length < 2) { var one = parse(el.textContent); return one && { now: one, was: null }; }
+  var struck = null;
+  for (var i = 0; i < leaves.length && !struck; i++) {
+    var x = leaves[i];
+    if (x.closest('s, del') || /line-through/.test(getComputedStyle(x).textDecorationLine || '') || /strike|through/i.test(x.className)) struck = x;
+  }
+  var vals = leaves.map(function (x) { return { el: x, p: parse(x.textContent) }; }).filter(function (o) { return o.p; });
+  if (!vals.length) return null;
+  if (!struck) { // no marking found: the lower price is the one that counts
+    vals.sort(function (a, b) { return a.p.v - b.p.v; });
+    var lo = vals[0].p, hi = vals[vals.length - 1].p;
+    return { now: lo, was: hi.v > lo.v ? hi : null };
+  }
+  var now = vals.filter(function (o) { return o.el !== struck; })[0];
+  return { now: now ? now.p : parse(struck.textContent), was: now ? parse(struck.textContent) : null };
 }
 function money(tpl, v) {
   var t = v.toFixed(2);
@@ -35,7 +59,7 @@ function money(tpl, v) {
 // ---- Item page: exact ----
 function itemPage() {
   var box = d.querySelector('[data-testid="item-sidebar-price-container"]');
-  var base = parse((d.querySelector('[data-testid="item-price"]') || {}).textContent);
+  var bp = prices(d.querySelector('[data-testid="item-price"]')), base = bp && bp.now;
   var total = parse((d.querySelector('[data-testid="total-combined-price"]') || {}).textContent);
   var shipEl = d.querySelector('[data-testid="item-shipping-banner-price"]');
   if (!box || !base || !shipEl) return;
@@ -77,7 +101,7 @@ function cards() {
     var totalEl = card.querySelector('[data-testid="total-combined-price"]');
     var bd = card.querySelector('[data-testid$="--breakdown"]');
     if (!priceEl) continue;
-    var base = parse(priceEl.textContent), total = totalEl ? parse(totalEl.textContent) : null;
+    var bp = prices(priceEl), base = bp && bp.now, total = totalEl ? parse(totalEl.textContent) : null;
     if (!base) continue;
     var id = cardId(card);
     var isExact = id != null && exact[id] != null;

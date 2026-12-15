@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.6 (2026-12-15)
+- Android's "Open by default → supported links" list for boltV had every site twice (with and
+  without www, 56 entries). Only the www addresses are left (28): shared links use them, and the
+  short names only redirect there.
+
 ## 1.4.5 (2026-12-15)
 - **Pull to refresh on Home:** drag down at the top of the feed; a circle follows your finger, let
   go once it turns pink and Home loads again with new items.

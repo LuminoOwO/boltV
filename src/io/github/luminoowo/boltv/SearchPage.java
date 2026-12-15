@@ -282,7 +282,14 @@ final class SearchPage {
 
     void submit(String t, String url) {
         t = t == null ? "" : t.trim();
-        if (t.length() == 0) return;
+        if (t.length() == 0) {
+            // Search with nothing typed: all items, to filter by brand, size, … (not kept as a recent search)
+            if (members || url != null) return;
+            String sizes = defaultSizes();
+            hide();
+            a.searchFor(a.base() + "/catalog" + (sizes.length() > 0 ? "?" + sizes.substring(1) : ""));
+            return;
+        }
         String u = url;
         if (u == null) {
             try {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.3 (2026-12-15)
+- Search with nothing typed (the keyboard's search button on an empty field) opens all items,
+  so you can filter by brand, size and so on from there. Default sizes are set in it too.
+
 ## 1.5.2 (2026-12-15)
 - Fix: Default sizes only worked for searches typed on the search page. A brand link (for
   example the brand on an item page) starts a new search too and gets your sizes now.

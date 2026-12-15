@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.4 (2026-12-15)
+- Fix (dark mode): the loading layer at checkout was still light the first time it showed (it fades
+  in, and was checked before it had its colour). It's now checked again while it fades in.
+
 ## 1.4.3 (2026-12-15)
 - Dark mode: the loading placeholders (grey blocks while a page loads, e.g. an item page) were
   light; they're dark now. The light see-through layer over the screen while something loads (e.g.

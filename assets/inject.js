@@ -70,13 +70,16 @@
         if (!m || +m[4] >= 0.95 || +m[4] === 0 || Math.min(+m[1], +m[2], +m[3]) < 200) continue;
         var r = el.getBoundingClientRect();
         if (r.width < innerWidth * 0.9 || r.height < innerHeight * 0.8) continue;
-        el.style.setProperty('background-color', 'rgba(15, 18, 18, ' + m[4] + ')', 'important');
+        // it may still be fading in: the dark layer gets at least a usual dimming, not the momentary value
+        el.style.setProperty('background-color', 'rgba(15, 18, 18, ' + Math.max(+m[4], 0.6) + ')', 'important');
       }
     };
     new MutationObserver(function () {
       if (darkQueued) return;
       darkQueued = true;
       setTimeout(function () { darkFix(); scrim(); }, 60);
+      // a layer that fades in has its colour only after its transition: look again a few times
+      setTimeout(scrim, 200); setTimeout(scrim, 450); setTimeout(scrim, 900); setTimeout(scrim, 1500);
     }).observe(d.documentElement, { childList: true, subtree: true });
     darkFix();
   }

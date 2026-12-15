@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.1 (2026-12-15)
 - Fix (dark mode): boxes that bring their own light colour (the Showcase and Bump banners on your
   profile, the "Invite friends" banner in search) showed light text on a light box. They now get a
   dark surface with a hint of their colour.

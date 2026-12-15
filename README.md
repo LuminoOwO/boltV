@@ -44,7 +44,7 @@ Updates only install over a build signed with that key.
   to Download › boltV or a folder you choose). Built in, off by default:
   **Default sizes** (your sizes picked in the size filter of every new search),
   **Shoe sizes** (hide shoes in sizes you don't wear, per brand, men's and women's),
-  **Real price** (prices with the cheapest shipping added; estimates marked with ≈),
+  **Real price** (prices with the cheapest shipping added, or an estimate for home delivery; estimates marked with ≈),
   **Price history** (shows price drops of items you've seen) and **Keyword mute** (hide items by
   words). Add mods from a .zip or folder right in the app
 - **boltV settings**, a native page (Profile → boltV settings, or long-press Profile): Vinted

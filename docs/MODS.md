@@ -20,7 +20,7 @@ settings and can't be turned off. The others can.
 | `shoe-sizes` | off by default: hides shoes (items in men's/women's shoe categories, never clothes) in sizes you didn't pick, for all brands or per brand; can preset the site's own size filter in searches |
 | `price-history` | off by default: notes the prices of items you see and shows drops on cards ("↓ was …") and item pages |
 | `keyword-mute` | off by default: hides items whose title or brand contains words you choose |
-| `real-price` | off by default: adds the cheapest shipping to prices; estimates (from shipping prices seen before) are marked with ≈ |
+| `real-price` | off by default: adds the cheapest shipping to prices, or for home delivery the cheapest plus an extra you set (the site shows home delivery prices only at checkout); estimates are marked with ≈ |
 
 Turn mods on or off under **Profile → boltV settings → Mods** (or long-press the Profile
 tab). The page reloads with the new set.

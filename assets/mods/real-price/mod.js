@@ -4,6 +4,10 @@
 var S = boltv.settings || {};
 var d = document;
 var STORE = 'boltv-ship';
+// Home delivery: the site only shows the cheapest option (usually a pick-up point), so home
+// delivery is that plus the extra the user set, and always an estimate
+var HOME = S.ship === 'home', EXTRA = HOME ? (+S.home_extra || 0) : 0;
+var SHIP_WORD = HOME ? 'home delivery' : 'shipping';
 
 function learned() { try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch (e) { return []; } }
 function learn(v) {
@@ -69,17 +73,18 @@ function itemPage() {
   var id = (location.pathname.match(/\/items\/(\d+)/) || [])[1];
   if (id) setExact(id, shipV);
   var withFee = S.fee !== false && total;
-  var real = (withFee ? total.v : base.v) + shipV;
+  var real = (withFee ? total.v : base.v) + shipV + EXTRA;
   var key = real.toFixed(2) + '|' + location.pathname;
   var el = d.getElementById('boltv-real');
   if (el && el.getAttribute('data-k') === key) return;
   if (!el) { el = d.createElement('div'); el.id = 'boltv-real'; el.className = 'boltv-real'; }
   el.setAttribute('data-k', key);
   var parts = money(base, base.v) + (withFee ? ' + ' + money(base, total.v - base.v) + ' fee' : '')
-    + ' + ' + (shipV ? money(base, shipV) : 'free') + ' shipping (cheapest)';
+    + (HOME ? ' + ≈ ' + money(base, shipV + EXTRA) + ' home delivery (cheapest shipping ' + (shipV ? money(base, shipV) : 'free') + ' + ' + money(base, EXTRA) + ')'
+      : ' + ' + (shipV ? money(base, shipV) : 'free') + ' shipping (cheapest)');
   el.innerHTML = '';
-  var t = d.createElement('span'); t.className = 'boltv-real__total'; t.textContent = money(base, real);
-  var l = d.createElement('span'); l.className = 'boltv-real__label'; l.textContent = ' with shipping';
+  var t = d.createElement('span'); t.className = 'boltv-real__total'; t.textContent = (HOME ? '≈ ' : '') + money(base, real);
+  var l = d.createElement('span'); l.className = 'boltv-real__label'; l.textContent = ' with ' + SHIP_WORD;
   var p = d.createElement('div'); p.className = 'boltv-real__parts'; p.textContent = parts;
   el.appendChild(t); el.appendChild(l); el.appendChild(p);
   if (el.parentNode !== box) box.appendChild(el);
@@ -108,8 +113,8 @@ function cards() {
     var ship = isExact ? exact[id] : est;
     if (ship == null) { if (id && S.exact) want(id); else if (id) learnFrom(id); continue; }
     if (!isExact && S.exact && id) want(id);
-    var real = (S.fee !== false && total ? total.v : base.v) + ship;
-    var text = (isExact ? '' : '≈ ') + money(base, real) + ' with shipping';
+    var real = (S.fee !== false && total ? total.v : base.v) + ship + EXTRA;
+    var text = (isExact && !HOME ? '' : '≈ ') + money(base, real) + ' with ' + SHIP_WORD;
     var anchor = bd || priceEl.parentElement;
     var el = card.querySelector('.boltv-real-card');
     if (!el) {
@@ -123,7 +128,7 @@ function cards() {
       var span = el.querySelector('span') || el.appendChild(d.createElement('span'));
       span.textContent = text;
     }
-    el.classList.toggle('boltv-est', !isExact);
+    el.classList.toggle('boltv-est', !isExact || HOME);
     if (bd) bd.classList.toggle('boltv-real-hide', S.show === 'instead');
   }
 }
@@ -135,7 +140,9 @@ function tip(e) {
   if (old) { old.remove(); return; }
   var t = d.createElement('div');
   t.className = 'boltv-real-tip';
-  t.textContent = el.classList.contains('boltv-est')
+  t.textContent = HOME
+    ? 'Estimated: the cheapest shipping for this item (or, without an exact price, of items you opened) plus the ' + money(parse(el.textContent) || { pre: '€', post: '', dec: '.' }, EXTRA) + ' you set for home delivery. Checkout shows the real home delivery price.'
+    : el.classList.contains('boltv-est')
     ? 'Estimated: shipping depends on the parcel size, the seller and the carrier. The item page shows the exact price.'
     : 'Exact: price with the cheapest shipping option for this item.';
   el.appendChild(t);

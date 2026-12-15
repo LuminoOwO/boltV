@@ -38,36 +38,63 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
-                <!-- Keep in sync with MainActivity.MARKETS. Only the www hosts: links people share use them and
-                     the bare names only redirect there; listing both doubled Android's "supported links" list. -->
+                <!-- Keep in sync with MainActivity.MARKETS -->
                 <data android:host="www.vinted.at" />
+                <data android:host="vinted.at" />
                 <data android:host="www.vinted.be" />
+                <data android:host="vinted.be" />
                 <data android:host="www.vinted.bg" />
+                <data android:host="vinted.bg" />
                 <data android:host="www.vinted.co.uk" />
+                <data android:host="vinted.co.uk" />
                 <data android:host="www.vinted.com" />
+                <data android:host="vinted.com" />
                 <data android:host="www.vinted.com.au" />
+                <data android:host="vinted.com.au" />
                 <data android:host="www.vinted.cz" />
+                <data android:host="vinted.cz" />
                 <data android:host="www.vinted.de" />
+                <data android:host="vinted.de" />
                 <data android:host="www.vinted.dk" />
+                <data android:host="vinted.dk" />
                 <data android:host="www.vinted.ee" />
+                <data android:host="vinted.ee" />
                 <data android:host="www.vinted.es" />
+                <data android:host="vinted.es" />
                 <data android:host="www.vinted.fi" />
+                <data android:host="vinted.fi" />
                 <data android:host="www.vinted.fr" />
+                <data android:host="vinted.fr" />
                 <data android:host="www.vinted.gr" />
+                <data android:host="vinted.gr" />
                 <data android:host="www.vinted.hr" />
+                <data android:host="vinted.hr" />
                 <data android:host="www.vinted.hu" />
+                <data android:host="vinted.hu" />
                 <data android:host="www.vinted.ie" />
+                <data android:host="vinted.ie" />
                 <data android:host="www.vinted.it" />
+                <data android:host="vinted.it" />
                 <data android:host="www.vinted.lt" />
+                <data android:host="vinted.lt" />
                 <data android:host="www.vinted.lu" />
+                <data android:host="vinted.lu" />
                 <data android:host="www.vinted.lv" />
+                <data android:host="vinted.lv" />
                 <data android:host="www.vinted.nl" />
+                <data android:host="vinted.nl" />
                 <data android:host="www.vinted.pl" />
+                <data android:host="vinted.pl" />
                 <data android:host="www.vinted.pt" />
+                <data android:host="vinted.pt" />
                 <data android:host="www.vinted.ro" />
+                <data android:host="vinted.ro" />
                 <data android:host="www.vinted.se" />
+                <data android:host="vinted.se" />
                 <data android:host="www.vinted.si" />
+                <data android:host="vinted.si" />
                 <data android:host="www.vinted.sk" />
+                <data android:host="vinted.sk" />
             </intent-filter>
         </activity>
         <service

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.7 (2026-12-15)
+- The addresses without www (vinted.at, …) are back in boltV's supported links, so links written
+  that way open in boltV again. Android lists them separately, so the list has 56 entries again.
+
 ## 1.4.6 (2026-12-15)
 - Android's "Open by default → supported links" list for boltV had every site twice (with and
   without www, 56 entries). Only the www addresses are left (28): shared links use them, and the

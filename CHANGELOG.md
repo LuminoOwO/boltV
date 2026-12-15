@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.2 (2026-12-15)
 - Item page: "Item Verification" now sits with "Shop and sell safely" below the seller, as in the
   app, instead of above the title. In dark mode the "Item Verification available" band under the
   photos is grey with white text and the two icons are on dark circles (they were light).

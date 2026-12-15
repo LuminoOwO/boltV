@@ -16,6 +16,8 @@ a[href*="apps.apple.com"] { display: none !important; }
    notifications, favourites and the menu live in the native tabs (Inbox, Profile). Signed out,
    the row stays: it holds the log-in button. The hidden buttons still feed the tab badges. ---- */
 .js-header:has([data-testid="header-conversations-button"]) { display: none !important; }
+/* while the page loads, the row holds placeholders instead of the buttons: hidden as well */
+.js-header:has(.react-loading-skeleton) { display: none !important; }
 html:has([data-testid="header-conversations-button"]) .js-header-search { top: 0 !important; }
 html:has([data-testid="header-conversations-button"]) [class*="homepage-tabs"] { top: 52px !important; }
 /* Search field: rounded on both ends once the type switch is gone */

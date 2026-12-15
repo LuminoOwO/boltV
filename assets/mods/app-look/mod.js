@@ -18,6 +18,13 @@ function run() {
   }
   var t2 = title(), el = bar.querySelector('.t');
   if (el.textContent !== t2) el.textContent = t2;
+  // a logo-only header row under the bar (e.g. checkout): the bar replaces it
+  var hs = d.querySelectorAll('header');
+  for (var i = 0; i < hs.length; i++) {
+    var hd = hs[i];
+    if (hd.style.display === 'none' || hd.querySelector('input, button') || hd.innerText.trim()) continue;
+    if (hd.getBoundingClientRect().top < 120 && hd.querySelector('svg, img')) hd.style.display = 'none';
+  }
   // the page's own heading repeats the bar's title
   var h1 = d.querySelector('#content h1');
   if (h1 && h1.textContent.trim() === t2 && h1.style.display !== 'none') h1.style.display = 'none';
@@ -29,4 +36,10 @@ boltv.once('app-look', function () {
   var tt = d.querySelector('title');
   new MutationObserver(function () { window.__boltvPageBar(); })
     .observe(tt || d.head, { childList: true, subtree: true, characterData: true });
+  // headers can come in after the first pass (logo-only row under the bar)
+  var q = 0;
+  new MutationObserver(function () {
+    if (q) return;
+    q = setTimeout(function () { q = 0; window.__boltvPageBar(); }, 300);
+  }).observe(d.body || h, { childList: true, subtree: true });
 });

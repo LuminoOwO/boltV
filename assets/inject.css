@@ -19,3 +19,7 @@ html { background: rgb(var(--greyscale-level-6, 255, 255, 255)); }
 html[data-theme="dark"] { color-scheme: dark; }
 /* Home hero "Ready to clear out your space?" card hard-codes #fff */
 html[data-theme="dark"] [class*="seller-promotion__temp-banner"] { background: rgb(var(--greyscale-level-6)) !important; }
+
+/* Loading placeholders set a light colour inline; in dark mode they use the dark surface */
+html[data-theme="dark"] .react-loading-skeleton {
+  --base-color: rgb(42, 50, 51) !important; --highlight-color: rgb(56, 65, 66) !important; }

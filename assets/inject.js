@@ -50,17 +50,33 @@
         checked.add(el);
         if (el.closest('#onetrust-consent-sdk, [data-testid="item-photos"], [class*="Image__"], img, picture, video')) continue;
         var m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(getComputedStyle(el).backgroundColor);
-        if (!m || (m[4] !== undefined && +m[4] < 0.5)) continue;
+        if (!m || m[4] !== undefined) continue; // see-through layers: scrim() below
         var r = +m[1], g = +m[2], b = +m[3];
         if (Math.min(r, g, b) < 200 || el.offsetWidth < 120 || el.offsetHeight < 40) continue;
         var mix = function (c, base) { return Math.round(base + (c - Math.max(r, g, b) + 255 - base) * 0.12); };
         el.style.setProperty('background-color', 'rgb(' + mix(r, 23) + ',' + mix(g, 28) + ',' + mix(b, 28) + ')', 'important');
       }
     };
+    // A light see-through layer over the whole screen while something loads (e.g. checkout when the
+    // delivery option changes) turns dark, as see-through.
+    var scrim = function () {
+      var c = d.elementFromPoint(innerWidth / 2, innerHeight / 2), list = [];
+      for (; c && c !== d.body; c = c.parentElement) list.push(c);
+      for (var k = d.body ? d.body.children.length - 1 : -1; k >= 0; k--) list.push(d.body.children[k]);
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i], cs = getComputedStyle(el);
+        if (cs.position !== 'fixed' && cs.position !== 'absolute') continue;
+        var m = /rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/.exec(cs.backgroundColor);
+        if (!m || +m[4] >= 0.95 || +m[4] === 0 || Math.min(+m[1], +m[2], +m[3]) < 200) continue;
+        var r = el.getBoundingClientRect();
+        if (r.width < innerWidth * 0.9 || r.height < innerHeight * 0.8) continue;
+        el.style.setProperty('background-color', 'rgba(15, 18, 18, ' + m[4] + ')', 'important');
+      }
+    };
     new MutationObserver(function () {
       if (darkQueued) return;
       darkQueued = true;
-      setTimeout(darkFix, 300);
+      setTimeout(function () { darkFix(); scrim(); }, 60);
     }).observe(d.documentElement, { childList: true, subtree: true });
     darkFix();
   }

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- Dark mode: the loading placeholders (grey blocks while a page loads, e.g. an item page) were
+  light; they're dark now. The light see-through layer over the screen while something loads (e.g.
+  checkout after changing the delivery option) is dark as well.
+- The logo row no longer flashes at the top while a page loads, and a logo-only row under the
+  title bar (checkout) is gone.
+
 ## 1.4.2 (2026-12-15)
 - Item page: "Item Verification" now sits with "Shop and sell safely" below the seller, as in the
   app, instead of above the title. In dark mode the "Item Verification available" band under the

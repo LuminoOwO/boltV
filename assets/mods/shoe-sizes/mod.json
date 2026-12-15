@@ -1,0 +1,224 @@
+{
+  "name": "Shoe size filter",
+  "description": "Hides shoes in sizes you didn't pick, on Home and in search",
+  "enabled": false,
+  "settings": [
+    {
+      "type": "section",
+      "title": "All brands"
+    },
+    {
+      "type": "info",
+      "text": "These sizes apply to every brand that has no sizes of its own below. Leave them empty to filter only the brands you add."
+    },
+    {
+      "type": "multi",
+      "key": "men",
+      "title": "Men's sizes",
+      "short": "Men",
+      "options": [
+        "38",
+        "38.5",
+        "39",
+        "39.5",
+        "40",
+        "40.5",
+        "41",
+        "41.5",
+        "42",
+        "42.5",
+        "43",
+        "43.5",
+        "44",
+        "44.5",
+        "45",
+        "45.5",
+        "46",
+        "46.5",
+        "47",
+        "47.5",
+        "48",
+        "48.5",
+        "49",
+        "50",
+        "51",
+        "52"
+      ],
+      "columns": 4
+    },
+    {
+      "type": "multi",
+      "key": "women",
+      "title": "Women's sizes",
+      "short": "Women",
+      "options": [
+        "34",
+        "34.5",
+        "35",
+        "35.5",
+        "36",
+        "36.5",
+        "37",
+        "37.5",
+        "38",
+        "38.5",
+        "39",
+        "39.5",
+        "40",
+        "40.5",
+        "41",
+        "41.5",
+        "42",
+        "42.5",
+        "43",
+        "43.5",
+        "44",
+        "44.5",
+        "45",
+        "45.5",
+        "46"
+      ],
+      "columns": 4
+    },
+    {
+      "type": "section",
+      "title": "Per brand"
+    },
+    {
+      "type": "list",
+      "key": "brands",
+      "title": "Brands",
+      "add": "Add a brand",
+      "search_hint": "Search for a brand",
+      "source": "brands",
+      "info": "A brand's own sizes replace the ones for all brands (men's and women's separately; an empty grid uses the all-brands one).",
+      "empty": "Uses the sizes for all brands",
+      "fields": [
+        {
+          "type": "multi",
+          "key": "men",
+          "title": "Men's sizes",
+          "short": "Men",
+          "options": [
+            "38",
+            "38.5",
+            "39",
+            "39.5",
+            "40",
+            "40.5",
+            "41",
+            "41.5",
+            "42",
+            "42.5",
+            "43",
+            "43.5",
+            "44",
+            "44.5",
+            "45",
+            "45.5",
+            "46",
+            "46.5",
+            "47",
+            "47.5",
+            "48",
+            "48.5",
+            "49",
+            "50",
+            "51",
+            "52"
+          ],
+          "columns": 4
+        },
+        {
+          "type": "multi",
+          "key": "women",
+          "title": "Women's sizes",
+          "short": "Women",
+          "options": [
+            "34",
+            "34.5",
+            "35",
+            "35.5",
+            "36",
+            "36.5",
+            "37",
+            "37.5",
+            "38",
+            "38.5",
+            "39",
+            "39.5",
+            "40",
+            "40.5",
+            "41",
+            "41.5",
+            "42",
+            "42.5",
+            "43",
+            "43.5",
+            "44",
+            "44.5",
+            "45",
+            "45.5",
+            "46"
+          ],
+          "columns": 4
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "title": "Where"
+    },
+    {
+      "type": "switch",
+      "key": "home",
+      "title": "Home",
+      "sub": "Filter shoes in the Home feed",
+      "default": true
+    },
+    {
+      "type": "choice",
+      "key": "search",
+      "title": "Search",
+      "default": "brand",
+      "info": "In shoe categories the site's own size filter is set to your sizes, so you can still change it. Change the sizes there and the mod leaves that search alone.",
+      "options": [
+        {
+          "value": "off",
+          "title": "Off",
+          "sub": "Search results stay as they are"
+        },
+        {
+          "value": "brand",
+          "title": "When a search is filtered to one of your brands",
+          "sub": "Uses that brand's sizes"
+        },
+        {
+          "value": "all",
+          "title": "In every search",
+          "sub": "Also hides wrong sizes of your brands in any search results"
+        }
+      ]
+    },
+    {
+      "type": "choice",
+      "key": "hidden",
+      "title": "Filtered shoes",
+      "default": "hide",
+      "options": [
+        {
+          "value": "hide",
+          "title": "Fully hidden"
+        },
+        {
+          "value": "fade",
+          "title": "Faded, with a note"
+        }
+      ]
+    },
+    {
+      "type": "info",
+      "text": "Item cards on Home don't say whether shoes are for men or women, so there a size counts if it is in either list. In a men's or women's shoe category only that list counts."
+    }
+  ]
+}

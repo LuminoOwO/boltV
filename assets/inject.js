@@ -104,6 +104,28 @@
       e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
       app.open(u.href);
     }, true);
+    // Loading on touch: a finger that rests on an item for a moment (not a scroll) starts the load
+    if (__PRELOAD__ && app.preload) {
+      var pre = null, sx = 0, sy = 0;
+      window.addEventListener('touchstart', function (e) {
+        var a = e.target.closest && e.target.closest('a[href]');
+        if (!a || e.touches.length > 1) return;
+        var u;
+        try { u = new URL(a.href, location.href); } catch (x) { return; }
+        if (!/^\/items\/\d+/.test(u.pathname) || !pushable(u)) return;
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+        clearTimeout(pre);
+        pre = setTimeout(function () { pre = 'sent'; app.preload(u.href); }, 70);
+      }, { passive: true, capture: true });
+      window.addEventListener('touchmove', function (e) {
+        if (!pre) return;
+        var t = e.touches[0];
+        if (Math.abs(t.clientX - sx) + Math.abs(t.clientY - sy) < 12) return;
+        if (pre === 'sent') app.cancelPreload(); else clearTimeout(pre);
+        pre = null;
+      }, { passive: true, capture: true });
+      window.addEventListener('touchend', function () { if (pre !== 'sent') clearTimeout(pre); pre = null; }, { passive: true, capture: true });
+    }
     // The search field outside the catalog (Home): results open as their own page
     window.addEventListener('submit', function (e) {
       var f = e.target;

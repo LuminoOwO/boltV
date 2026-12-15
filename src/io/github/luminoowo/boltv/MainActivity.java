@@ -181,6 +181,7 @@ public class MainActivity extends Activity {
         setContentView(root);
         for (int i = 0; i < 5; i++) stacks[i] = new ArrayList<Layer>();
         Notifier.schedule(this);
+        Updates.check(this, false);
 
         if (saved != null && restoreStacks(saved)) {
             refresh();
@@ -264,6 +265,7 @@ public class MainActivity extends Activity {
                 .replace("__DARK__", dark ? "true" : "false")
                 .replace("__PINK__", prefs.getBoolean("site_colours", false) ? "false" : "true")
                 .replace("__CONSENT__", prefs.getBoolean("reject_consent", true) ? "true" : "false")
+                .replace("__PRELOAD__", prefs.getBoolean("preload", true) ? "true" : "false")
                 // last, so text inside styles and mods is never taken for a placeholder
                 .replace("__CSS__", jsString(coreCss + Mods.css(mods, prefs)))
                 .replace("__MODS__", Mods.js(mods, prefs));
@@ -421,6 +423,11 @@ public class MainActivity extends Activity {
         Layer under = top(tab);
         Layer l = new Layer(url);
         st.add(l);
+        if (preloaded != null && url.equals(preloadUrl)) {
+            l.web = preloaded; // already loading since the finger touched the link
+            preloaded = null;
+            ui.removeCallbacks(dropPreload);
+        }
         live(l);
         trim();
         l.web.setTranslationX(content.getWidth() * 0.25f);
@@ -433,6 +440,36 @@ public class MainActivity extends Activity {
         current(l.web);
         highlight(tab);
         updateChrome();
+    }
+
+    // ---------- Loading on touch ----------
+
+    WebView preloaded;
+    String preloadUrl;
+    final Runnable dropPreload = new Runnable() {
+        @Override public void run() { cancelPreload(); }
+    };
+
+    /** Starts loading a page the finger rests on; push() uses it if the tap follows. */
+    void preload(String url) {
+        if (url.equals(preloadUrl) && preloaded != null) return;
+        cancelPreload();
+        preloadUrl = url;
+        preloaded = newWeb();
+        preloaded.setVisibility(View.GONE);
+        content.addView(preloaded, content.indexOfChild(settings.view()), new FrameLayout.LayoutParams(-1, -1));
+        preloaded.loadUrl(url);
+        ui.postDelayed(dropPreload, 4000);
+    }
+
+    void cancelPreload() {
+        ui.removeCallbacks(dropPreload);
+        if (preloaded == null) return;
+        Layer tmp = new Layer(preloadUrl);
+        tmp.web = preloaded;
+        preloaded = null;
+        preloadUrl = null;
+        destroy(tmp);
     }
 
     /** A Vinted link opened by a tap (bridge), a deep link or a notification. */
@@ -558,8 +595,12 @@ public class MainActivity extends Activity {
     WebView anyVintedWeb() {
         WebView v = visibleWeb();
         if (v != null && v.getUrl() != null && isVinted(Uri.parse(v.getUrl()))) return v;
-        for (int k = 0; k < 5; k++) for (Layer l : stacks[k])
-            if (l.web != null && l.web.getUrl() != null && isVinted(Uri.parse(l.web.getUrl()))) return l.web;
+        for (int k = 0; k < 5; k++) for (Layer l : stacks[k]) {
+            if (l.web != null && l.web.getUrl() != null && isVinted(Uri.parse(l.web.getUrl()))) {
+                l.web.onResume(); // a hidden page is paused and would never answer; paused again on the next refresh()
+                return l.web;
+            }
+        }
         return null;
     }
 
@@ -780,6 +821,24 @@ public class MainActivity extends Activity {
                     if (owner != visibleWeb()) return;
                     viewer.show(json, index);
                 }
+            });
+        }
+
+        @android.webkit.JavascriptInterface
+        public void preload(final String url) {
+            ui.post(new Runnable() {
+                @Override public void run() {
+                    if (owner != visibleWeb() || url == null || !prefs.getBoolean("preload", true)) return;
+                    Uri u = Uri.parse(url);
+                    if ("https".equals(u.getScheme()) && isVinted(u)) MainActivity.this.preload(url);
+                }
+            });
+        }
+
+        @android.webkit.JavascriptInterface
+        public void cancelPreload() {
+            ui.post(new Runnable() {
+                @Override public void run() { MainActivity.this.cancelPreload(); }
             });
         }
 
@@ -1229,7 +1288,10 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         ui.removeCallbacksAndMessages(null);
         // Images of this session go unless the user keeps them (a crash is cleaned up on the next start)
-        if (isFinishing()) images.endSession();
+        if (isFinishing()) {
+            images.endSession();
+            if (!prefs.getBoolean("keep_site_files", true) && web != null) web.clearCache(true);
+        }
         super.onDestroy();
     }
 

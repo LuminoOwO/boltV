@@ -4,6 +4,7 @@ package io.github.luminoowo.boltv;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -25,6 +26,8 @@ final class Mods {
     static final class Mod {
         String id, name, description, css = "", js = "";
         boolean builtIn, defaultOn;
+        /** Settings the mod declares (docs/MODS.md); null if it has none. */
+        JSONArray settings;
     }
 
     /**
@@ -74,6 +77,8 @@ final class Mods {
             m.defaultOn = builtIn && o.optBoolean("enabled", true); // user mods start off
             m.css = css == null ? "" : css;
             m.js = js == null ? "" : js;
+            m.settings = o.optJSONArray("settings");
+            if (m.settings != null && m.settings.length() == 0) m.settings = null;
             return m;
         } catch (Exception e) {
             return null;
@@ -82,6 +87,41 @@ final class Mods {
 
     static boolean enabled(SharedPreferences prefs, Mod m) {
         return prefs.getBoolean("mod_" + m.id, m.defaultOn);
+    }
+
+    /**
+     * The mod's settings: the stored values over the defaults its settings declare. Keys of
+     * fields inside a list are kept per list entry.
+     */
+    static JSONObject values(SharedPreferences prefs, Mod m) {
+        JSONObject v = new JSONObject();
+        try {
+            if (m.settings != null) defaults(m.settings, v);
+            String stored = prefs.getString("modset_" + m.id, null);
+            if (stored != null) {
+                JSONObject s = new JSONObject(stored);
+                java.util.Iterator<String> it = s.keys();
+                while (it.hasNext()) { String k = it.next(); v.put(k, s.get(k)); }
+            }
+        } catch (Exception ignored) { }
+        return v;
+    }
+
+    static void defaults(JSONArray fields, JSONObject into) throws org.json.JSONException {
+        for (int i = 0; i < fields.length(); i++) {
+            JSONObject f = fields.getJSONObject(i);
+            String key = f.optString("key", "");
+            if (key.length() == 0 || into.has(key)) continue;
+            String type = f.optString("type");
+            if (type.equals("switch")) into.put(key, f.optBoolean("default", false));
+            else if (type.equals("choice")) into.put(key, f.optString("default", ""));
+            else if (type.equals("multi")) into.put(key, f.has("default") ? f.getJSONArray("default") : new JSONArray());
+            else if (type.equals("list")) into.put(key, new JSONArray());
+        }
+    }
+
+    static void save(SharedPreferences prefs, Mod m, JSONObject values) {
+        prefs.edit().putString("modset_" + m.id, values.toString()).apply();
     }
 
     /** CSS of all enabled mods, in order. */
@@ -98,8 +138,11 @@ final class Mods {
         StringBuilder sb = new StringBuilder();
         for (Mod m : mods) {
             if (!enabled(prefs, m) || m.js.trim().length() == 0) continue;
-            sb.append("try{(function(boltv){\n").append(m.js).append("\n})(api);}catch(e){console.error('boltV mod ")
-                    .append(m.id).append(":',e);}\n");
+            // Each mod sees the shared API plus its own settings as boltv.settings
+            String api = m.settings == null ? "api"
+                    : "Object.assign(Object.create(api),{settings:" + values(prefs, m).toString() + "})";
+            sb.append("try{(function(boltv){\n").append(m.js).append("\n})(").append(api)
+                    .append(");}catch(e){console.error('boltV mod ").append(m.id).append(":',e);}\n");
         }
         return sb.toString();
     }

@@ -41,6 +41,15 @@ final class SettingsPanel {
     /** Mods changed: the page reloads with the new set when settings close. */
     boolean modsChanged;
 
+    /** Open sub-pages, innermost last; each rebuilds itself when shown again. */
+    static final class Sub {
+        final String title;
+        final Runnable build;
+        int scroll;
+        Sub(String t, Runnable b) { title = t; build = b; }
+    }
+    final java.util.ArrayList<Sub> subs = new java.util.ArrayList<Sub>();
+
     SettingsPanel(MainActivity act) {
         a = act;
         text = a.getColor(R.color.text);
@@ -92,6 +101,7 @@ final class SettingsPanel {
     boolean visible() { return view.getVisibility() == View.VISIBLE; }
 
     void show() {
+        subs.clear();
         build();
         subPage.setVisibility(View.GONE);
         mainPage.setVisibility(View.VISIBLE);
@@ -100,14 +110,44 @@ final class SettingsPanel {
         view.setVisibility(View.VISIBLE);
     }
 
-    /** Back inside settings: from a sub-page to the main page. False on the main page. */
+    /** Back inside settings: one sub-page up. False on the main page. */
     boolean back() {
-        if (subPage.getVisibility() != View.VISIBLE) return false;
-        subPage.setVisibility(View.GONE);
-        mainPage.setVisibility(View.VISIBLE);
-        title.setText(R.string.settings);
-        build();
+        if (subs.isEmpty()) return false;
+        subs.remove(subs.size() - 1);
+        if (subs.isEmpty()) {
+            subPage.setVisibility(View.GONE);
+            mainPage.setVisibility(View.VISIBLE);
+            title.setText(R.string.settings);
+            build();
+        } else {
+            render(true);
+        }
         return true;
+    }
+
+    /** Opens a sub-page built by build (also when it is shown again after Back or a change). */
+    void go(String titleText, Runnable build) {
+        if (!subs.isEmpty()) subs.get(subs.size() - 1).scroll = subPage.getScrollY();
+        subs.add(new Sub(titleText, build));
+        render(false);
+    }
+
+    /** Rebuilds the open sub-page (after a change), keeping its scroll position. */
+    void rerender() {
+        if (subs.isEmpty()) { build(); return; }
+        subs.get(subs.size() - 1).scroll = subPage.getScrollY();
+        render(true);
+    }
+
+    void render(boolean keepScroll) {
+        final Sub top = subs.get(subs.size() - 1);
+        subCol.removeAllViews();
+        title.setText(top.title);
+        top.build.run();
+        mainPage.setVisibility(View.GONE);
+        subPage.setVisibility(View.VISIBLE);
+        final int y = keepScroll ? top.scroll : 0;
+        subPage.post(new Runnable() { @Override public void run() { subPage.scrollTo(0, y); } });
     }
 
     /** Leaves settings; applies changes that need a reload. */
@@ -181,16 +221,37 @@ final class SettingsPanel {
         for (final Mods.Mod m : mods) modRow(mainCol, m);
         info(mainCol, a.getString(R.string.s_mods_info, a.getPackageName()));
 
-        section(mainCol, R.string.s_storage, false);
-        nav(mainCol, a.getString(R.string.set_clear_cache), a.getString(R.string.s_clear_cache_sub), new Runnable() {
-            @Override public void run() { a.web.clearCache(true); a.toast(R.string.cache_cleared); }
+        section(mainCol, R.string.s_speed, false);
+        nav(mainCol, a.getString(R.string.s_photos), photoModeTitle(), new Runnable() {
+            @Override public void run() { photosPage(); }
         });
+        toggle(mainCol, R.string.s_keep_site, R.string.s_keep_site_sub, "keep_site_files", true, null);
+        toggle(mainCol, R.string.s_preload, R.string.s_preload_sub, "preload", true, new Runnable() {
+            @Override public void run() { a.updateInjectJs(); }
+        });
+        final View clear = nav(mainCol, a.getString(R.string.set_clear_cache), a.getString(R.string.s_clear_cache_sub), new Runnable() {
+            @Override public void run() {
+                a.web.clearCache(true);
+                a.images.clearAll();
+                a.toast(R.string.cache_cleared);
+                build();
+            }
+        });
+        showCacheSize(clear);
         nav(mainCol, a.getString(R.string.set_clear_data), a.getString(R.string.s_clear_data_sub), new Runnable() {
             @Override public void run() { a.confirmClearData(); }
         });
 
         section(mainCol, R.string.s_about, false);
         nav(mainCol, a.getString(R.string.s_version), BuildConfig.VERSION_NAME + (BuildConfig.DEBUG ? " (debug)" : ""), null);
+        toggle(mainCol, R.string.s_updates, R.string.s_updates_sub, Updates.PREF, false, new Runnable() {
+            @Override public void run() { if (p.getBoolean(Updates.PREF, false)) Updates.check(a, true); }
+        });
+        if (Updates.available(a) != null) {
+            nav(mainCol, a.getString(R.string.s_update_ready, Updates.available(a)), a.getString(R.string.s_update_ready_sub), new Runnable() {
+                @Override public void run() { a.openExternal(Uri.parse(SOURCE + "/releases/latest")); }
+            });
+        }
         nav(mainCol, a.getString(R.string.s_source), "github.com/LuminoOwO/boltV", new Runnable() {
             @Override public void run() { a.openExternal(Uri.parse(SOURCE)); }
         });
@@ -203,49 +264,125 @@ final class SettingsPanel {
 
     boolean siteColours() { return prefs().getBoolean("site_colours", false); }
 
-    void modRow(LinearLayout col, final Mods.Mod m) {
-        final SharedPreferences p = prefs();
-        String name = m.name + (m.builtIn ? "" : " " + a.getString(R.string.mod_user));
-        final Switch sw = new Switch(a);
-        View r = switchRow(col, name, m.description, sw, Mods.enabled(p, m));
-        r.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                final boolean on = !sw.isChecked();
-                if (on && !m.builtIn && !p.getBoolean("mod_ok_" + m.id, false)) {
-                    // Mods added from storage run with the signed-in site's rights: make sure first
-                    new AlertDialog.Builder(a)
-                            .setTitle(m.name)
-                            .setMessage(R.string.mod_warning)
-                            .setPositiveButton(R.string.mod_turn_on, new DialogInterface.OnClickListener() {
-                                @Override public void onClick(DialogInterface d, int w) {
-                                    p.edit().putBoolean("mod_ok_" + m.id, true).putBoolean("mod_" + m.id, true).apply();
-                                    sw.setChecked(true);
-                                    modsChanged = true;
-                                }
-                            })
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .show();
-                    return;
+    String photoModeTitle() {
+        String m = a.images.mode();
+        if (m.equals("keep")) return a.getString(R.string.s_photos_keep_short, prefs().getInt(ImageCache.LIMIT, ImageCache.DEFAULT_MB));
+        return a.getString(m.equals("off") ? R.string.s_photos_off : R.string.s_photos_session);
+    }
+
+    void photosPage() {
+        go(a.getString(R.string.s_photos), new Runnable() {
+            @Override public void run() {
+                info(subCol, a.getString(R.string.s_photos_info));
+                String cur = a.images.mode();
+                String[] modes = {"session", "keep", "off"};
+                int[] titles = {R.string.s_photos_session, R.string.s_photos_keep, R.string.s_photos_off};
+                int[] subs = {R.string.s_photos_session_sub, R.string.s_photos_keep_sub, R.string.s_photos_off_sub};
+                for (int i = 0; i < 3; i++) {
+                    final String md = modes[i];
+                    radio(subCol, a.getString(titles[i]), a.getString(subs[i]), 0, md.equals(cur), new Runnable() {
+                        @Override public void run() {
+                            prefs().edit().putString(ImageCache.MODE, md).apply();
+                            if (!md.equals("keep")) ImageCache.clear(a.images.keep);
+                            rerender();
+                        }
+                    });
                 }
-                p.edit().putBoolean("mod_" + m.id, on).apply();
-                sw.setChecked(on);
-                modsChanged = true;
+                if (cur.equals("keep")) {
+                    section(subCol, R.string.s_photos_limit, false);
+                    int lim = prefs().getInt(ImageCache.LIMIT, ImageCache.DEFAULT_MB);
+                    for (final int mb : new int[]{100, 250, 500, 1000}) {
+                        radio(subCol, a.getString(R.string.s_mb, mb), null, 0, mb == lim, new Runnable() {
+                            @Override public void run() {
+                                prefs().edit().putInt(ImageCache.LIMIT, mb).apply();
+                                rerender();
+                            }
+                        });
+                    }
+                }
             }
         });
     }
 
-    // ---------- Sub-pages ----------
-
-    void openSub(int titleRes) {
-        subCol.removeAllViews();
-        title.setText(titleRes);
-        mainPage.setVisibility(View.GONE);
-        subPage.scrollTo(0, 0);
-        subPage.setVisibility(View.VISIBLE);
+    /** Fills in the space used by photos and site files (counted off the main thread). */
+    void showCacheSize(final View row) {
+        final java.io.File webCache = new java.io.File(a.getCacheDir(), "WebView");
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final long photos = a.images.size(), site = du(webCache);
+                a.ui.post(new Runnable() {
+                    @Override public void run() {
+                        TextView sub = (TextView) ((LinearLayout) ((LinearLayout) row).getChildAt(0)).getChildAt(1);
+                        sub.setText(a.getString(R.string.s_cache_size, mb(photos), mb(site)));
+                    }
+                });
+            }
+        }).start();
     }
 
+    static long du(java.io.File f) {
+        if (f.isFile()) return f.length();
+        long n = 0;
+        java.io.File[] fs = f.listFiles();
+        if (fs != null) for (java.io.File x : fs) n += du(x);
+        return n;
+    }
+
+    static String mb(long bytes) {
+        return String.format(java.util.Locale.ROOT, "%.1f MB", bytes / 1048576.0);
+    }
+
+    void modRow(LinearLayout col, final Mods.Mod m) {
+        final SharedPreferences p = prefs();
+        String name = m.name + (m.builtIn ? "" : " " + a.getString(R.string.mod_user));
+        if (m.settings != null) {
+            // Mods with settings get a page of their own (with the on/off switch on it)
+            nav(col, name, a.getString(Mods.enabled(p, m) ? R.string.mod_on : R.string.mod_off) + " · " + m.description,
+                    new Runnable() { @Override public void run() { new ModPage(SettingsPanel.this, m).open(); } });
+            return;
+        }
+        final Switch sw = new Switch(a);
+        View r = switchRow(col, name, m.description, sw, Mods.enabled(p, m));
+        r.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                setMod(m, !sw.isChecked(), new Runnable() {
+                    @Override public void run() { sw.setChecked(Mods.enabled(p, m)); }
+                });
+            }
+        });
+    }
+
+    /** Turns a mod on or off; mods added from storage are confirmed once first. after runs when done. */
+    void setMod(final Mods.Mod m, final boolean on, final Runnable after) {
+        final SharedPreferences p = prefs();
+        if (on && !m.builtIn && !p.getBoolean("mod_ok_" + m.id, false)) {
+            // Mods added from storage run with the signed-in site's rights: make sure first
+            new AlertDialog.Builder(a)
+                    .setTitle(m.name)
+                    .setMessage(R.string.mod_warning)
+                    .setPositiveButton(R.string.mod_turn_on, new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int w) {
+                            p.edit().putBoolean("mod_ok_" + m.id, true).putBoolean("mod_" + m.id, true).apply();
+                            modsChanged = true;
+                            after.run();
+                        }
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            return;
+        }
+        p.edit().putBoolean("mod_" + m.id, on).apply();
+        modsChanged = true;
+        after.run();
+    }
+
+    // ---------- Sub-pages ----------
+
     void marketPage() {
-        openSub(R.string.s_market);
+        go(a.getString(R.string.s_market), new Runnable() { @Override public void run() { marketRows(); } });
+    }
+
+    void marketRows() {
         info(subCol, a.getString(R.string.s_market_info));
         for (int i = 0; i < MainActivity.MARKETS.length; i++) {
             final String m = MainActivity.MARKETS[i];
@@ -259,7 +396,10 @@ final class SettingsPanel {
     }
 
     void intervalPage() {
-        openSub(R.string.s_every);
+        go(a.getString(R.string.s_every), new Runnable() { @Override public void run() { intervalRows(); } });
+    }
+
+    void intervalRows() {
         info(subCol, a.getString(R.string.s_every_info));
         for (final int min : Notifier.MINUTES) {
             radio(subCol, a.getString(R.string.minutes, min),
@@ -275,7 +415,10 @@ final class SettingsPanel {
     }
 
     void coloursPage() {
-        openSub(R.string.s_colours);
+        go(a.getString(R.string.s_colours), new Runnable() { @Override public void run() { coloursRows(); } });
+    }
+
+    void coloursRows() {
         final boolean site = siteColours();
         radio(subCol, a.getString(R.string.colours_boltv), a.getString(R.string.s_colours_boltv_sub),
                 a.getColor(R.color.accent), !site, new Runnable() {
@@ -319,9 +462,13 @@ final class SettingsPanel {
 
     /** A grey gap with the section name, like the site's settings groups. */
     void section(LinearLayout col, int nameRes, boolean firstOnPage) {
+        section(col, a.getString(nameRes), firstOnPage);
+    }
+
+    void section(LinearLayout col, String name, boolean firstOnPage) {
         LinearLayout s = column();
         s.setBackgroundColor(a.getColor(R.color.gap));
-        TextView t = label(a.getString(nameRes), 14, muted);
+        TextView t = label(name, 14, muted);
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         t.setPadding(a.dp(16), a.dp(firstOnPage ? 16 : 20), a.dp(16), a.dp(8));
         s.addView(t);

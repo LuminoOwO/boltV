@@ -84,4 +84,47 @@
     <string name="cache_cleared">Cache cleared</string>
     <string name="data_cleared">Cookies and site data cleared</string>
     <string name="close_viewer">Close</string>
+    <!-- Speed and storage -->
+    <string name="s_speed">Speed and storage</string>
+    <string name="s_photos">Photos</string>
+    <string name="s_photos_info">Photos are stored on the phone so they show at once when you see them again.</string>
+    <string name="s_photos_session">While the app is open</string>
+    <string name="s_photos_session_sub">Deleted when you close boltV (recommended)</string>
+    <string name="s_photos_keep">Keep between sessions</string>
+    <string name="s_photos_keep_sub">Faster when you look at the same items again; takes space</string>
+    <string name="s_photos_keep_short">Kept, up to %1$d MB</string>
+    <string name="s_photos_off">Don\'t store</string>
+    <string name="s_photos_off_sub">Every photo is loaded from the internet again</string>
+    <string name="s_photos_limit">Space for kept photos</string>
+    <string name="s_mb">%1$d MB</string>
+    <string name="s_keep_site">Keep site files</string>
+    <string name="s_keep_site_sub">Vinted\'s scripts and styles stay stored between sessions, so the app starts faster</string>
+    <string name="s_preload">Load pages on touch</string>
+    <string name="s_preload_sub">An item starts loading as soon as your finger rests on it</string>
+    <string name="s_cache_size">Photos %1$s · site files %2$s</string>
+    <!-- Updates -->
+    <string name="s_updates">Check for updates</string>
+    <string name="s_updates_sub">Asks GitHub once a day whether a new release is out</string>
+    <string name="s_update_ready">boltV %1$s is available</string>
+    <string name="s_update_ready_sub">Open the release page to download it</string>
+    <string name="update_toast">boltV %1$s is available: see boltV settings</string>
+    <!-- Mod settings -->
+    <string name="mod_use">Use this mod</string>
+    <string name="mod_on">On</string>
+    <string name="mod_off">Off</string>
+    <string name="mod_none">None</string>
+    <plurals name="mod_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <string name="mod_none_selected">None selected</string>
+    <string name="mod_clear_selection">Clear selection</string>
+    <string name="mod_add">Add</string>
+    <string name="mod_remove">Remove %1$s</string>
+    <string name="mod_search">Search</string>
+    <string name="mod_search_offline">Open a Vinted page first, then search again.</string>
+    <string name="mod_search_failed">The search didn\'t work. Try again in a moment.</string>
+    <string name="mod_search_none">Nothing found.</string>
+    <string name="mod_added">Already added</string>
+    <string name="mod_items">%1$s items</string>
 </resources>

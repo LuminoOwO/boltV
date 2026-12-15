@@ -1,0 +1,116 @@
+// Shoe size filter: hides shoes of the sizes not picked (settings: mod.json, values in boltv.settings).
+// Item cards only carry the brand and "44.5 · Very good", so a card counts as shoes when its size is a
+// shoe size; in men's/women's shoe categories the site's own size filter is preset instead.
+var S = boltv.settings || {};
+var SIZE_IDS = { men: {"38": 776, "38.5": 777, "39": 778, "39.5": 779, "40": 780, "40.5": 781, "41": 782, "41.5": 783, "42": 784, "42.5": 785, "43": 786, "43.5": 787, "44": 788, "44.5": 789, "45": 790, "45.5": 791, "46": 792, "46.5": 793, "47": 794, "47.5": 795, "48": 1190, "48.5": 1621, "49": 1191, "50": 1327, "51": 1622, "52": 1623}, women: {"34": 1364, "34.5": 1580, "35": 55, "35.5": 1195, "36": 56, "36.5": 1196, "37": 57, "37.5": 1197, "38": 58, "38.5": 1198, "39": 59, "39.5": 1199, "40": 60, "40.5": 1200, "41": 61, "41.5": 1201, "42": 62, "42.5": 1579, "43": 63, "43.5": 1573, "44": 1574, "44.5": 1575, "45": 1576, "45.5": 1577, "46": 1578} };
+var CATS = { men: [1231, 2656, 1233, 2661, 2662, 2663, 1795, 2664, 2970, 2657, 2969, 1238, 2968, 2659, 1452, 2672, 2673, 2674, 2675, 2676, 2677, 2678, 2679, 2680, 1467, 2681, 2682, 1453, 2683, 2684, 2685, 2686, 1242, 2990], women: [16, 2955, 2954, 1049, 2618, 2619, 211, 2620, 2621, 213, 2622, 2623, 2953, 2952, 543, 2951, 2950, 2949, 215, 2630, 2639, 2640, 2641, 2642, 2643, 2644, 2645, 2646, 2647, 2648, 2649, 2650, 2651, 2652, 2653, 2654, 2655, 2632, 2985] };
+
+function norm(s) { return String(s || '').trim().replace(',', '.'); }
+function lower(s) { return String(s || '').trim().toLowerCase(); }
+function brandEntry(byTitle, byId) {
+  var list = S.brands || [];
+  for (var i = 0; i < list.length; i++) {
+    if (byId != null && String(list[i].id) === String(byId)) return list[i];
+    if (byTitle != null && lower(list[i].title) === lower(byTitle)) return list[i];
+  }
+  return null;
+}
+// The sizes that count for a brand entry (or none): its own grid, else the all-brands grid
+function sizesFor(entry, gender) {
+  var pick = function (g) { var own = entry && entry[g] && entry[g].length ? entry[g] : null; return own || S[g] || []; };
+  return gender ? pick(gender) : pick('men').concat(pick('women'));
+}
+function filtering(entry) {
+  return !!entry || (S.men && S.men.length) || (S.women && S.women.length);
+}
+
+var params = new URLSearchParams(location.search);
+function all(name) { return params.getAll(name + '[]').concat(params.getAll(name)); }
+// One search = its text, category and brands; the preset happens once per search and page
+var searchKey = 'boltv-shoes:' + [params.get('search_text') || '', all('catalog').join(','), all('brand_ids').join(','), location.pathname].join('|');
+function presetDone() { try { return !!sessionStorage.getItem(searchKey); } catch (e) { return true; } }
+var page = boltv.page, isHome = page === 'home';
+var isSearch = page === 'search' || page === 'catalog' || /^\/brand\//.test(location.pathname);
+
+// Gender of the catalog the search is in (only a single shoe category counts)
+function searchGender() {
+  var cats = all('catalog').map(Number), g = null;
+  var m = /^\/catalog\/(\d+)/.exec(location.pathname);
+  if (m) cats.push(+m[1]);
+  for (var i = 0; i < cats.length; i++) {
+    var c = CATS.men.indexOf(cats[i]) >= 0 ? 'men' : CATS.women.indexOf(cats[i]) >= 0 ? 'women' : 'x';
+    if (g && g !== c) return null;
+    g = c;
+  }
+  return g === 'x' ? null : g;
+}
+
+// What applies on this page: null = leave it alone
+function rules() {
+  if (isHome) return S.home === false ? null : { gender: null, any: true };
+  if (!isSearch || S.search === 'off') return null;
+  if (all('size_ids').length) return null; // sizes chosen in the site's filter win
+  if (searchGender() && presetDone()) return null; // preset once; what the user does next stays
+  var ids = all('brand_ids'), entries = [];
+  for (var i = 0; i < ids.length; i++) { var e = brandEntry(null, ids[i]); if (e) entries.push(e); }
+  if (S.search === 'brand' && !entries.length) return null;
+  return { gender: searchGender(), entries: entries, any: S.search === 'all' };
+}
+
+var R = rules();
+
+// Preset the site's own size filter once per search, in a shoe category
+if (R && isSearch && R.gender) {
+  var entry = R.entries && R.entries.length === 1 ? R.entries[0] : null;
+  var sizes = sizesFor(entry, R.gender);
+  if (sizes.length && (entry || R.any)) {
+    sessionStorage.setItem(searchKey, '1'); // never again for this search, whatever the user picks next
+    var q = new URLSearchParams(location.search);
+    q.delete('search_id');
+    for (var k = 0; k < sizes.length; k++) if (SIZE_IDS[R.gender][sizes[k]]) q.append('size_ids[]', SIZE_IDS[R.gender][sizes[k]]);
+    var to = location.pathname + '?' + q.toString();
+    if (window.next && window.next.router && window.next.router.replace) window.next.router.replace(to);
+    else location.replace(to);
+  }
+}
+// Remembered as applied even when the user arrives with sizes already set
+if (isSearch && all('size_ids').length) {
+  try { sessionStorage.setItem(searchKey, '1'); } catch (e) { }
+}
+
+// Cards: brand + size text; shoes of a filtered brand in another size are hidden or faded
+function check(card) {
+  var t = card.querySelector('[data-testid$="description-title"]');
+  var sub = card.querySelector('[data-testid$="description-subtitle"]');
+  if (!t || !sub) return;
+  var size = norm(sub.textContent.split('·')[0]);
+  var cell = card.closest('[data-testid="grid-item"]') || card;
+  var bad = false;
+  if (R && /^\d{2}(\.5)?$/.test(size) && +size >= 34) {
+    var e = brandEntry(t.textContent, null);
+    var applies = isHome ? filtering(e) : (e ? true : R.any && filtering(null));
+    if (applies) {
+      var ok = sizesFor(e, R.gender);
+      bad = ok.length > 0 && ok.indexOf(size) < 0;
+    }
+  }
+  var mode = S.hidden === 'fade' ? 'boltv-shoe-faded' : 'boltv-shoe-hidden';
+  cell.classList.toggle(mode, bad);
+}
+
+function scan() {
+  var cards = document.querySelectorAll('[class*="new-item-box__container"]');
+  for (var i = 0; i < cards.length; i++) check(cards[i]);
+}
+
+// Every pass (also after the site changes the URL itself) brings its own rules; cards that no
+// longer match are shown again
+window.__boltvShoeScan = scan;
+scan();
+boltv.once('shoe-sizes', function () {
+  var timer = 0;
+  new MutationObserver(function () {
+    if (timer) return;
+    timer = setTimeout(function () { timer = 0; window.__boltvShoeScan(); }, 120);
+  }).observe(document.body || document.documentElement, { childList: true, subtree: true });
+});

@@ -269,7 +269,13 @@ public class MainActivity extends Activity {
                 .replace("__VERSION__", jsString(BuildConfig.VERSION_NAME))
                 .replace("__TEXTS__", "{inbox:" + jsString(getString(R.string.tab_inbox))
                         + ",messages:" + jsString(getString(R.string.ch_messages))
-                        + ",notifications:" + jsString(getString(R.string.ch_notifications)) + "}")
+                        + ",notifications:" + jsString(getString(R.string.ch_notifications))
+                        + ",share:" + jsString(getString(R.string.it_share))
+                        + ",report:" + jsString(getString(R.string.it_report))
+                        + ",back:" + jsString(getString(R.string.it_back))
+                        + ",more:" + jsString(getString(R.string.it_more))
+                        + ",description:" + jsString(getString(R.string.it_description))
+                        + ",protects:" + jsString(getString(R.string.it_protects)) + "}")
                 .replace("__DARK__", dark ? "true" : "false")
                 .replace("__PINK__", prefs.getBoolean("site_colours", false) ? "false" : "true")
                 .replace("__CONSENT__", prefs.getBoolean("reject_consent", true) ? "true" : "false")
@@ -847,6 +853,21 @@ public class MainActivity extends Activity {
         public void cancelPreload() {
             ui.post(new Runnable() {
                 @Override public void run() { MainActivity.this.cancelPreload(); }
+            });
+        }
+
+        @android.webkit.JavascriptInterface
+        public void share(final String url, final String title) {
+            ui.post(new Runnable() {
+                @Override public void run() {
+                    if (owner != visibleWeb() || url == null) return;
+                    Uri u = Uri.parse(url);
+                    if (!"https".equals(u.getScheme()) || !isVinted(u)) return;
+                    Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, url);
+                    if (title != null && title.length() > 0) send.putExtra(Intent.EXTRA_SUBJECT, title);
+                    try { startActivity(Intent.createChooser(send, null)); } catch (Exception e) { }
+                }
             });
         }
 

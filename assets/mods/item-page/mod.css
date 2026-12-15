@@ -1,17 +1,154 @@
-/* Selectors: docs/dom-map.md. Prefer data-testid hooks; hashed class names change between deploys. */
+/* Selectors: docs/dom-map.md. Prefer data-testid hooks; hashed class names change between deploys.
+   The item page in the app's order: photos, summary and price, description, seller, buyer protection,
+   postage, legal text, then the member's/similar items as tabs. The site's wrappers are flattened with
+   display: contents so the blocks can be reordered without moving the site's own nodes. */
 
-/* ---- Item page like the app: no search, swipeable full-width photos, details edge to edge ---- */
 html[data-boltv-page="item"] [class*="row"]:has(> #content) { margin-top: 0 !important; }
+html[data-boltv-page="item"] .site-content > .container,
+html[data-boltv-page="item"] [class*="grid12"]:has([class*="item-information"]),
+html[data-boltv-page="item"] [class*="body-content"] { padding-left: 0 !important; padding-right: 0 !important; }
+
+/* ---- Photos: full width, 3:4, swipeable, with dots ---- */
 html[data-boltv-page="item"] [class*="item-photos__container"] { position: relative !important;
-  margin: 0 -10px !important; width: calc(100% + 20px) !important; }
-html[data-boltv-page="item"] [class*="item-page-sidebar-content"] .web_ui__Card__card {
-  border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  margin: 0 !important; width: 100% !important; }
 html[data-boltv-page="item"] [class*="item-photos"]:not([class*="container"]) {
   position: static !important; display: flex !important; height: auto !important;
   overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 html[data-boltv-page="item"] [class*="item-photos"]:not([class*="container"])::-webkit-scrollbar { display: none; }
 html[data-boltv-page="item"] [class*="item-photo--"] {
-  position: static !important; flex: 0 0 100%; width: 100% !important; height: 125vw !important;
-  max-height: 70vh; scroll-snap-align: start; margin: 0 !important; }
+  position: static !important; flex: 0 0 100%; width: 100% !important; height: calc(100vw * 4 / 3) !important;
+  scroll-snap-align: start; margin: 0 !important; }
 html[data-boltv-page="item"] [class*="item-photo--"] > button,
 html[data-boltv-page="item"] [class*="item-photo--"] .web_ui__Image__image { width: 100% !important; height: 100% !important; }
+/* the "+3" tile on the last photo is not in the app */
+html[data-boltv-page="item"] [class*="item-photo--"] [class*="item-photos__overlay"],
+html[data-boltv-page="item"] [class*="item-photo--"] [class*="item-photo__overlay"] { display: none !important; }
+.boltv-dots { position: absolute; left: 0; right: 0; bottom: 16px; display: flex; justify-content: center;
+  gap: 4px; pointer-events: none; z-index: 2; }
+.boltv-dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.5);
+  box-shadow: 0 0 2px rgba(0,0,0,0.3); }
+.boltv-dots i.on { background: #fff; }
+
+/* ---- Top bar over the photo: back and more; solid with the title once scrolled ---- */
+#boltv-itembar { position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 40; display: flex;
+  align-items: center; transition: background-color .15s; color: #fff; }
+#boltv-itembar button { width: 48px; height: 48px; margin: 0 4px; border: 0; background: none; color: inherit;
+  display: flex; align-items: center; justify-content: center; padding: 0; flex: none; }
+#boltv-itembar svg { width: 24px; height: 24px; filter: drop-shadow(0 0 2px rgba(0,0,0,0.45)); }
+#boltv-itembar .t { flex: 1; min-width: 0; font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; opacity: 0; transition: opacity .15s; margin-left: 4px; }
+#boltv-itembar.solid { background: rgb(var(--greyscale-level-6)); color: rgb(var(--greyscale-level-1));
+  box-shadow: 0 1px 0 rgba(var(--greyscale-level-4), 0.8); }
+#boltv-itembar.solid svg { filter: none; }
+#boltv-itembar.solid .t { opacity: 1; }
+#boltv-itemmenu { position: fixed; top: 50px; right: 0; z-index: 41; min-width: 112px; padding: 8px 0;
+  background: rgb(var(--greyscale-level-5)); color: rgb(var(--greyscale-level-1)); box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+#boltv-itemmenu button { display: block; width: 100%; height: 48px; text-align: left; border: 0; background: none; color: inherit;
+  font: inherit; font-size: 16px; padding: 0 28px 0 12px; white-space: nowrap; }
+#boltv-itemmenu button.warn { color: rgb(208, 69, 85); }
+#boltv-itemmenu-shade { position: fixed; inset: 0; z-index: 41; }
+
+/* ---- Flatten and reorder the details ---- */
+html[data-boltv-page="item"] [class*="item-main"] > div:has(> [class*="item-page-sidebar-content"]) {
+  display: flex !important; flex-direction: column; background: rgb(var(--greyscale-level-6)); }
+html[data-boltv-page="item"] [class*="item-main"] > div:has(> [class*="item-page-sidebar-content"]) > [class*="u-hidden"],
+html[data-boltv-page="item"] [class*="item-main"] > .web_ui__Cell__cell:has([data-testid="item-report-button"]) { display: none !important; }
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"],
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:first-child,
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:first-child > .u-overflow-hidden,
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:first-child > .u-overflow-hidden > .web_ui__Cell__cell,
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:first-child > .u-overflow-hidden > .web_ui__Cell__cell > .web_ui__Cell__content,
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:first-child > .u-overflow-hidden > .web_ui__Cell__cell > .web_ui__Cell__content > .web_ui__Cell__body,
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] [class*="box--item-details"],
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] [class*="details-list--main-info"],
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] [class*="details-list__info"] { display: contents !important; }
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] .web_ui__Card__card {
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; }
+
+/* what the app's item page doesn't have here */
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] [class*="details-list--details"],
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] [class*="details-list__info"] > .web_ui__Divider__divider,
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] [class*="details-list__info"] > .web_ui__Spacer__horizontal,
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] [class*="details-list--actions"] { display: none !important; }
+
+/* 1 summary, 2 price, 3 in demand */
+html[data-boltv-page="item"] [data-testid="item-page-summary-plugin"] { order: 1; padding: 16px 16px 0; }
+html[data-boltv-page="item"] [data-testid="item-page-summary-plugin"] > .web_ui__Spacer__horizontal { height: 12px !important; }
+html[data-boltv-page="item"] [class*="details-list--pricing"] { order: 2; padding: 0 16px 16px; }
+html[data-boltv-page="item"] [class*="details-list--main-info"] > div:has(> [data-testid="high_demand_signal_info"]) { order: 3; }
+html[data-boltv-page="item"] [class*="details-list--main-info"] > div:has(> [data-testid="high_demand_signal_info"]) > .web_ui__Spacer__horizontal { display: none !important; }
+html[data-boltv-page="item"] [data-testid="high_demand_signal_info"] { padding: 13px 16px !important; }
+
+/* sections on the surface colour, separated by bands */
+html[data-boltv-page="item"] [class*="details-list__info"] > .web_ui__Cell__cell:not([data-testid]),
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card,
+html[data-boltv-page="item"] [data-testid="item-shipping-banner"] {
+  border-top: 24px solid rgb(var(--greyscale-level-5)) !important; background: rgb(var(--greyscale-level-6)) !important; }
+
+/* 10 description, with its label */
+html[data-boltv-page="item"] [class*="details-list__info"] > .web_ui__Cell__cell:not([data-testid]) { order: 10; padding: 16px !important; display: block !important; }
+html[data-boltv-page="item"] [class*="details-list__info"] > .web_ui__Cell__cell:not([data-testid])::before {
+  content: var(--boltv-desc, ""); display: block; font-size: 14px; color: rgb(var(--greyscale-level-2)); margin: 4px 0 20px; }
+html[data-boltv-page="item"] [class*="details-list__info"] > .web_ui__Cell__cell:not([data-testid]) .web_ui__Spacer__horizontal { height: 16px !important; }
+html[data-boltv-page="item"] [data-testid="translation-control"] { font-size: 16px; }
+
+/* 20 seller: avatar, name, stars, a small "Ask seller", the badge as a chip */
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:has([data-testid="profile-username"]) {
+  order: 20; position: relative; }
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:has([data-testid="profile-username"]) > .u-overflow-hidden > :not(a):not(:has(.u-phones-only)) { display: none !important; }
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:has([data-testid="profile-username"]) > .u-overflow-hidden > a {
+  padding: 16px 128px 12px 16px !important; }
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:has([data-testid="profile-username"]) > .u-overflow-hidden > a .web_ui__Cell__suffix,
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:has([data-testid="profile-username"]) > .u-overflow-hidden > a::after { display: none !important; }
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:has([data-testid="profile-username"]) [data-testid="profile-username"] { font-weight: 500; }
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:has([data-testid="profile-username"]) .web_ui__Rating__rating { zoom: 1.3; }
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:has([data-testid="profile-username"]) .web_ui__Rating__label span { color: rgb(var(--greyscale-level-2)); font-size: 12px; }
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:has([data-testid="profile-username"]) .web_ui__Rating__label span::before { content: "("; }
+html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:has([data-testid="profile-username"]) .web_ui__Rating__label span::after { content: ")"; }
+html[data-boltv-page="item"] .web_ui__Cell__cell:has(> .web_ui__Cell__content .u-phones-only) { padding: 0 16px 16px !important; }
+html[data-boltv-page="item"] .u-phones-only .u-flexbox { background: none !important; }
+html[data-boltv-page="item"] .u-phones-only .web_ui__Cell__cell { display: inline-flex !important; width: auto !important; align-items: center;
+  padding: 3px 10px 3px 6px !important; border-radius: 12px; background: rgba(var(--primary-default, 0,119,130), 0.2) !important; }
+html[data-boltv-page="item"] .u-phones-only .web_ui__Cell__prefix { margin: 0 4px 0 0 !important; }
+html[data-boltv-page="item"] .u-phones-only .web_ui__Cell__prefix .web_ui__Icon__icon { width: 18px !important; }
+html[data-boltv-page="item"] .u-phones-only .web_ui__Cell__prefix svg { width: 18px; height: 18px; }
+html[data-boltv-page="item"] .u-phones-only .web_ui__Cell__prefix svg > path:first-child { fill: none; }
+html[data-boltv-page="item"] .u-phones-only .web_ui__Cell__prefix svg > path:not(:first-child) { fill: rgb(var(--greyscale-level-1)); }
+html[data-boltv-page="item"] .u-phones-only .web_ui__Cell__body { display: none !important; }
+html[data-boltv-page="item"] .u-phones-only .web_ui__Cell__title,
+html[data-boltv-page="item"] .u-phones-only .web_ui__Cell__title * { font-size: 13px !important; font-weight: 400 !important; }
+.boltv-ask { position: absolute !important; top: 22px; right: 16px; width: auto !important; min-height: 0 !important;
+  height: 36px !important; padding: 0 15px !important; z-index: 1; }
+.boltv-ask .web_ui__Button__label { font-size: 14px !important; }
+
+/* 30 buyer protection, 40 postage, 50 legal text on the band */
+html[data-boltv-page="item"] [data-testid="buyer-protection-information-block"] { order: 30; }
+html[data-boltv-page="item"] [data-testid="item-shipping-banner"] { order: 40; padding: 17px 16px !important; }
+html[data-boltv-page="item"] [data-testid="item-shipping-banner"] h2,
+html[data-boltv-page="item"] [data-testid="item-shipping-banner"] [data-testid="item-shipping-banner-price"] {
+  font-size: 16px !important; font-weight: 400 !important; color: rgb(var(--greyscale-level-1)) !important; }
+html[data-boltv-page="item"] [data-testid="item-shipping-banner"] [data-testid="item-shipping-banner-price"]::first-letter { text-transform: uppercase; }
+html[data-boltv-page="item"] [data-testid="item-transparency-law"] { order: 50; background: rgb(var(--greyscale-level-5)) !important;
+  padding: 12px 16px 16px !important; margin: 0 !important; }
+html[data-boltv-page="item"] [data-testid="item-transparency-law"] p { font-size: 12px !important; line-height: 16px !important; }
+
+/* ---- Member's items / Similar items as tabs ---- */
+html[data-boltv-page="item"] [class*="item-feed"] { background: rgb(var(--greyscale-level-6)); padding: 0 8px; }
+html[data-boltv-page="item"] [class*="item-feed"] > div:has(> [data-testid$="_header-plugin"]) { display: none !important; }
+html[data-boltv-page="item"] [class*="item-feed"] > .web_ui__Spacer__horizontal { display: none !important; }
+html[data-boltv-page="item"] [class*="item-feed"] > .web_ui__Card__card { border: 0 !important; box-shadow: none !important; margin: 0 -8px 4px !important; border-radius: 0 !important; background: none !important; }
+html[data-boltv-page="item"] [data-testid="buy-bundle-banner"] { padding: 16px !important; }
+html[data-boltv-page="item"][data-boltv-feed="similar"] [class*="item-feed"] > .web_ui__Card__card,
+html[data-boltv-page="item"][data-boltv-feed="similar"] [data-testid="item-page-other_user_items-plugin"],
+html:not([data-boltv-feed="similar"])[data-boltv-page="item"] [data-testid="item-page-similar_items-plugin"] { display: none !important; }
+.boltv-feedtabs { display: flex; margin: 0 -8px; background: rgb(var(--greyscale-level-6)); }
+.boltv-feedtabs button { flex: 1; height: 44px; border: 0; background: none; font: inherit; font-size: 14px;
+  color: rgb(var(--greyscale-level-2)); border-bottom: 2px solid rgba(var(--greyscale-level-4), 0.8); }
+.boltv-feedtabs button.on { color: rgb(var(--greyscale-level-1)); border-bottom-color: rgb(var(--primary-default)); }
+
+/* ---- Under the buy buttons ---- */
+html[data-boltv-page="item"] [data-testid="item-sticky-buttons"]:has(.boltv-protects) { display: grid !important;
+  grid-template-columns: 1fr 1fr; column-gap: 8px; }
+html[data-boltv-page="item"] [data-testid="item-sticky-buttons"]:has(.boltv-protects) > button:not(.boltv-protects) { width: auto !important; margin: 0 !important; }
+.boltv-protects { grid-column: 1 / -1; text-align: center; font-size: 12px; margin-top: 6px; color: rgb(var(--primary-default));
+  text-decoration: underline; background: none; border: 0; padding: 2px 0 0; }

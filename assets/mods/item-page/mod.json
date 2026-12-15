@@ -1,5 +1,5 @@
 {
   "name": "Item page",
-  "description": "Swipeable full-width photos and edge-to-edge details on item pages.",
+  "description": "The app's item page: 3:4 swipeable photos with dots, a top bar with Back, Share and Report, the details in the app's order and the member's/similar items as tabs.",
   "enabled": true
 }

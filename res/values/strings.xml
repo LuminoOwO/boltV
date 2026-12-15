@@ -35,6 +35,12 @@
     <string name="settings">boltV settings</string>
     <string name="set_clear_cache">Clear cache</string>
     <string name="set_clear_data">Clear cookies and site data</string>
+    <string name="it_share">Share</string>
+    <string name="it_report">Report</string>
+    <string name="it_back">Back</string>
+    <string name="it_more">More options</string>
+    <string name="it_description">Description</string>
+    <string name="it_protects">Vinted protects every purchase</string>
     <string name="ch_messages">Messages</string>
     <string name="ch_notifications">Notifications</string>
     <string name="set_mods">Mods</string>

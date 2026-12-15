@@ -443,46 +443,148 @@ public class MainActivity extends Activity {
         return at[1];
     }
 
-    /** Swipe between tabs: the next tab in that direction (Sell is skipped, it's a form). */
-    void swipeTab(int dir) {
-        if (!prefs.getBoolean("tab_swipe", false) || settings.visible() || viewer.visible()) return;
-        int i = tab + (dir > 0 ? 1 : -1);
-        if (i == 2) i += dir > 0 ? 1 : -1;
-        if (i < 0 || i > 4) return;
-        openTab(i);
+
+    // Swipe between tabs (a setting): the screen follows the finger and the next tab comes in beside it.
+    // Pages say at touchstart whether their spot may swipe (not on a sideways strip or an open sheet).
+    float swX, swY, swD;
+    boolean swOn, swDrag, swBusy;
+    volatile int swJs; // this touch, from the page: 1 may swipe, -1 may not, 0 not known yet
+    int swDir, swTo;
+    View swCur, swNext;
+    android.view.VelocityTracker swVel;
+
+    /** The tab a swipe in that direction goes to (Sell is skipped: it's a form), or -1. */
+    int swipeTarget(int dir) {
+        int i = tab + dir;
+        if (i == 2) i += dir;
+        return i < 0 || i > 4 ? -1 : i;
     }
 
-    // Swipes on the native Browse/Profile screens (pages report theirs through the bridge)
-    float swX, swY;
-    long swT;
-    boolean swOn;
+    /** What tab i shows now, made ready to be seen beside the current one; null if nothing can show yet. */
+    View tabView(int i) {
+        if (TAB_PATHS[i] != null && stacks[i].isEmpty()) stacks[i].add(new Layer(base() + TAB_PATHS[i]));
+        Layer t = top(i);
+        if (t != null) {
+            live(t);
+            t.web.onResume();
+            return t.web;
+        }
+        if (i == 1 && !panelShown[1]) { // show() could open the catalogue page instead: only a ready list
+            if (!browse.load()) return null;
+            browse.render();
+            panelShown[1] = true;
+        } else if (i == 4 && !panelShown[4]) {
+            profile.show();
+            panelShown[4] = true;
+        }
+        Panel p = panelOf(i);
+        return p == null ? null : p.view();
+    }
+
+    /** Swipe between tabs at once, without the finger (the bridge's swipeTab for mods). */
+    void swipeTab(int dir) {
+        if (!prefs.getBoolean("tab_swipe", false) || settings.visible() || viewer.visible()) return;
+        int i = swipeTarget(dir > 0 ? 1 : -1);
+        if (i >= 0) openTab(i);
+    }
 
     @Override
     public boolean dispatchTouchEvent(android.view.MotionEvent e) {
-        if (prefs != null && prefs.getBoolean("tab_swipe", false)) {
-            int act = e.getActionMasked();
-            if (act == android.view.MotionEvent.ACTION_DOWN) {
-                Panel p = panelOf(tab);
-                float w = getWindow().getDecorView().getWidth();
-                swOn = p != null && p.visible() && top(tab) == null && !settings.visible() && !viewer.visible()
-                        && e.getX() > dp(24) && e.getX() < w - dp(24) && e.getY() < navBarTop();
-                swX = e.getX(); swY = e.getY(); swT = e.getEventTime();
-            } else if (act == android.view.MotionEvent.ACTION_POINTER_DOWN) {
-                swOn = false;
-            } else if (act == android.view.MotionEvent.ACTION_UP && swOn) {
-                swOn = false;
-                float dx = e.getX() - swX, dy = e.getY() - swY;
-                if (Math.abs(dx) > dp(90) && Math.abs(dy) < Math.abs(dx) * 0.45f && e.getEventTime() - swT < 600) {
-                    android.view.MotionEvent cancel = android.view.MotionEvent.obtain(e);
-                    cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);
-                    super.dispatchTouchEvent(cancel); // no tap on the row the swipe started on
-                    cancel.recycle();
-                    swipeTab(dx < 0 ? 1 : -1);
+        if (prefs == null || !prefs.getBoolean("tab_swipe", false)) return super.dispatchTouchEvent(e);
+        int act = e.getActionMasked();
+        if (act == android.view.MotionEvent.ACTION_DOWN) {
+            swDrag = false;
+            swJs = 0;
+            float w = content.getWidth();
+            swOn = !swBusy && !settings.visible() && !viewer.visible() && !search.visible()
+                    && e.getX() > dp(24) && e.getX() < w - dp(24) && e.getY() < navBarTop();
+            swX = e.getX();
+            swY = e.getY();
+            if (swVel != null) swVel.recycle();
+            swVel = android.view.VelocityTracker.obtain();
+        }
+        if (swVel != null) swVel.addMovement(e);
+        if (swDrag) {
+            dragTab(e, act);
+            return true;
+        }
+        if (act == android.view.MotionEvent.ACTION_POINTER_DOWN) swOn = false;
+        if (swOn && act == android.view.MotionEvent.ACTION_MOVE) {
+            float dx = e.getX() - swX, dy = e.getY() - swY;
+            if (Math.abs(dy) > dp(12) && Math.abs(dy) > Math.abs(dx)) {
+                swOn = false; // scrolling up or down
+            } else if (Math.abs(dx) > dp(16) && Math.abs(dx) > 2 * Math.abs(dy)) {
+                int ok = top(tab) == null ? 1 : swJs;
+                if (ok == 1) {
+                    startDrag(e, dx);
                     return true;
                 }
+                if (ok == -1 || Math.abs(dx) > dp(48)) swOn = false;
             }
         }
+        if (act == android.view.MotionEvent.ACTION_UP || act == android.view.MotionEvent.ACTION_CANCEL) swOn = false;
         return super.dispatchTouchEvent(e);
+    }
+
+    void startDrag(android.view.MotionEvent e, float dx) {
+        android.view.MotionEvent cancel = android.view.MotionEvent.obtain(e);
+        cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);
+        super.dispatchTouchEvent(cancel); // the page or row under the finger lets go
+        cancel.recycle();
+        swOn = false;
+        swDrag = true;
+        swX = e.getX();
+        swD = 0;
+        swDir = dx < 0 ? 1 : -1;
+        Layer t = top(tab);
+        swCur = t != null ? t.web : panelOf(tab) != null ? panelOf(tab).view() : null;
+        swTo = swipeTarget(swDir);
+        swNext = swTo >= 0 ? tabView(swTo) : null;
+        if (swNext == swCur) swNext = null;
+        if (swNext != null) {
+            swNext.animate().cancel();
+            swNext.setTranslationX(swDir * content.getWidth());
+            swNext.setVisibility(View.VISIBLE);
+        }
+        if (swCur == null) swDrag = false;
+    }
+
+    void dragTab(android.view.MotionEvent e, int act) {
+        float w = content.getWidth();
+        if (act == android.view.MotionEvent.ACTION_MOVE) {
+            float d = e.getX() - swX;
+            d = swDir > 0 ? Math.min(0, d) : Math.max(0, d); // not past where it started
+            if (swTo < 0) d *= 0.25f; // no tab there: it only gives a little
+            swD = d;
+            swCur.setTranslationX(d);
+            if (swNext != null) swNext.setTranslationX(d + swDir * w);
+            return;
+        }
+        if (act != android.view.MotionEvent.ACTION_UP && act != android.view.MotionEvent.ACTION_CANCEL) return;
+        swDrag = false;
+        float vx = 0;
+        if (swVel != null) {
+            swVel.computeCurrentVelocity(1000);
+            vx = swVel.getXVelocity();
+        }
+        boolean fling = Math.abs(vx) > dp(500) && (vx < 0) == (swDir > 0) && Math.abs(swD) > dp(24);
+        final boolean done = act == android.view.MotionEvent.ACTION_UP && swTo >= 0
+                && (Math.abs(swD) > w / 3 || fling);
+        final float end = done ? -swDir * w : 0;
+        final View cur = swCur, next = swNext;
+        final int to = swTo;
+        long ms = (long) Math.max(120, Math.min(260, Math.abs(end - swD) / w * 300));
+        swBusy = true;
+        cur.animate().translationX(end).setDuration(ms).withEndAction(new Runnable() {
+            @Override public void run() {
+                swBusy = false;
+                if (done) openTab(to);
+                else refresh();
+                cur.setTranslationX(0);
+                if (next != null) next.setTranslationX(0);
+            }
+        }).start();
+        if (next != null) next.animate().translationX(end + swDir * w).setDuration(ms).start();
     }
 
     /** Opens a page on top of the current tab; Back closes it and shows what was under it, unchanged. */
@@ -502,9 +604,20 @@ public class MainActivity extends Activity {
         live(l);
         trim();
         l.web.setTranslationX(content.getWidth() * 0.25f);
-        l.web.animate().translationX(0).setDuration(180).withEndAction(new Runnable() {
+        final WebView slid = l.web;
+        slid.animate().translationX(0).setDuration(180).withEndAction(new Runnable() {
             @Override public void run() { refresh(); }
         }).start();
+        // if anything stops the slide halfway, the page would stay offset with the one under showing
+        ui.postDelayed(new Runnable() {
+            @Override public void run() {
+                Layer t = top(tab);
+                if (t == null || t.web != slid || slid.getTranslationX() == 0f) return;
+                slid.animate().cancel();
+                slid.setTranslationX(0f);
+                refresh();
+            }
+        }, 600);
         // the page under stays visible during the slide; refresh() hides it afterwards
         if (under != null && under.web != null) under.web.setVisibility(View.VISIBLE);
         l.web.setVisibility(View.VISIBLE);
@@ -811,7 +924,7 @@ public class MainActivity extends Activity {
                         web.clearFormData();
                         images.clearAll();
                         SharedPreferences.Editor e = prefs.edit();
-                        for (String k : prefs.getAll().keySet()) if (k.startsWith("profile_")) e.remove(k);
+                        for (String k : prefs.getAll().keySet()) if (k.startsWith("profile_") || k.startsWith("user_")) e.remove(k);
                         e.apply();
                         toast(R.string.data_cleared);
                         resetAll();
@@ -871,8 +984,7 @@ public class MainActivity extends Activity {
     }
 
     void reveal(final WebView v) {
-        v.animate().cancel();
-        v.setAlpha(1f);
+        v.setAlpha(1f); // no animate().cancel(): that stopped a running push slide halfway
     }
 
     /**
@@ -943,6 +1055,11 @@ public class MainActivity extends Activity {
             ui.post(new Runnable() {
                 @Override public void run() { if (owner == visibleWeb()) MainActivity.this.search.show(text, members); }
             });
+        }
+
+        @android.webkit.JavascriptInterface
+        public void swipeOk(boolean ok) {
+            swJs = ok ? 1 : -1; // read by the touch handling of this same touch; no ui.post: that would come late
         }
 
         @android.webkit.JavascriptInterface

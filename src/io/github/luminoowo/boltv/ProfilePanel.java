@@ -228,59 +228,55 @@ final class ProfilePanel implements Panel {
     }
 
     /**
-     * Reloads the signed-in user (name, profile path, photo) from the site's own API, requested by
-     * the page itself (like the site's own request).
+     * Reads the signed-in user (id, name, photo) from a Vinted page the app already shows: the page
+     * carries it in its own data. No request is made for it (the old users/current API is refused).
      */
+    static final String USER_JS = "(function(){var h=document.documentElement.innerHTML;"
+            + "var u=/initialUserState\\\\?\"?:\\{\\\\?\"user\\\\?\"?:\\{([\\s\\S]{0,4000}?)\\}/.exec(h);"
+            + "if(!u)return /initialUserState\\\\?\"?:\\{\\\\?\"user\\\\?\"?:null/.test(h)?'out':null;var b=u[1];"
+            + "var id=/\\\\?\"id\\\\?\":(\\d+)/.exec(b),lo=/\\\\?\"login\\\\?\":\\\\?\"([^\"\\\\]+)/.exec(b);"
+            + "var img=document.querySelector('[data-testid=user-menu-button] img');"
+            + "return JSON.stringify({id:id&&id[1],login:lo&&lo[1],photo:img&&!/empty-state|\\.svg/.test(img.src)?img.src:null})})()";
+
     void refreshUser() {
         final String m = a.market;
-        final android.content.Context app = a.getApplicationContext();
         android.webkit.WebView w = a.anyVintedWeb();
-        if (w == null) return; // asked from the site's own page
-        final WebFetch f = WebFetch.on(w, Notifier.headers(app, m));
-        new Thread(new Runnable() {
-            @Override public void run() {
-                String js = f.get("https://www.vinted." + m + "/api/v2/users/current");
-                String login = "", path = "", photo = null;
-                try {
-                    JSONObject u = js == null ? null : new JSONObject(js).optJSONObject("user");
-                    if (u != null) {
-                        login = u.optString("login");
-                        path = u.optString("path");
-                        JSONObject p = u.optJSONObject("photo");
-                        if (p != null) {
-                            photo = p.optString("url", null);
-                            JSONArray th = p.optJSONArray("thumbnails");
-                            for (int i = 0; th != null && i < th.length(); i++) {
-                                JSONObject t = th.getJSONObject(i);
-                                if ("thumb100".equals(t.optString("type"))) photo = t.optString("url", photo);
-                            }
-                        }
-                    }
-                } catch (Exception ignored) { }
-                if (js != null) {
-                    prefs().edit().putString("user_login_" + m, login).putString("user_path_" + m, path).apply();
-                    if (path.length() > 0) prefs().edit().putString("profile_" + m, path).apply();
+        if (w == null) return;
+        w.evaluateJavascript(USER_JS, new android.webkit.ValueCallback<String>() {
+            @Override public void onReceiveValue(String v) {
+                if ("\"out\"".equals(v)) { // signed out: forget the cached user
+                    prefs().edit().remove("user_login_" + m).remove("user_path_" + m).apply();
+                    showUser();
+                    return;
                 }
-                Bitmap bmp = null;
-                if (photo != null && photo.startsWith("https://")) {
-                    try {
-                        InputStream in = new URL(photo).openStream();
-                        bmp = BitmapFactory.decodeStream(in);
-                        in.close();
-                    } catch (Exception ignored) { }
-                }
-                final Bitmap b = bmp;
-                a.ui.post(new Runnable() {
+                JSONObject u = null;
+                try { u = new JSONObject(new org.json.JSONTokener(v).nextValue().toString()); } catch (Exception ignored) { }
+                if (u == null || u.optString("id", "").length() == 0 || u.isNull("id")) return;
+                final String login = u.optString("login", ""), path = "/member/" + u.optString("id");
+                prefs().edit().putString("user_login_" + m, login).putString("user_path_" + m, path)
+                        .putString("profile_" + m, path).apply();
+                showUser();
+                final String photo = u.isNull("photo") ? null : u.optString("photo", null);
+                if (photo == null || !photo.startsWith("https://")) return;
+                new Thread(new Runnable() {
                     @Override public void run() {
-                        showUser();
-                        if (b != null) {
-                            avatar.setImageTintList(null);
-                            avatar.setPadding(0, 0, 0, 0);
-                            avatar.setImageBitmap(b);
-                        }
+                        Bitmap bmp = null;
+                        try {
+                            InputStream in = new URL(photo).openStream();
+                            bmp = BitmapFactory.decodeStream(in);
+                            in.close();
+                        } catch (Exception ignored) { }
+                        final Bitmap b = bmp;
+                        if (b != null) a.ui.post(new Runnable() {
+                            @Override public void run() {
+                                avatar.setImageTintList(null);
+                                avatar.setPadding(0, 0, 0, 0);
+                                avatar.setImageBitmap(b);
+                            }
+                        });
                     }
-                });
+                }).start();
             }
-        }).start();
+        });
     }
 }

@@ -75,7 +75,7 @@
     <string name="s_third_party_sub">Some payment and sign-in pages need them</string>
     <string name="s_external">Open other websites in your browser</string>
     <string name="s_swipe">Swipe between tabs</string>
-    <string name="s_swipe_sub">A quick sideways swipe goes to the next or previous tab (Sell is skipped)</string>
+    <string name="s_swipe_sub">Drag sideways to move to the next or previous tab (Sell is skipped)</string>
     <string name="s_external_sub">When off, they open inside boltV</string>
     <string name="s_notifications">Notifications</string>
     <string name="s_notify">New messages and notifications</string>

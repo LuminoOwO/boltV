@@ -1,0 +1,13 @@
+{
+  "name": "Infinite scroll",
+  "description": "Loads more items as you near the end of a list, instead of \"See more\" or page numbers.",
+  "enabled": true,
+  "settings": [
+    {"type": "info", "text": "More items load only while you scroll near the end of the list, one batch at a time: what a tap on \"See more\" or the next page number would load."},
+    {"type": "switch", "key": "home", "title": "Home", "sub": "Instead of \"See more\" at the end of the feed", "default": true},
+    {"type": "switch", "key": "search", "title": "Search and categories", "sub": "The next page joins the list instead of page numbers", "default": true},
+    {"type": "choice", "key": "limit", "title": "Pause after", "default": "10",
+     "options": [{"value": "5", "title": "5 loads"}, {"value": "10", "title": "10 loads"}, {"value": "25", "title": "25 loads"}, {"value": "0", "title": "Never"}],
+     "sub": "Then a \"Show more\" button continues"}
+  ]
+}

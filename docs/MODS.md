@@ -10,6 +10,7 @@ The app's optional looks are built-in mods themselves (`assets/mods/`), so each 
 | `app-look` | search on top without the logo row; no footer, app banners or breadcrumbs; no search bar on the sell form, inbox, notifications and item pages; a title bar with Back on other pages |
 | `hide-ads` | hides ad slots (ad requests are blocked by the app either way) |
 | `inbox-tabs` | "Messages \| Notifications" tabs at the top of the inbox |
+| `infinite-scroll` | more items load as you near the end of a list: taps Home's "See more" for you, and adds the next page of a search or category under the list (one load at a time, only near the end, "Show more" after a number of loads) |
 | `item-page` | the app's item page: 3:4 swipeable photos with dots, a top bar (Back, Share, Report), the details in the app's order, member's/similar items as tabs |
 | `search-page` | search results with a Back arrow and quick filter chips (Size, Brand, Condition, Colour, Price) |
 | `shoe-sizes` | off by default: hides shoes (items in men's/women's shoe categories, never clothes) in sizes you didn't pick, for all brands or per brand; can preset the site's own size filter in searches |
@@ -94,7 +95,7 @@ Errors are caught per mod and logged to the console as `boltV mod <id>:`.
 
 - Mods run with the page's rights on Vinted pages. The page also has `window.boltvApp`, the app's
   small bridge: `open(url)` (a Vinted link as its own page), `back()`, `share(url, title)` (Android's
-  share sheet), `photos(json, index)` (the photo viewer), `swipeTab(dir)`, `search(text, members)` (the search page) and `preload(url)`/`cancelPreload()`. It
+  share sheet), `photos(json, index)` (the photo viewer), `swipeTab(dir)` (moves to the next or previous tab at once, if the setting is on), `swipeOk(bool)` (used by the app itself), `search(text, members)` (the search page) and `preload(url)`/`cancelPreload()`. It
   only acts for the page on screen and only for https Vinted links. Still, only install mods you
   have read or trust: a mod can do anything the signed-in website can.
 - A mod must not touch checkout, payment or sign-in flows, captchas or Vinted's bot protection.

@@ -8,6 +8,16 @@
 - **Recent searches can be deleted:** the × on each one, or "Clear all". They're kept on the
   device per Vinted site (up to 25), and remember the filters you set on the results page.
 
+- New mod **Infinite scroll** (on by default): more items load as you near the end of the list,
+  instead of "See more" on Home and page numbers in search and categories. One load at a time and
+  only while the end is near; after 10 loads (a setting) a "Show more" button goes on.
+- **Swipe between tabs follows your finger:** the page moves with it and the next tab slides in
+  beside it; let go past a third of the screen (or flick) to switch, otherwise it slides back.
+- Fix: a page could stay stuck halfway after opening it (the page under it showing at the
+  side), e.g. in the account settings.
+- Fix: "View my listings" on Profile went back to Home. Your profile is now read from the page
+  the site already shows (the request the app used before is refused by the site now).
+
 ## 1.3.0 (2026-12-15)
 - **Add mods in the app:** boltV settings → Mods → "Add a mod from a file" (.zip) or "from a
   folder". Mods you added have "Remove this mod" on their page.

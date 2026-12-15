@@ -220,7 +220,7 @@
       "type": "switch",
       "key": "lookup",
       "title": "Look up unknown items",
-      "sub": "Cards don't show the category, so items with a shoe-like size are checked one at a time, like opening them (about 0.3 MB each). Off: only items from shoe categories and items you opened are filtered.",
+      "sub": "Cards don't show the category, so items with a shoe-like size are checked one at a time, like opening them (a few hundred KB each). Off: only items from shoe categories and items you opened are filtered.",
       "default": true
     },
     {

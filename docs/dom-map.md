@@ -76,7 +76,7 @@ and `WebFetch.java` replays it from a WebView, so the app's requests match the s
 | Language | `[data-testid=language-selector-button]` | hidden |
 | Search bar | `[data-testid=search-text]` (×2, one hidden desktop copy) | |
 | Search input | `[data-testid=search-text--input]`, `input#search_text` | use `:visible`/first visible |
-| Search type ("Katalog" ▾) | `[data-testid=search-bar-search-type]` | items / members / help |
+| Search type ("Catalogue" ▾) | `[data-testid=search-bar-search-type]` | items / members / help |
 | Clear search | `[data-testid=search-text--clear-button]` | |
 | Category tabs | `nav[data-testid=nav-tabs]`, items `[data-testid^=first-category-]` | |
 | App banner | `[data-testid=app-banner-wrapper]`, `…-close-button`, `…-open-button` | hidden |
@@ -120,12 +120,12 @@ The grid is already two columns at phone width.
 | Photos | `[data-testid=item-photo-N]`, `[data-testid=item-photo-N--img]` (grid collage, not a carousel) |
 | Favourite | `button[data-testid=favourite-button]` |
 | Breadcrumbs | `ul:has(> li > a[data-testid=breadcrumb])` (hidden) |
-| Report | `a[data-testid=item-report-button]` (kept) |
+| Report | `a[data-testid=item-report-button]` (hidden; the item bar's menu clicks it) |
 | Summary | `[data-testid=item-page-summary-plugin]` |
 | Price | `[data-testid=item-price]`, `[data-testid=item-sidebar-price-container]` |
 | Attributes | `[data-testid=item-attributes-<brand_menu_button,size_familiar,status,color,upload_date>]` |
 | Shipping | `[data-testid=item-shipping-banner]`, price `[data-testid=item-shipping-banner-price]` |
-| Message seller | `a[data-testid=ask-seller-button]` |
+| Message seller | `button[data-testid=ask-seller-button]` (hidden; a copy in the seller card clicks it) |
 | Buyer protection | `[data-testid=buyer-protection-information-block]` |
 | Seller | `[data-testid=profile-username]`, `[data-testid=user-info-details]` |
 | Legal notes | `[data-testid=item-transparency-law]` |
@@ -134,6 +134,25 @@ The grid is already two columns at phone width.
 
 The sticky action bar already exists and sits at the bottom of the WebView, so it lands right
 above the native nav.
+
+Layout (mobile), as the `item-page` mod flattens it: `section.item-main` > photos, a breadcrumb
+cell with the report button, then a DIV > `item-page-sidebar-content` > [main card (Cell >
+`box--item-details` > `details-list--main-info` [summary, `details-list--pricing`, in-demand
+`[data-testid=high_demand_signal_info]`, `details-list--details` table] + `details-list__info`
+[description cell, `translation-control`, shipping banner, `details-list--actions`]), buyer
+protection card, seller card (profile link, badge cell `.u-phones-only`, last seen, Follow)],
+`item-transparency-law`. The wrappers get `display: contents` and the blocks `order`. Then
+`.item-feed`: Member's items header (`item-page-other_user_items_header-plugin`), bundle card
+`[data-testid=buy-bundle-banner]`, grid; Similar items header and grid.
+
+## Filters (search results)
+
+| Element | Selector |
+|---|---|
+| Filters button | `button[data-testid=trigger]` |
+| Filter list | `[data-testid=modal]` (ReactModal), sections `.web_ui__Cell__navigating` with `.web_ui__Cell__title` (Sort by, Category, Size, Brand, Condition, Colour, Price, Material) |
+| Close / clear / apply | `[data-testid=modal-navigation-prefix]`, "Clear all", `[data-testid=filter-selection-button]` |
+| Save search | `[data-testid=catalog-search-save-button]` |
 
 ## Auth (`/member/register/select_type`, `/member/login`)
 

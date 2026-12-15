@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.2.0 (2026-12-15)
+- **Back keeps the page under it.** Every page you open is its own layer, so Back shows the page
+  as you left it (same Home feed, same scroll position) instead of loading new items. Each tab
+  keeps its own pages; the pages are restored after Android closes the app in the background.
+- **Native full-screen photo viewer** for item photos: uses the whole screen, swipe between
+  photos, pinch or double-tap to zoom, swipe down or Back to close.
+- **Item page like the app:** 3:4 photos with dots, a top bar over the photo with Back and a menu
+  (Share, Report) that turns solid with the title as you scroll, the details in the app's order
+  (summary and price, description, seller with a small "Ask seller", buyer protection, postage),
+  Member's items | Similar items tabs, and "Vinted protects every purchase" under the buy buttons.
+- **Search results like the app:** a Back arrow beside the search field and quick filter chips
+  (Size, Brand, Condition, Colour, Price) that open the filter list at that section.
+- Other pages (favourites, orders, balance, settings, help, member profiles) get a title bar with
+  Back instead of the search field.
+- Profile menu like the app: thin outline icons, Personalisation, Cookie settings and Our platform
+  rows, and the legal links at the bottom.
+- The bottom bar is as tall as the app's (52 dp).
+- **Speed and storage** settings: photos are downloaded in parallel by the app (as fast as the
+  official app) and kept for the session only by default, deleted when you close the app; or
+  keep them on the device (100 MB to 1 GB) or turn the photo cache off. Keep site files between
+  sessions (on by default), prepare pages while your finger rests on an item (on by default),
+  and clear the cache with the space used shown.
+- **Mod settings:** mods can have their own settings pages (switches, choices, chip grids, lists
+  with brand search). See docs/MODS.md.
+- New mod **Shoe sizes** (off by default): pick your men's and women's shoe sizes, for all brands
+  and per brand; shoes in other sizes are hidden (or faded) on Home and, if you want, in search.
+  In shoe categories the site's own size filter is preset once, so you can still change it.
+- New mod **Real price** (off by default): prices with the cheapest shipping (and the buyer fee)
+  added. Item pages are exact; on item cards an estimate from shipping prices seen before is
+  marked with ≈ and a dashed underline (tap it for an explanation), or can be looked up exactly.
+- **Update check** (off by default, About section): asks GitHub once a day whether there is a
+  newer release.
+- Versioning: the versionCode grows with every commit, and builds between releases are named
+  `1.2.0-dev.N`, so every newer build installs as an update.
+
 ## 1.1.0 (2026-12-14): first release as boltV
 - boltV settings are a native page in the app's style instead of a popup: grouped sections,
   switches for on/off settings, pages with choices for the Vinted site, check interval and

@@ -2,7 +2,7 @@
 
 # boltV
 
-A tiny, privacy-focused Android client for Vinted, under 100 KB instead of a 125 MB APK
+A tiny, privacy-focused Android client for Vinted, under 200 KB instead of a 125 MB APK
 (about 480 MB installed). It wraps the Vinted mobile website in a native shell. The shell
 blocks ads and trackers, adds a native bottom navigation, and restyles the site to feel
 like a native app.
@@ -19,8 +19,16 @@ Updates only install over a build signed with that key.
 
 ## Features
 - Looks like the official app: native bottom navigation (Home, Browse, Sell, Inbox, Profile;
-  long-press Home to reload), search on top, Messages | Notifications tabs in the inbox,
-  swipeable full-width item photos
+  long-press Home to reload), search on top, Messages | Notifications tabs in the inbox, the app's
+  item page (3:4 photos with dots, Back/Share/Report bar, member's/similar items tabs), quick
+  filter chips on search results
+- **Back keeps the page under it**: every opened page is its own layer, so going back shows the
+  page exactly as you left it (same items, same scroll position), also after Android closed the app
+- Native **full-screen photo viewer**: swipe, pinch or double-tap to zoom, swipe down to close
+- **Speed and storage**: photos are downloaded in parallel and kept for the session (deleted when
+  you close the app) or kept on the device up to a size you choose; site files can be kept or
+  cleared; pages can be prepared while your finger rests on an item
+- **Update check** (off by default): asks GitHub once a day whether a newer release exists
 - Native **Browse** (category tiles and lists, from the site's own category tree) and **Profile**
   (favourites, balance, orders, settings, help, …) screens
 - **Notifications without Google push** (Vinted's push only reaches its own app): a background
@@ -28,7 +36,9 @@ Updates only install over a build signed with that key.
   every page load, from a hidden WebView with the site's own headers, and pauses after any refusal.
   The Inbox badge reads the site's own requests and sends nothing extra
 - **Mods:** the optional looks are mods you can switch off, and you can add your own CSS/JS mods
-  (`docs/MODS.md`)
+  (`docs/MODS.md`). Mods can have their own settings pages. Built in, off by default:
+  **Shoe sizes** (hide shoes in sizes you don't wear, per brand, men's and women's) and
+  **Real price** (prices with the cheapest shipping added; estimates marked with ≈)
 - **boltV settings**, a native page (Profile → boltV settings, or long-press Profile): Vinted
   site, automatic "necessary cookies only" consent, third-party cookies, opening other websites
   in the browser, notifications and how often they are checked, colours, mods on/off, clearing
@@ -51,8 +61,9 @@ Updates only install over a build signed with that key.
 adb install -r build/boltv.apk
 ```
 Requirements: Java 17+, curl, unzip, zip. minSdk 29, targetSdk 34, package `io.github.luminoowo.boltv`.
-The version comes from `VERSION` (`1.2.3` becomes versionCode 10203). The build fails if the
-APK goes over 100 KB.
+The version comes from `VERSION`. The versionCode is 20000 plus the number of commits, so every
+build installs over the one before; builds not exactly at the release tag are named
+`<version>-dev.<commits>`. The build fails if the APK grows over 300 KB (a bloat check).
 
 Release build (the keystore stays outside the repo):
 ```bash

@@ -7,10 +7,13 @@ The app's optional looks are built-in mods themselves (`assets/mods/`), so each 
 
 | id | What it does |
 |---|---|
-| `app-look` | search on top without the logo row; no footer, app banners or breadcrumbs; no search bar on the sell form, inbox, notifications and item pages |
+| `app-look` | search on top without the logo row; no footer, app banners or breadcrumbs; no search bar on the sell form, inbox, notifications and item pages; a title bar with Back on other pages |
 | `hide-ads` | hides ad slots (ad requests are blocked by the app either way) |
 | `inbox-tabs` | "Messages \| Notifications" tabs at the top of the inbox |
-| `item-page` | swipeable full-width photos and edge-to-edge details on item pages |
+| `item-page` | the app's item page: 3:4 swipeable photos with dots, a top bar (Back, Share, Report), the details in the app's order, member's/similar items as tabs |
+| `search-page` | search results with a Back arrow and quick filter chips (Size, Brand, Condition, Colour, Price) |
+| `shoe-sizes` | off by default: hides shoes in sizes you didn't pick, for all brands or per brand (men's and women's grids); can preset the site's own size filter in searches |
+| `real-price` | off by default: adds the cheapest shipping to prices; estimates (from shipping prices seen before) are marked with ≈ |
 
 Turn mods on or off under **Profile → boltV settings → Mods** (or long-press the Profile
 tab). The page reloads with the new set.
@@ -19,7 +22,7 @@ tab). The page reloads with the new set.
 
 ```
 <id>/
-  mod.json   required  {"name": "...", "description": "...", "enabled": true}
+  mod.json   required  {"name": "...", "description": "...", "enabled": true, "settings": [...]}
   mod.css    optional  added to the app's stylesheet
   mod.js     optional  run on every page pass (see below)
 ```
@@ -27,6 +30,23 @@ tab). The page reloads with the new set.
 - `id`: lowercase letters, digits and `-`, up to 41 characters.
 - `enabled` is the default for built-in mods. Mods you add yourself always start off.
 - Order: built-in mods by id, then user mods by id. Later CSS wins on equal specificity.
+
+## Settings
+
+A mod can have its own settings page in the app. `settings` in `mod.json` is a list of entries;
+each value entry has a `key`, a `title` and optionally a `default` and a `sub` line. Values are stored
+by the app and handed to the mod as `boltv.settings` (an object keyed by `key`).
+
+| type | shows | value |
+|---|---|---|
+| `section` | a section heading (`title`) | — |
+| `info` | a line of explanation (`text`) | — |
+| `switch` | an on/off row | `true` / `false` |
+| `choice` | a page with one choice of `options` (`[{"value": ..., "title": ..., "sub": ...}]`) | the chosen `value` |
+| `multi` | a grid of chips (`options` as strings, `columns`; `short` names it in summaries), with "Clear selection" | list of strings |
+| `list` | a list of entries added with `add`; `source: "brands"` searches the site's brands (`search_hint`); each entry has its own `fields` (any of the types above) | list of objects |
+
+See `assets/mods/shoe-sizes/mod.json` for a full example.
 
 ## Adding your own
 
@@ -62,14 +82,17 @@ Errors are caught per mod and logged to the console as `boltV mod <id>:`.
 | `boltv.page` | the page kind (as in `data-boltv-page`) |
 | `boltv.dark` | `true` in dark mode |
 | `boltv.version` | the app version, e.g. `"1.1.0"` |
-| `boltv.texts` | the app's own UI strings (`inbox`, `messages`, `notifications`) |
+| `boltv.texts` | the app's own UI strings (`inbox`, `messages`, `notifications`, `share`, `report`, `back`, `more`, `description`, `protects`) |
+| `boltv.settings` | this mod's settings values (see Settings) |
 | `boltv.once(key, fn)` | runs `fn` once per document |
 
 ## Rules
 
-- Mods run with the page's rights on Vinted pages and nothing more: there is no bridge to the app
-  and no access to other sites. Still, only install mods you have read or trust: a mod can do
-  anything the signed-in website can.
+- Mods run with the page's rights on Vinted pages. The page also has `window.boltvApp`, the app's
+  small bridge: `open(url)` (a Vinted link as its own page), `back()`, `share(url, title)` (Android's
+  share sheet), `photos(json, index)` (the photo viewer) and `preload(url)`/`cancelPreload()`. It
+  only acts for the page on screen and only for https Vinted links. Still, only install mods you
+  have read or trust: a mod can do anything the signed-in website can.
 - A mod must not touch checkout, payment or sign-in flows, captchas or Vinted's bot protection.
 - Built-in mods follow the project's rules: no assets taken from the official app, no tracking,
   no third-party code.

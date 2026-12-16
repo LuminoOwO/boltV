@@ -47,8 +47,16 @@ final class ProfilePanel implements Panel {
             {R.string.p_app_settings, R.drawable.ic_p_tune, null},
             {R.string.p_cookies, R.drawable.ic_p_cookie, "/cookie-policy"},
             {R.string.p_about, R.drawable.ic_p_info, "/about"},
+            {R.string.p_legal, R.drawable.ic_p_legal, "/impressum"},
             {R.string.p_platform, R.drawable.ic_p_platform, "/our-platform"},
     };
+
+    /** Markets whose site has a legal information page (Impressum), as the app's "Legal information". */
+    static final java.util.Set<String> LEGAL = new java.util.HashSet<String>(java.util.Arrays.asList("de", "at"));
+
+    /** Values shown on rows, read from the site's account menu: path → value or badge view. */
+    final java.util.HashMap<String, TextView> values = new java.util.HashMap<String, TextView>();
+    final java.util.HashMap<String, TextView> badges = new java.util.HashMap<String, TextView>();
 
     /** The small links under the menu. */
     static final Object[][] FOOTER = {
@@ -130,6 +138,7 @@ final class ProfilePanel implements Panel {
                 first = true;
                 continue;
             }
+            if ("/impressum".equals(r[2]) && !LEGAL.contains(a.market)) continue;
             if (!first) {
                 View line = new View(a);
                 line.setBackgroundColor(a.getColor(R.color.divider));
@@ -185,6 +194,27 @@ final class ProfilePanel implements Panel {
         TextView t = label(a.getString(labelRes), iconRes == 0 ? 15 : 16, text);
         Ui.font(t, Ui.MEDIUM);
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (path != null) {
+            // a value on the right ("€0.00") or a badge ("Action needed"), as the site's account menu shows them
+            TextView v = label("", 14, muted);
+            Ui.font(v, Ui.REGULAR);
+            v.setVisibility(View.GONE);
+            LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(-2, -2);
+            vl.leftMargin = a.dp(12);
+            vl.rightMargin = a.dp(4);
+            r.addView(v, vl);
+            values.put(path, v);
+            TextView b = label("", 12, a.getColor(R.color.page_bg));
+            Ui.font(b, Ui.MEDIUM);
+            GradientDrawable pill = new GradientDrawable();
+            pill.setCornerRadius(a.dp(12));
+            pill.setColor(a.accent);
+            b.setBackground(pill);
+            b.setPadding(a.dp(8), a.dp(2), a.dp(8), a.dp(3));
+            b.setVisibility(View.GONE);
+            r.addView(b, new LinearLayout.LayoutParams(-2, -2) {{ leftMargin = a.dp(12); rightMargin = a.dp(4); }});
+            badges.put(path, b);
+        }
         ImageView chev = new ImageView(a);
         chev.setImageResource(R.drawable.ic_p_chevron);
         chev.setImageTintList(ColorStateList.valueOf(muted));
@@ -213,6 +243,69 @@ final class ProfilePanel implements Panel {
         view.setVisibility(View.VISIBLE);
         showUser();
         refreshUser();
+        readMenu();
+    }
+
+    /** The site's account menu, opened and closed again on a hidden page, keeps what it showed in window.__boltvMenu. */
+    static final String MENU_JS = "(function(){var m=document.querySelector('[data-testid=user-menu-button]');if(!m)return 0;"
+            + "var before=new Set([].slice.call(document.querySelectorAll('a')));m.click();setTimeout(function(){var o={};"
+            + "[].forEach.call(document.querySelectorAll('a[href]'),function(l){if(before.has(l))return;var t=[];"
+            + "var w=document.createTreeWalker(l,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){var x=n.nodeValue.trim();if(x)t.push(x)}"
+            + "var p=l.getAttribute('href').replace(/^https?:\\/\\/[^/]+/,'').replace(/\\?.*/,'');o[p]=t.slice(1)});"
+            + "o.__lang=document.documentElement.lang;window.__boltvMenu=o;if(document.querySelector('a[href=\"/my_orders\"]'))m.click()},700);return 1})()";
+
+    /** Balance and the Settings badge, as the site's account menu shows them (cached for the next start). */
+    void readMenu() {
+        final String m = a.market;
+        showMenu(prefs().getString("menu_" + m, null));
+        final android.webkit.WebView w = a.anyVintedWeb();
+        if (w == null || prefs().getString("user_login_" + m, "").length() == 0) return;
+        w.evaluateJavascript("window.__boltvMenu=null;" + MENU_JS, new android.webkit.ValueCallback<String>() {
+            @Override public void onReceiveValue(String started) {
+                if ("1".equals(started)) pollMenu(w, m, 0);
+            }
+        });
+    }
+
+    /** The hidden page runs its timers slowly: asks for the menu's texts until they are there. */
+    void pollMenu(final android.webkit.WebView w, final String m, final int n) {
+        a.ui.postDelayed(new Runnable() {
+            @Override public void run() {
+                w.evaluateJavascript("JSON.stringify(window.__boltvMenu||null)", new android.webkit.ValueCallback<String>() {
+                    @Override public void onReceiveValue(String v) {
+                        String json = null;
+                        try { json = (String) new org.json.JSONTokener(v).nextValue(); } catch (Exception ignored) { }
+                        if (!m.equals(a.market)) return;
+                        if (json == null || json.equals("null")) {
+                            if (n < 10) pollMenu(w, m, n + 1);
+                            return;
+                        }
+                        prefs().edit().putString("menu_" + m, json).apply();
+                        showMenu(json);
+                    }
+                });
+            }
+        }, 400);
+    }
+
+    void showMenu(String json) {
+        JSONObject o = null;
+        try { if (json != null) o = new JSONObject(json); } catch (Exception ignored) { }
+        // Balance: its amount on the right. Settings: the badge ("Action needed")
+        setText(values.get("/wallet/balance"), first(o, "/wallet/balance"));
+        setText(badges.get("/settings/profile"), first(o, "/settings/profile"));
+        setText(badges.get("#settings"), first(o, "/settings/profile"));
+    }
+
+    static String first(JSONObject o, String path) {
+        JSONArray t = o == null ? null : o.optJSONArray(path);
+        return t == null || t.length() == 0 ? null : t.optString(0, null);
+    }
+
+    static void setText(TextView t, String s) {
+        if (t == null) return;
+        t.setText(s == null ? "" : s);
+        t.setVisibility(s == null || s.length() == 0 ? View.GONE : View.VISIBLE);
     }
 
     @Override public void hide() {

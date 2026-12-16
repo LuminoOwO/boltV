@@ -11,7 +11,7 @@
     <string name="p_listings">View my listings</string>
     <string name="p_sign_in">Sign up or log in</string>
     <string name="p_sign_in_sub">To buy, sell and message</string>
-    <string name="p_favourites">Favourite items</string>
+    <string name="p_favourites">Favourite Items</string>
     <string name="p_balance">Balance</string>
     <string name="p_orders">My orders</string>
     <string name="p_bundles">Bundle discounts</string>
@@ -23,6 +23,7 @@
     <string name="p_personal">Personalisation</string>
     <string name="p_cookies">Cookie settings</string>
     <string name="p_platform">Our platform</string>
+    <string name="p_legal">Legal information</string>
     <string name="p_pro_terms">Vinted Pro Terms and Conditions</string>
     <string name="p_about">About Vinted</string>
     <string name="p_privacy">Privacy Centre</string>
@@ -47,6 +48,8 @@
     <string name="v_push">Push notifications</string>
     <string name="v_email">Email notifications</string>
     <string name="v_dark">Dark mode</string>
+    <string name="v_language_head">Your app\'s language</string>
+    <string name="v_language">Language</string>
     <string name="v_privacy">Privacy settings</string>
     <string name="v_logout">Log out</string>
     <string name="v_logout_q">Log out of Vinted on this phone?</string>

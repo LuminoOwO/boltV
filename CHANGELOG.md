@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.2 (2026-12-16)
+- Profile like the app's: Balance shows your balance on the right, Settings shows "Action needed"
+  when the site asks for something (as the site's own account menu shows them), a Legal
+  information row (Impressum, where the site has one) and "Favourite Items" spelled as in the app.
+- Settings: a Language row ("Your app's language") showing the site's language; it opens Edit
+  profile at its Language field.
+- Home: "Shipping fees will be added at checkout" is a bar at the bottom of the screen, as in the
+  app, instead of a box above the items.
+
 ## 1.6.1 (2026-12-16)
 - Settings look like the official app's: the Inter typeface (as in the app), the app's toggles
   and radio buttons, grey group names, dark bands between groups, short values on the right of a

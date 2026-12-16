@@ -52,8 +52,17 @@ function run() {
     }
   }
 }
-window.__boltvPageBar = run;
-run();
+// Settings → Language opens Edit profile here: its Language field, in view and focused
+function language() {
+  if (location.hash !== '#boltv-language') return;
+  var sel = d.getElementById('language');
+  if (!sel || sel.dataset.boltvShown) return;
+  sel.dataset.boltvShown = '1';
+  sel.scrollIntoView({ block: 'center' });
+  sel.focus({ preventScroll: true });
+}
+window.__boltvPageBar = function () { run(); language(); };
+window.__boltvPageBar();
 boltv.once('app-look', function () {
   // the title changes after soft navigation
   var tt = d.querySelector('title');

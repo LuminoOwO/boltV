@@ -95,3 +95,11 @@ html[data-boltv-page="settings"] nav[class*="_sidebar"] ~ div > .web_ui__Label__
 /* the page's Save button: the check mark in the title bar does it (mod.js) */
 html[data-boltv-page="settings"] .web_ui__Cell__transparent:has([data-testid$="settings--save-button"]) { display: none !important; }
 #boltv-pagebar .ok { margin-right: 6px; }
+/* "Shipping fees will be added at checkout": a bar at the bottom of the screen, as in the app */
+[data-testid="dismissible-sticky-banner"] { position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+  top: auto !important; z-index: 30 !important; margin: 0 !important; }
+[data-testid="dismissible-sticky-banner"] [data-testid="shipping-fees-applied-banner"] { border: 0 !important; border-radius: 0 !important;
+  box-shadow: 0 -1px 0 rgba(var(--greyscale-level-4), .9) !important; background: rgb(var(--greyscale-level-6)) !important; width: 100% !important; }
+html:has([data-testid="dismissible-sticky-banner"]) body { padding-bottom: 56px !important; }
+/* the space it left above the feed */
+[data-testid="dismissible-sticky-banner"] + .web_ui__Spacer__horizontal { height: 8px !important; }

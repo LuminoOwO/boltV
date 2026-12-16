@@ -211,6 +211,10 @@ final class SettingsPanel {
         section(c, R.string.s_notifications, false);
         nav(c, a.getString(R.string.v_push), null, new Runnable() { @Override public void run() { pushPage(); } });
         site(c, R.string.v_email, "/settings/subscriptions");
+        section(c, a.getString(R.string.v_language_head), false);
+        nav(c, a.getString(R.string.v_language), siteLanguage(), new Runnable() {
+            @Override public void run() { openSite("/settings/profile#boltv-language"); }
+        });
         section(c, (String) null, false);
         nav(c, a.getString(R.string.v_dark), a.getString(darkTitle()), new Runnable() { @Override public void run() { darkPage(); } });
         section(c, (String) null, false);
@@ -230,6 +234,14 @@ final class SettingsPanel {
         View rest = new View(a);
         rest.setBackgroundColor(a.getColor(R.color.gap));
         c.addView(rest, new LinearLayout.LayoutParams(-1, 0, 1f));
+    }
+
+    /** The site's language ("EN"), as the Profile page last saw it. */
+    String siteLanguage() {
+        try {
+            String l = new org.json.JSONObject(prefs().getString("menu_" + a.market, "{}")).optString("__lang", "");
+            return l.length() >= 2 ? l.substring(0, 2).toUpperCase(java.util.Locale.ROOT) : null;
+        } catch (Exception e) { return null; }
     }
 
     void site(LinearLayout col, int titleRes, final String path) {

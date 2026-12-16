@@ -45,7 +45,7 @@ EOF
 "$AAPT2" link -I "$ANDROID_JAR" --manifest AndroidManifest.xml \
   --min-sdk-version 29 --target-sdk-version 34 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
-  -A assets --java build/gen -o build/apk/unsigned.apk build/flat/res.zip
+  -0 ttf -A assets --java build/gen -o build/apk/unsigned.apk build/flat/res.zip
 
 javac -nowarn -Xlint:-options -source 8 -target 8 -encoding UTF-8 \
   -bootclasspath "$ANDROID_JAR" -d build/classes \
@@ -70,4 +70,5 @@ cp build/out/*.apk "$OUT"
 SIZE=$(stat -c %s "$OUT")
 echo "$OUT  $VERSION_NAME ($VERSION_CODE)  $SIZE bytes"
 # No hard budget any more, but stay lean: this flags accidental bloat (e.g. an image asset).
-[ "$SIZE" -lt 307200 ] || { echo "APK is over 300 KB: something got bloated" >&2; exit 1; }
+# the Inter font (assets/fonts, ~230 KB) is most of it
+[ "$SIZE" -lt 614400 ] || { echo "APK is over 600 KB: something got bloated" >&2; exit 1; }

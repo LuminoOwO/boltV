@@ -1,9 +1,15 @@
 // A title bar with Back on pages the app shows that way (not Home, search, item, sell or inbox pages).
 var d = document, h = d.documentElement, app = window.boltvApp;
-var BACK = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M20 11.25H6.56l5.97-5.97-1.06-1.06L3.69 12l7.78 7.78 1.06-1.06-5.97-5.97H20z"/></svg>';
+var BACK = '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M20.5 12H3.75M10.75 5l-7 7 7 7"/></svg>';
+var CHECK = '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M4.5 12.5l5 5 10-11"/></svg>';
+var SAVE = '[data-testid$="settings--save-button"]';
 var OWN = { home: 1, search: 1, catalog: 1, item: 1, sell: 1, inbox: 1, notifications: 1 };
 
-function title() { return d.title.replace(/\s*[|·–-]\s*Vinted\s*$/i, ''); }
+function title() {
+  // the site's settings pages: the app's names ("Postage", not the tab title "My Settings")
+  var t = boltv.texts && boltv.texts.titles && boltv.texts.titles[location.pathname.replace(/\/$/, '')];
+  return t || d.title.replace(/\s*[|·–-]\s*Vinted\s*$/i, '');
+}
 function run() {
   var on = !OWN[boltv.page] && !!d.body, bar = d.getElementById('boltv-pagebar');
   h.classList.toggle('boltv-titled', on);
@@ -18,6 +24,14 @@ function run() {
   }
   var t2 = title(), el = bar.querySelector('.t');
   if (el.textContent !== t2) el.textContent = t2;
+  // settings pages that save (profile, account): the app's check mark in the bar, for the page's Save
+  var save = boltv.page === 'settings' && d.querySelector(SAVE), ok = bar.querySelector('.ok');
+  if (save && !ok) {
+    ok = d.createElement('button'); ok.type = 'button'; ok.className = 'ok'; ok.innerHTML = CHECK;
+    ok.setAttribute('aria-label', save.textContent.trim() || 'Save');
+    ok.onclick = function () { var s = d.querySelector(SAVE); if (s) s.click(); };
+    bar.appendChild(ok);
+  } else if (!save && ok) ok.remove();
   // a logo-only header row under the bar (e.g. checkout): the bar replaces it
   var hs = d.querySelectorAll('header');
   for (var i = 0; i < hs.length; i++) {
@@ -28,6 +42,15 @@ function run() {
   // the page's own heading repeats the bar's title
   var h1 = d.querySelector('#content h1');
   if (h1 && h1.textContent.trim() === t2 && h1.style.display !== 'none') h1.style.display = 'none';
+  // on a settings page, a group that holds only a heading with the bar's title ("Privacy settings")
+  if (boltv.page === 'settings') {
+    var hs2 = d.querySelectorAll('nav[class*="_sidebar"] ~ div > .web_ui__Cell__cell h2');
+    for (var j = 0; j < hs2.length; j++) {
+      var cell = hs2[j].closest('.web_ui__Cell__cell');
+      if (hs2[j].textContent.trim().toLowerCase() === t2.toLowerCase() && cell.textContent.trim() === hs2[j].textContent.trim())
+        cell.style.display = 'none';
+    }
+  }
 }
 window.__boltvPageBar = run;
 run();

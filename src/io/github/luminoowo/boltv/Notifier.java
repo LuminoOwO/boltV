@@ -245,7 +245,7 @@ final class Notifier {
     }
 
     static void post(Context c, String channel, String key, String title, String text, String url) {
-        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(url), c, MainActivity.class);
+        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(url), c, Shell.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pi = PendingIntent.getActivity(c, key.hashCode(), open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

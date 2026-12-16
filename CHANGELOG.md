@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.6.1 (2026-12-16)
+- Settings look like the official app's: the Inter typeface (as in the app), the app's toggles
+  and radio buttons, grey group names, dark bands between groups, short values on the right of a
+  row, thinner back and chevron icons.
+- New Settings menu like the app's (Profile → Settings): Profile details, Account settings,
+  Payments, Postage, Security, Push notifications, Email notifications, Dark mode, Privacy
+  settings, Log out and the app version. Back on a page opened from it returns to the menu.
+- The site's settings pages are laid out like the app's: no second settings menu and phone
+  banner on top, full-width groups on the dark band, the app's page titles ("Postage", "Edit
+  profile"), and a ✓ in the title bar instead of the Save button at the bottom.
+- Dark mode: On, Off or System setting (Settings → Dark mode).
+- More colour schemes (boltV settings → Colours): Hot pink, Rose gold, Ruby, Sunset, Amber,
+  Gold, Ice, Electric blue, Violet, Pearl and Silver, next to boltV pink and Vinted's teal.
+  "Icon matches colours" (on by default) gives the app icon the scheme's colours once you leave
+  boltV. Some launchers remove the icon from the home screen when it changes; add it again from
+  the app list.
+
 ## 1.6.0 (2026-12-15)
 - Fix: after signing in (or out), the Profile page and the other open pages kept showing the old
   state until the app was restarted. They follow the change now.

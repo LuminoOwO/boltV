@@ -139,7 +139,7 @@ final class BrowsePanel implements Panel {
         }
         JSONObject cur = stack.get(stack.size() - 1);
         TextView title = label(cur.optString("title"), 18, text);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        Ui.font(title, Ui.MEDIUM);
         title.setPadding(a.dp(16), a.dp(8), a.dp(16), a.dp(8));
         col.addView(title);
         col.addView(row(a.getString(R.string.b_all, cur.optString("title")), cur, true));
@@ -150,6 +150,7 @@ final class BrowsePanel implements Panel {
         }
         View end = new View(a);
         col.addView(end, new LinearLayout.LayoutParams(-1, a.dp(24)));
+        Ui.apply(col);
     }
 
     View searchField() {
@@ -189,7 +190,7 @@ final class BrowsePanel implements Panel {
                 col.addView(pair, pl);
             }
             TextView tile = label(c.optString("title"), 16, text);
-            tile.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            Ui.font(tile, Ui.MEDIUM);
             tile.setSingleLine(false);
             tile.setMaxLines(2);
             tile.setPadding(a.dp(16), a.dp(14), a.dp(16), a.dp(14));

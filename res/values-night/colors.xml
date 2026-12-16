@@ -8,8 +8,9 @@
     <color name="nav_inactive">#A0A8A8</color>
     <color name="text">#EEF1F1</color>
     <color name="field">#262B2B</color>
-    <color name="gap">#0E1212</color>
-    <color name="divider">#2A3233</color>
+    <color name="gap">#0F1212</color>
+    <color name="divider">#2A2D2D</color>
     <bool name="light_bars">false</bool>
-    <color name="switch_off">#8A9090</color>
+    <color name="switch_off">#687475</color>
+    <color name="radio_off">#A8B2B3</color>
 </resources>

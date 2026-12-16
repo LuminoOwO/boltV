@@ -14,5 +14,6 @@
     <color name="divider">#1F000000</color>
     <color name="icon_bg">#160F1C</color>
     <bool name="light_bars">true</bool>
-    <color name="switch_off">#BDBDBD</color>
+    <color name="switch_off">#B6BDBE</color>
+    <color name="radio_off">#8E9899</color>
 </resources>

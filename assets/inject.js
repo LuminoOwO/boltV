@@ -27,9 +27,6 @@
   else if (/^\/settings/.test(path)) page = 'settings';
   if (h.getAttribute('data-boltv-page') !== page) h.setAttribute('data-boltv-page', page);
 
-  // boltV colours (assets/theme.css): the site's teal tokens swapped for the logo's pink.
-  if (__PINK__) h.classList.add('boltv-pink'); else h.classList.remove('boltv-pink');
-
   // The site ships a complete [data-theme=dark] token theme; switch it on with the system theme.
   if (__DARK__ && h.getAttribute('data-theme') !== 'dark') h.setAttribute('data-theme', 'dark');
   if (__DARK__ && !window.__boltvTheme && window.MutationObserver) {

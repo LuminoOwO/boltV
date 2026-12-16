@@ -37,6 +37,24 @@
     <string name="retry">Try again</string>
 
     <string name="settings">boltV settings</string>
+    <string name="v_profile">Profile details</string>
+    <string name="v_edit_profile">Edit profile</string>
+    <string name="v_bundles">Bundle discounts</string>
+    <string name="v_account">Account settings</string>
+    <string name="v_payments">Payments</string>
+    <string name="v_postage">Postage</string>
+    <string name="v_security">Security</string>
+    <string name="v_push">Push notifications</string>
+    <string name="v_email">Email notifications</string>
+    <string name="v_dark">Dark mode</string>
+    <string name="v_privacy">Privacy settings</string>
+    <string name="v_logout">Log out</string>
+    <string name="v_logout_q">Log out of Vinted on this phone?</string>
+    <string name="v_version">App version: boltV %1$s</string>
+    <string name="dark_on">On</string>
+    <string name="dark_off">Off</string>
+    <string name="dark_system">System setting</string>
+    <string name="dark_info">With System setting, boltV follows your phone\'s dark theme.</string>
     <string name="set_clear_cache">Clear cache</string>
     <string name="set_clear_data">Clear cookies and site data</string>
     <string name="sr_hint">Search for items or members</string>
@@ -90,7 +108,10 @@
     <string name="s_colours">Colours</string>
     <string name="s_colours_boltv_sub">The pink of the boltV logo</string>
     <string name="s_colours_site_sub">The website\'s own colours</string>
-    <string name="s_dark_info">Dark mode follows your phone\'s setting.</string>
+    <string name="s_icon_follows">Icon matches colours</string>
+    <string name="s_icon_follows_sub">The app icon takes the colour you pick, once you leave boltV. Some launchers remove the icon from the home screen when it changes: add it again from the app list.</string>
+    <string name="s_schemes">Colour scheme</string>
+    <string name="s_dark_info">Dark mode: Profile → Settings → Dark mode.</string>
     <string name="s_mods_info">Your own mods: add a mod from a .zip file or a folder (with mod.json and mod.css or mod.js, see docs/MODS.md), then turn it on. A mod can change how Vinted looks or works, so only use mods you trust.</string>
     <string name="mi_zip">Add a mod from a file</string>
     <string name="mi_zip_sub">A .zip with mod.json and mod.css or mod.js</string>
@@ -115,8 +136,6 @@
     <string name="s_source">Source code</string>
     <string name="s_license">License</string>
     <string name="s_unofficial">boltV is an unofficial client and is not affiliated with Vinted.</string>
-    <string name="colours_boltv">boltV pink</string>
-    <string name="colours_site">Vinted\'s teal</string>
     <string name="mod_user">(added by you)</string>
     <string name="mod_warning">This mod was not made by boltV. It runs inside the Vinted website with your account signed in, so it could read your messages or act as you. Only turn it on if you wrote it or trust whoever did.</string>
     <string name="mod_turn_on">Turn on</string>

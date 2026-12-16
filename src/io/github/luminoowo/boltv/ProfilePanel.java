@@ -43,7 +43,7 @@ final class ProfilePanel implements Panel {
             {R.string.p_guide, R.drawable.ic_p_guide, "/how_it_works"},
             {R.string.p_help, R.drawable.ic_p_help, "/help"},
             {null},
-            {R.string.p_settings, R.drawable.ic_p_settings, "/settings/profile"},
+            {R.string.p_settings, R.drawable.ic_p_settings, "#settings"},
             {R.string.p_app_settings, R.drawable.ic_p_tune, null},
             {R.string.p_cookies, R.drawable.ic_p_cookie, "/cookie-policy"},
             {R.string.p_about, R.drawable.ic_p_info, "/about"},
@@ -75,7 +75,7 @@ final class ProfilePanel implements Panel {
         view.addView(col);
 
         TextView title = label(a.getString(R.string.tab_profile), 18, text);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        Ui.font(title, Ui.MEDIUM);
         title.setPadding(a.dp(16), a.dp(16), a.dp(16), a.dp(8));
         col.addView(title);
 
@@ -106,7 +106,7 @@ final class ProfilePanel implements Panel {
         names.setOrientation(LinearLayout.VERTICAL);
         names.setPadding(a.dp(16), 0, 0, 0);
         name = label("", 16, text);
-        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        Ui.font(name, Ui.MEDIUM);
         sub = label("", 14, muted);
         names.addView(name);
         names.addView(sub);
@@ -154,6 +154,7 @@ final class ProfilePanel implements Panel {
         col.addView(foot, new LinearLayout.LayoutParams(-1, 0, 1f));
         view.setFillViewport(true);
         showUser();
+        Ui.apply(view);
     }
 
     TextView label(String s, int sp, int color) {
@@ -182,6 +183,7 @@ final class ProfilePanel implements Panel {
             r.addView(i, il);
         }
         TextView t = label(a.getString(labelRes), iconRes == 0 ? 15 : 16, text);
+        Ui.font(t, Ui.MEDIUM);
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         ImageView chev = new ImageView(a);
         chev.setImageResource(R.drawable.ic_p_chevron);
@@ -190,6 +192,7 @@ final class ProfilePanel implements Panel {
         r.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (path == null) a.showSettings();
+                else if (path.equals("#settings")) a.showVintedSettings();
                 else a.openFromPanel(path);
             }
         });

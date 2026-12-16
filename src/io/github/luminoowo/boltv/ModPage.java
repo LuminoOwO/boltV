@@ -51,7 +51,7 @@ final class ModPage {
         LinearLayout col = s.subCol;
         if (m.description.length() > 0) s.info(col, m.description);
         final SharedPreferences p = a.prefs;
-        final Switch sw = new Switch(a);
+        final Ui.Toggle sw = s.newToggle();
         View r = s.switchRow(col, a.getString(R.string.mod_use), null, sw, Mods.enabled(p, m));
         r.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -95,7 +95,7 @@ final class ModPage {
             } else if (type.equals("info")) {
                 s.info(col, f.optString("text"));
             } else if (type.equals("switch")) {
-                final Switch sw = new Switch(a);
+                final Ui.Toggle sw = s.newToggle();
                 View r = s.switchRow(col, title, f.optString("sub", null), sw, target.optBoolean(key, f.optBoolean("default")));
                 r.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) {

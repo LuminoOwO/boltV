@@ -40,6 +40,8 @@ final class SettingsPanel {
     final int text, muted;
     /** Mods changed: the page reloads with the new set when settings close. */
     boolean modsChanged;
+    /** Which main page is open: the account's Settings menu (as in the app) or boltV's own settings. */
+    boolean vinted;
 
     /** Open sub-pages, innermost last; each rebuilds itself when shown again. */
     static final class Sub {
@@ -63,20 +65,22 @@ final class SettingsPanel {
         // Top bar: back arrow and title, like the site's own settings pages
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(a.dp(4), 0, a.dp(16), 0);
+        bar.setPadding(0, 0, a.dp(16), 0);
         ImageView back = new ImageView(a);
         back.setImageResource(R.drawable.ic_back);
         back.setImageTintList(ColorStateList.valueOf(text));
-        back.setPadding(a.dp(12), a.dp(12), a.dp(12), a.dp(12));
+        back.setPadding(a.dp(10), a.dp(10), a.dp(10), a.dp(10));
         back.setBackgroundResource(ripple(true));
         back.setContentDescription(a.getString(R.string.back));
         back.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { if (!back()) close(); }
         });
-        bar.addView(back, new LinearLayout.LayoutParams(a.dp(48), a.dp(48)));
+        bar.addView(back, new LinearLayout.LayoutParams(a.dp(44), a.dp(44)));
         title = label(a.getString(R.string.settings), 18, text);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        title.setPadding(a.dp(8), 0, 0, 0);
+        Ui.font(title, Ui.MEDIUM);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        title.setPadding(a.dp(16), 0, 0, 0);
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         view.addView(bar, new LinearLayout.LayoutParams(-1, a.dp(56)));
         View line = new View(a);
@@ -87,6 +91,7 @@ final class SettingsPanel {
         mainPage = new ScrollView(a);
         mainCol = column();
         mainPage.addView(mainCol);
+        mainPage.setFillViewport(true); // the Settings menu fills the rest with the dark band
         subPage = new ScrollView(a);
         subCol = column();
         subPage.addView(subCol);
@@ -101,13 +106,34 @@ final class SettingsPanel {
     boolean visible() { return view.getVisibility() == View.VISIBLE; }
 
     void show() {
+        show(false);
+    }
+
+    /** Opens the Settings menu (vinted) or boltV's settings, on their main page. */
+    void show(boolean vintedMenu) {
+        vinted = vintedMenu;
         subs.clear();
         build();
         subPage.setVisibility(View.GONE);
         mainPage.setVisibility(View.VISIBLE);
         mainPage.scrollTo(0, 0);
-        title.setText(R.string.settings);
+        title.setText(mainTitle());
+        view.setAlpha(1f);
         view.setVisibility(View.VISIBLE);
+    }
+
+    int mainTitle() { return vinted ? R.string.p_settings : R.string.settings; }
+
+    /** Back from a site page opened here: the menu shows again as it was left. */
+    void reshow() {
+        view.setVisibility(View.VISIBLE);
+        view.setAlpha(0f);
+        view.animate().alpha(1f).setDuration(150).start();
+    }
+
+    /** Opens a site page; Back on it returns here. */
+    void openSite(String path) {
+        a.pushFromSettings(path);
     }
 
     /** Back inside settings: one sub-page up. False on the main page. */
@@ -117,7 +143,7 @@ final class SettingsPanel {
         if (subs.isEmpty()) {
             subPage.setVisibility(View.GONE);
             mainPage.setVisibility(View.VISIBLE);
-            title.setText(R.string.settings);
+            title.setText(mainTitle());
             build();
         } else {
             render(true);
@@ -144,6 +170,7 @@ final class SettingsPanel {
         subCol.removeAllViews();
         title.setText(top.title);
         top.build.run();
+        Ui.apply(subCol);
         mainPage.setVisibility(View.GONE);
         subPage.setVisibility(View.VISIBLE);
         final int y = keepScroll ? top.scroll : 0;
@@ -168,8 +195,117 @@ final class SettingsPanel {
     // ---------- The main page ----------
 
     void build() {
-        final SharedPreferences p = prefs();
         mainCol.removeAllViews();
+        if (vinted) vintedMenu(); else appSettings();
+        Ui.apply(mainCol);
+    }
+
+    /** The account's Settings menu, in the official app's order. Rows open the site's settings pages. */
+    void vintedMenu() {
+        LinearLayout c = mainCol;
+        site(c, R.string.v_profile, "/settings/profile");
+        site(c, R.string.v_account, "/settings/account");
+        site(c, R.string.v_payments, "/settings/payments");
+        site(c, R.string.v_postage, "/settings/shipping");
+        site(c, R.string.v_security, "/settings/security");
+        section(c, R.string.s_notifications, false);
+        nav(c, a.getString(R.string.v_push), null, new Runnable() { @Override public void run() { pushPage(); } });
+        site(c, R.string.v_email, "/settings/subscriptions");
+        section(c, (String) null, false);
+        nav(c, a.getString(R.string.v_dark), a.getString(darkTitle()), new Runnable() { @Override public void run() { darkPage(); } });
+        section(c, (String) null, false);
+        site(c, R.string.v_privacy, "/settings/privacy");
+        section(c, (String) null, false);
+        View out = nav(c, a.getString(R.string.v_logout), null, new Runnable() {
+            @Override public void run() { confirmLogOut(); }
+        });
+        ((LinearLayout) out).removeViewAt(((LinearLayout) out).getChildCount() - 1); // no chevron, as in the app
+        line(c);
+        TextView ver = label(a.getString(R.string.v_version, BuildConfig.VERSION_NAME), 16, muted);
+        Ui.font(ver, Ui.REGULAR);
+        ver.setGravity(Gravity.CENTER);
+        ver.setPadding(a.dp(16), a.dp(14), a.dp(16), a.dp(24));
+        ver.setBackgroundColor(a.getColor(R.color.gap));
+        c.addView(ver, new LinearLayout.LayoutParams(-1, -2));
+        View rest = new View(a);
+        rest.setBackgroundColor(a.getColor(R.color.gap));
+        c.addView(rest, new LinearLayout.LayoutParams(-1, 0, 1f));
+    }
+
+    void site(LinearLayout col, int titleRes, final String path) {
+        nav(col, a.getString(titleRes), null, new Runnable() { @Override public void run() { openSite(path); } });
+    }
+
+    void confirmLogOut() {
+        new AlertDialog.Builder(a)
+                .setMessage(R.string.v_logout_q)
+                .setPositiveButton(R.string.v_logout, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) { a.logOut(); }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    static final String[] DARK = {"on", "off", "system"};
+    static final int[] DARK_TITLES = {R.string.dark_on, R.string.dark_off, R.string.dark_system};
+
+    int darkTitle() {
+        String m = prefs().getString(MainActivity.DARK_MODE, "system");
+        for (int i = 0; i < DARK.length; i++) if (DARK[i].equals(m)) return DARK_TITLES[i];
+        return R.string.dark_system;
+    }
+
+    void darkPage() {
+        go(a.getString(R.string.v_dark), new Runnable() {
+            @Override public void run() {
+                String cur = prefs().getString(MainActivity.DARK_MODE, "system");
+                for (int i = 0; i < DARK.length; i++) {
+                    final String m = DARK[i];
+                    radio(subCol, a.getString(DARK_TITLES[i]), null, 0, m.equals(cur), new Runnable() {
+                        @Override public void run() {
+                            if (m.equals(prefs().getString(MainActivity.DARK_MODE, "system"))) return;
+                            prefs().edit().putString(MainActivity.DARK_MODE, m).apply();
+                            if (a.wouldBeDark() == a.dark) { rerender(); return; }
+                            a.settingsReopen = true;
+                            a.recreate(); // colours are read once; the menu opens again after the restart
+                        }
+                    });
+                }
+                info(subCol, a.getString(R.string.dark_info));
+            }
+        });
+    }
+
+    void pushPage() {
+        go(a.getString(R.string.v_push), new Runnable() { @Override public void run() { notifyRows(subCol); } });
+    }
+
+    /** boltV's background check for messages and notifications (the website has no push). */
+    void notifyRows(final LinearLayout col) {
+        final SharedPreferences p = prefs();
+        toggle(col, R.string.s_notify, R.string.s_notify_sub, "notifications", true, new Runnable() {
+            @Override public void run() {
+                Notifier.schedule(a);
+                if (p.getBoolean("notifications", true)) a.askNotificationPermission();
+                rerender();
+            }
+        });
+        View every = nav(col, a.getString(R.string.s_every), a.getString(R.string.minutes, Notifier.minutes(a)), new Runnable() {
+            @Override public void run() { intervalPage(); }
+        });
+        setEnabled(every, p.getBoolean("notifications", true));
+        nav(col, a.getString(R.string.s_android_notify), a.getString(R.string.s_android_notify_sub), new Runnable() {
+            @Override public void run() {
+                Intent it = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, a.getPackageName());
+                try { a.startActivity(it); } catch (Exception e) { a.toast(R.string.no_app); }
+            }
+        });
+    }
+
+    /** boltV's own settings. */
+    void appSettings() {
+        final SharedPreferences p = prefs();
 
         section(mainCol, R.string.s_vinted, true);
         nav(mainCol, a.getString(R.string.s_market), "vinted." + a.market, new Runnable() {
@@ -195,27 +331,10 @@ final class SettingsPanel {
         });
 
         section(mainCol, R.string.s_notifications, false);
-        toggle(mainCol, R.string.s_notify, R.string.s_notify_sub, "notifications", true, new Runnable() {
-            @Override public void run() {
-                Notifier.schedule(a);
-                if (p.getBoolean("notifications", true)) a.askNotificationPermission();
-                build();
-            }
-        });
-        View every = nav(mainCol, a.getString(R.string.s_every), a.getString(R.string.minutes, Notifier.minutes(a)), new Runnable() {
-            @Override public void run() { intervalPage(); }
-        });
-        setEnabled(every, p.getBoolean("notifications", true));
-        nav(mainCol, a.getString(R.string.s_android_notify), a.getString(R.string.s_android_notify_sub), new Runnable() {
-            @Override public void run() {
-                Intent it = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, a.getPackageName());
-                try { a.startActivity(it); } catch (Exception e) { a.toast(R.string.no_app); }
-            }
-        });
+        notifyRows(mainCol);
 
         section(mainCol, R.string.s_appearance, false);
-        nav(mainCol, a.getString(R.string.s_colours), a.getString(siteColours() ? R.string.colours_site : R.string.colours_boltv),
+        nav(mainCol, a.getString(R.string.s_colours), Schemes.NAMES[MainActivity.scheme(a)],
                 new Runnable() { @Override public void run() { coloursPage(); } });
         info(mainCol, a.getString(R.string.s_dark_info));
 
@@ -270,8 +389,6 @@ final class SettingsPanel {
         info(mainCol, a.getString(R.string.s_unofficial));
         mainCol.addView(new View(a), new LinearLayout.LayoutParams(-1, a.dp(24)));
     }
-
-    boolean siteColours() { return prefs().getBoolean("site_colours", false); }
 
     String photoModeTitle() {
         String m = a.images.mode();
@@ -350,7 +467,7 @@ final class SettingsPanel {
                     new Runnable() { @Override public void run() { new ModPage(SettingsPanel.this, m).open(); } });
             return;
         }
-        final Switch sw = new Switch(a);
+        final Ui.Toggle sw = newToggle();
         View r = switchRow(col, name, m.description, sw, Mods.enabled(p, m));
         r.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -443,20 +560,22 @@ final class SettingsPanel {
     }
 
     void coloursRows() {
-        final boolean site = siteColours();
-        radio(subCol, a.getString(R.string.colours_boltv), a.getString(R.string.s_colours_boltv_sub),
-                a.getColor(R.color.accent), !site, new Runnable() {
-            @Override public void run() { setColours(false); }
-        });
-        radio(subCol, a.getString(R.string.colours_site), a.getString(R.string.s_colours_site_sub),
-                a.getColor(R.color.accent_site), site, new Runnable() {
-            @Override public void run() { setColours(true); }
-        });
+        toggle(subCol, R.string.s_icon_follows, R.string.s_icon_follows_sub, MainActivity.ICON_FOLLOWS, true, null);
+        section(subCol, R.string.s_schemes, false);
+        final int cur = MainActivity.scheme(a);
+        for (int i = 0; i < Schemes.IDS.length; i++) {
+            final int k = i;
+            String sub = Schemes.IDS[i].equals("boltv") ? a.getString(R.string.s_colours_boltv_sub)
+                    : Schemes.IDS[i].equals("vinted") ? a.getString(R.string.s_colours_site_sub) : null;
+            radio(subCol, Schemes.NAMES[i], sub, a.getColor(Schemes.ACCENT[i]), i == cur, new Runnable() {
+                @Override public void run() { setScheme(k); }
+            });
+        }
     }
 
-    void setColours(boolean site) {
-        if (site == siteColours()) { back(); return; }
-        prefs().edit().putBoolean("site_colours", site).apply();
+    void setScheme(int k) {
+        if (k == MainActivity.scheme(a)) { back(); return; }
+        prefs().edit().putString(MainActivity.SCHEME, Schemes.IDS[k]).remove("site_colours").apply();
         a.settingsReopen = true;
         a.recreate(); // native colours are read once; settings open again after the restart
     }
@@ -489,19 +608,38 @@ final class SettingsPanel {
         section(col, a.getString(nameRes), firstOnPage);
     }
 
+    /** As in the app: a dark band between groups, then the group's name in small grey text. */
     void section(LinearLayout col, String name, boolean firstOnPage) {
-        LinearLayout s = column();
-        s.setBackgroundColor(a.getColor(R.color.gap));
+        if (!firstOnPage && col.getChildCount() > 0) gapBand(col);
+        if (name == null || name.length() == 0) return;
         TextView t = label(name, 14, muted);
-        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        t.setPadding(a.dp(16), a.dp(firstOnPage ? 16 : 20), a.dp(16), a.dp(8));
-        s.addView(t);
-        col.addView(s);
+        Ui.font(t, Ui.REGULAR);
+        t.setPadding(a.dp(16), a.dp(16), a.dp(16), a.dp(4));
+        col.addView(t);
     }
+
+    /** A dark band between groups, with the app's thin line on both edges. */
+    void gapBand(LinearLayout col) {
+        line(col);
+        View g = new View(a);
+        g.setBackgroundColor(a.getColor(R.color.gap));
+        g.setTag(GAP);
+        col.addView(g, new LinearLayout.LayoutParams(-1, a.dp(20)));
+        line(col);
+    }
+
+    void line(LinearLayout col) {
+        View l = new View(a);
+        l.setBackgroundColor(a.getColor(R.color.divider));
+        col.addView(l, new LinearLayout.LayoutParams(-1, a.dp(1)));
+    }
+
+    static final String GAP = "gap";
 
     /** Small explanatory text under a group. */
     void info(LinearLayout col, String s) {
         TextView t = label(s, 13, muted);
+        Ui.font(t, Ui.REGULAR);
         t.setPadding(a.dp(16), a.dp(10), a.dp(16), a.dp(12));
         t.setLineSpacing(0, 1.15f);
         col.addView(t);
@@ -514,32 +652,45 @@ final class SettingsPanel {
         r.setMinimumHeight(a.dp(56));
         r.setBackgroundResource(ripple(false));
         TextView t = label(titleText, 16, text);
+        Ui.font(t, Ui.MEDIUM);
         texts.addView(t);
         if (subText != null && subText.length() > 0) {
-            TextView s = label(subText, 13, muted);
+            TextView s = label(subText, 14, muted);
+            Ui.font(s, Ui.REGULAR);
             s.setPadding(0, a.dp(2), 0, 0);
+            s.setLineSpacing(0, 1.1f);
             texts.addView(s);
         }
         // A thin line between rows of the same group (not after a section header or a note)
         if (col.getChildCount() > 0 && ROW.equals(col.getChildAt(col.getChildCount() - 1).getTag())) {
             View line = new View(a);
             line.setBackgroundColor(a.getColor(R.color.divider));
-            LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, 1);
-            ll.leftMargin = a.dp(16);
-            col.addView(line, ll);
+            col.addView(line, new LinearLayout.LayoutParams(-1, a.dp(1)));
         }
         r.setTag(ROW);
         col.addView(r, new LinearLayout.LayoutParams(-1, -2));
         return r;
     }
 
-    static final String ROW = "row";
+    static final String ROW = "row", VALUE = "value";
 
     /** A row that opens something (chevron), or shows a value (no action). */
     View nav(LinearLayout col, String titleText, String value, final Runnable action) {
+        // A short value sits on the right, as in the app ("EN", "System setting"); a longer text goes under the title
+        boolean right = value != null && value.length() > 0 && value.length() <= 22 && action != null;
         LinearLayout texts = column();
-        LinearLayout r = baseRow(col, titleText, value, texts);
+        LinearLayout r = baseRow(col, titleText, right ? null : value, texts);
         r.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (right) {
+            TextView v = label(value, 14, muted);
+            Ui.font(v, Ui.REGULAR);
+            v.setSingleLine(true);
+            v.setTag(VALUE);
+            LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(-2, -2);
+            vl.leftMargin = a.dp(12);
+            vl.rightMargin = a.dp(4);
+            r.addView(v, vl);
+        }
         if (action != null) {
             ImageView chev = new ImageView(a);
             chev.setImageResource(R.drawable.ic_p_chevron);
@@ -554,26 +705,26 @@ final class SettingsPanel {
         return r;
     }
 
-    View switchRow(LinearLayout col, String titleText, String subText, Switch sw, boolean checked) {
+    /** The app's toggle in this panel's colours. */
+    Ui.Toggle newToggle() {
+        return new Ui.Toggle(a, a.accent, a.getColor(R.color.switch_off), a.getColor(R.color.page_bg));
+    }
+
+    View switchRow(LinearLayout col, String titleText, String subText, Ui.Toggle sw, boolean checked) {
         LinearLayout texts = column();
         LinearLayout r = baseRow(col, titleText, subText, texts);
         r.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
-        sw.setChecked(checked);
-        sw.setClickable(false); // the whole row toggles
-        sw.setFocusable(false);
-        int[][] states = {{android.R.attr.state_checked}, {}};
-        sw.setThumbTintList(new ColorStateList(states, new int[]{a.accent, a.getColor(R.color.switch_off)}));
-        sw.setTrackTintList(new ColorStateList(states, new int[]{(a.accent & 0x00FFFFFF) | 0x66000000, a.getColor(R.color.divider)}));
+        sw.setChecked(checked); // the whole row toggles
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
-        sl.leftMargin = a.dp(12);
+        sl.leftMargin = a.dp(16);
         r.addView(sw, sl);
         return r;
     }
 
     /** An on/off setting stored under key; after runs once the value has changed. */
     void toggle(LinearLayout col, int titleRes, int subRes, final String key, final boolean def, final Runnable after) {
-        final Switch sw = new Switch(a);
-        View r = switchRow(col, a.getString(titleRes), a.getString(subRes), sw, prefs().getBoolean(key, def));
+        final Ui.Toggle sw = newToggle();
+        View r = switchRow(col, a.getString(titleRes), subRes == 0 ? null : a.getString(subRes), sw, prefs().getBoolean(key, def));
         r.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 boolean on = !prefs().getBoolean(key, def);
@@ -599,13 +750,11 @@ final class SettingsPanel {
             r.addView(d, dl);
         }
         r.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
-        RadioButton rb = new RadioButton(a);
+        Ui.Radio rb = new Ui.Radio(a, a.accent, a.getColor(R.color.radio_off), a.getColor(R.color.page_bg));
         rb.setChecked(checked);
-        rb.setClickable(false);
-        rb.setFocusable(false);
-        rb.setButtonTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
-                new int[]{a.accent, muted}));
-        r.addView(rb, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
+        rl.leftMargin = a.dp(16);
+        r.addView(rb, rl);
         r.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { pick.run(); }
         });

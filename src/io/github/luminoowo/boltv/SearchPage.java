@@ -213,6 +213,7 @@ final class SearchPage {
             TextView none = label(a.getString(R.string.sr_none), 14, muted);
             none.setPadding(a.dp(16), a.dp(24), a.dp(16), a.dp(24));
             none.setGravity(Gravity.CENTER);
+            Ui.apply(none);
             list.addView(none, new LinearLayout.LayoutParams(-1, -2));
         }
     }
@@ -243,6 +244,7 @@ final class SearchPage {
             }
         });
         r.addView(all);
+        Ui.apply(r);
         list.addView(r, new LinearLayout.LayoutParams(-1, -2));
     }
 
@@ -410,6 +412,7 @@ final class SearchPage {
         r.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { tap.run(); }
         });
+        Ui.apply(r);
         list.addView(r, new LinearLayout.LayoutParams(-1, -2));
         list.addView(line(), new LinearLayout.LayoutParams(-1, 1));
     }

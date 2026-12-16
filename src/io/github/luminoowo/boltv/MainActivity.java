@@ -92,6 +92,8 @@ public class MainActivity extends Activity {
         String url;
         WebView web;
         long shown;
+        /** Opened from the Settings menu: Back shows the menu again. */
+        boolean fromSettings;
         Layer(String url) { this.url = url; }
     }
     /** Live WebViews kept at most; older hidden pages are unloaded and reload when shown again. */
@@ -137,8 +139,31 @@ public class MainActivity extends Activity {
     GeolocationPermissions.Callback geoCallback;
     String geoOrigin;
 
+    static final String DARK_MODE = "dark_mode";
+
+    /** Dark mode On or Off overrides the phone's theme for boltV (System setting leaves it alone). */
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(base);
+        String m = base.getSharedPreferences("settings", MODE_PRIVATE).getString(DARK_MODE, "system");
+        if (m.equals("system")) return;
+        Configuration c = new Configuration();
+        c.uiMode = (base.getResources().getConfiguration().uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                | (m.equals("on") ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO);
+        applyOverrideConfiguration(c);
+    }
+
+    /** Whether boltV would be dark with the current Dark mode choice. */
+    boolean wouldBeDark() {
+        String m = prefs.getString(DARK_MODE, "system");
+        if (!m.equals("system")) return m.equals("on");
+        return (getApplicationContext().getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+    }
+
     @Override
     protected void onCreate(Bundle saved) {
+        setTheme(Schemes.THEME[scheme(this)]); // the scheme's accent in dialogs and controls
         super.onCreate(saved);
         prefs = getSharedPreferences("settings", MODE_PRIVATE);
         market = prefs.getString("market", defaultMarket());
@@ -183,6 +208,7 @@ public class MainActivity extends Activity {
         root.addView(navBar, new LinearLayout.LayoutParams(-1, dp(NAV_DP)));
 
         setContentView(root);
+        Ui.apply(root);
         for (int i = 0; i < 5; i++) stacks[i] = new ArrayList<Layer>();
         Notifier.schedule(this);
         Updates.check(this, false);
@@ -206,7 +232,7 @@ public class MainActivity extends Activity {
             // the user on vinted.com's country chooser.
             else if (!prefs.contains("market") && regionMarket() == null) pickMarket();
         }
-        if (saved != null && saved.getBoolean("settings_open")) settings.show();
+        if (saved != null && saved.getBoolean("settings_open")) settings.show(saved.getBoolean("settings_vinted"));
     }
 
     /** Bottom bar height, as in the official app. */
@@ -259,7 +285,9 @@ public class MainActivity extends Activity {
 
     void loadAssets() {
         coreJs = readAsset("inject.js");
-        coreCss = readAsset("inject.css") + "\n" + readAsset("theme.css");
+        // the colour scheme's version of the site's colour tokens (none for Vinted's teal)
+        String sc = Schemes.IDS[scheme(this)];
+        coreCss = readAsset("inject.css") + (sc.equals("vinted") ? "" : "\n" + readAsset("themes/" + sc + ".css"));
         updateInjectJs();
         for (String line : readAsset("blocklist.txt").split("\n")) {
             line = line.trim();
@@ -279,15 +307,28 @@ public class MainActivity extends Activity {
                         + ",back:" + jsString(getString(R.string.it_back))
                         + ",more:" + jsString(getString(R.string.it_more))
                         + ",description:" + jsString(getString(R.string.it_description))
-                        + ",protects:" + jsString(getString(R.string.it_protects)) + "}")
+                        + ",protects:" + jsString(getString(R.string.it_protects))
+                        + ",titles:" + settingsTitles() + "}")
                 .replace("__DARK__", dark ? "true" : "false")
-                .replace("__PINK__", prefs.getBoolean("site_colours", false) ? "false" : "true")
                 .replace("__CONSENT__", prefs.getBoolean("reject_consent", true) ? "true" : "false")
                 .replace("__PRELOAD__", prefs.getBoolean("preload", true) ? "true" : "false")
                 .replace("__SWIPE__", prefs.getBoolean("tab_swipe", false) ? "true" : "false")
                 // last, so text inside styles and mods is never taken for a placeholder
                 .replace("__CSS__", jsString(coreCss + Mods.css(mods, prefs)))
                 .replace("__MODS__", Mods.js(mods, prefs));
+    }
+
+    /** The app's names for the site's settings pages, for their title bar (the site's own titles differ). */
+    String settingsTitles() {
+        Object[][] t = {{"profile", R.string.v_edit_profile}, {"account", R.string.v_account},
+                {"payments", R.string.v_payments}, {"shipping", R.string.v_postage}, {"security", R.string.v_security},
+                {"subscriptions", R.string.v_email}, {"privacy", R.string.v_privacy}, {"bundle_discount", R.string.v_bundles}};
+        StringBuilder b = new StringBuilder("{");
+        for (Object[] x : t) {
+            if (b.length() > 1) b.append(',');
+            b.append(jsString("/settings/" + x[0])).append(':').append(jsString(getString((Integer) x[1])));
+        }
+        return b.append('}').toString();
     }
 
     String readAsset(String name) {
@@ -683,6 +724,7 @@ public class MainActivity extends Activity {
         if (under != null) live(under);
         if (under != null) under.web.setVisibility(View.VISIBLE);
         else if (panelOf(tab) != null) panelOf(tab).view().setVisibility(View.VISIBLE);
+        if (l.fromSettings) settings.reshow();
         if (l.web == null) { refresh(); return; }
         l.web.animate().translationX(content.getWidth() * 0.25f).alpha(0f).setDuration(160).withEndAction(new Runnable() {
             @Override public void run() { destroy(l); }
@@ -888,7 +930,30 @@ public class MainActivity extends Activity {
 
     /** boltV's settings page (SettingsPanel). */
     void showSettings() {
-        settings.show();
+        settings.show(false);
+    }
+
+    /** The account's Settings menu (Profile → Settings), like the official app's. */
+    void showVintedSettings() {
+        settings.show(true);
+    }
+
+    /** A site page opened from the Settings menu: Back returns to the menu. */
+    void pushFromSettings(String path) {
+        push(base() + path);
+        Layer t = top(tab);
+        if (t != null) t.fromSettings = true;
+    }
+
+    /** Log out as the site does it: its account menu's Log out button, on the Home page. */
+    void logOut() {
+        settings.close();
+        openTab(0);
+        Layer h = top(0);
+        if (h == null || h.web == null) return;
+        h.web.evaluateJavascript("(function(){var m=document.querySelector('[data-testid=user-menu-button]');"
+                + "if(!m)return 0;m.click();var n=0,t=setInterval(function(){var b=document.querySelector('[data-testid=logout-button]');"
+                + "if(b){clearInterval(t);(b.closest('button')||b).click()}else if(++n>30)clearInterval(t)},100);return 1})()", null);
     }
 
     /** Switches to another Vinted market and opens its home page. */
@@ -1504,6 +1569,7 @@ public class MainActivity extends Activity {
         }
         out.putInt("tab", tab);
         out.putBoolean("settings_open", settingsReopen || settings.visible());
+        out.putBoolean("settings_vinted", settings.vinted);
     }
 
     @Override
@@ -1556,10 +1622,67 @@ public class MainActivity extends Activity {
         inboxBadge.setVisibility(total > 0 ? View.VISIBLE : View.GONE);
     }
 
-    /** The accent colour: boltV pink, or the site's own teal if chosen in settings. */
+    static final String SCHEME = "scheme", ICON_FOLLOWS = "icon_follows";
+
+    /** The colour scheme (Settings → Colours), as an index into Schemes. */
+    static int scheme(Context c) {
+        SharedPreferences p = c.getSharedPreferences("settings", MODE_PRIVATE);
+        String id = p.getString(SCHEME, p.getBoolean("site_colours", false) ? "vinted" : "boltv");
+        for (int i = 0; i < Schemes.IDS.length; i++) if (Schemes.IDS[i].equals(id)) return i;
+        return 0;
+    }
+
+    /** The accent colour of the chosen scheme. */
     static int accent(Context c) {
-        boolean site = c.getSharedPreferences("settings", MODE_PRIVATE).getBoolean("site_colours", false);
-        return c.getColor(site ? R.color.accent_site : R.color.accent);
+        return c.getColor(Schemes.ACCENT[scheme(c)]);
+    }
+
+    /**
+     * Shows the scheme's launcher icon (or the boltV one when "Icon matches colours" is off): its
+     * alias is enabled, the others disabled. Launchers drop a home-screen icon whose alias goes away.
+     */
+    static String wantedIcon(Context c) {
+        SharedPreferences p = c.getSharedPreferences("settings", MODE_PRIVATE);
+        return p.getBoolean(ICON_FOLLOWS, true) ? Schemes.ICON[scheme(c)] : ".MainActivity";
+    }
+
+    /** The launcher alias that is on now. */
+    static String currentIcon(Context c) {
+        PackageManager pm = c.getPackageManager();
+        for (String alias : Schemes.ICON) {
+            int st = pm.getComponentEnabledSetting(new android.content.ComponentName(c, Shell.class.getPackage().getName() + alias));
+            if (st == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                    || (st == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && alias.equals(".MainActivity"))) return alias;
+        }
+        return ".MainActivity";
+    }
+
+    /**
+     * The icon choice takes effect when the user leaves boltV: Android closes the screens opened
+     * through a launcher entry that is switched off, so doing it while boltV is in use would close it.
+     */
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (!currentIcon(this).equals(wantedIcon(this))) applyIcon(this);
+    }
+
+    static void applyIcon(Context c) {
+        String want = wantedIcon(c);
+        PackageManager pm = c.getPackageManager();
+        // the new one first, so the app always has a launcher entry
+        setAlias(pm, c, want, true);
+        for (String alias : new java.util.LinkedHashSet<String>(java.util.Arrays.asList(Schemes.ICON)))
+            if (!alias.equals(want)) setAlias(pm, c, alias, false);
+    }
+
+    static void setAlias(PackageManager pm, Context c, String alias, boolean on) {
+        android.content.ComponentName cn = new android.content.ComponentName(c, Shell.class.getPackage().getName() + alias);
+        // .MainActivity is enabled in the manifest, the others are not
+        int st = !on ? PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                : alias.equals(".MainActivity") ? PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+                : PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+        if (pm.getComponentEnabledSetting(cn) != st) pm.setComponentEnabledSetting(cn, st, PackageManager.DONT_KILL_APP);
     }
 
     /** Android 13+: asks once for the notification permission, only while notifications are on. */
@@ -1580,6 +1703,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (isFinishing() && !currentIcon(this).equals(wantedIcon(this))) applyIcon(this); // left with Back
         ui.removeCallbacksAndMessages(null);
         // Images of this session go unless the user keeps them (a crash is cleaned up on the next start)
         if (isFinishing()) {

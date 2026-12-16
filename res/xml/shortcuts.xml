@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon: as in the official app (Inbox, Add item, Your searches) -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="inbox" android:enabled="true" android:icon="@drawable/ic_sc_inbox"
+        android:shortcutShortLabel="@string/sc_inbox">
+        <intent android:action="io.github.luminoowo.boltv.INBOX" android:targetPackage="io.github.luminoowo.boltv" android:targetClass="io.github.luminoowo.boltv.Shell" />
+    </shortcut>
+    <shortcut android:shortcutId="sell" android:enabled="true" android:icon="@drawable/ic_sc_sell"
+        android:shortcutShortLabel="@string/sc_sell">
+        <intent android:action="io.github.luminoowo.boltv.SELL" android:targetPackage="io.github.luminoowo.boltv" android:targetClass="io.github.luminoowo.boltv.Shell" />
+    </shortcut>
+    <shortcut android:shortcutId="search" android:enabled="true" android:icon="@drawable/ic_sc_search"
+        android:shortcutShortLabel="@string/sc_searches">
+        <intent android:action="io.github.luminoowo.boltv.SEARCHES" android:targetPackage="io.github.luminoowo.boltv" android:targetClass="io.github.luminoowo.boltv.Shell" />
+    </shortcut>
+</shortcuts>

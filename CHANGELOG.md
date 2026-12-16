@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.3 (2026-12-16)
+- App shortcuts, as in the official app: long-press the boltV icon for Inbox, Add item and Your
+  searches.
+
 ## 1.6.2 (2026-12-16)
 - Profile like the app's: Balance shows your balance on the right, Settings shows "Action needed"
   when the site asks for something (as the site's own account menu shows them), a Legal

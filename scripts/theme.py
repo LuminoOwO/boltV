@@ -152,6 +152,7 @@ aliases = ['''        <activity-alias android:name=".MainActivity" android:targe
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
 ''']
 for s in ICONS:
@@ -163,6 +164,7 @@ for s in ICONS:
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
 ''')
 mp = os.path.join(ROOT, "AndroidManifest.xml")

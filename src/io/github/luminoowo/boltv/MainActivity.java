@@ -233,6 +233,21 @@ public class MainActivity extends Activity {
             else if (!prefs.contains("market") && regionMarket() == null) pickMarket();
         }
         if (saved != null && saved.getBoolean("settings_open")) settings.show(saved.getBoolean("settings_vinted"));
+        else if (saved == null) shortcut(getIntent());
+    }
+
+    /** The launcher icon's shortcuts (res/xml/shortcuts.xml): Inbox, Add item, Your searches. */
+    boolean shortcut(Intent i) {
+        String act = i == null ? null : i.getAction(), pre = Shell.class.getPackage().getName() + ".";
+        if (act == null || !act.startsWith(pre)) return false;
+        act = act.substring(pre.length());
+        settings.close();
+        viewer.close();
+        if (act.equals("INBOX")) openTab(3);
+        else if (act.equals("SELL")) openTab(2);
+        else if (act.equals("SEARCHES")) { if (tab != 0) openTab(0); openSearch(); }
+        else return false;
+        return true;
     }
 
     /** Bottom bar height, as in the official app. */
@@ -1530,6 +1545,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (shortcut(intent)) return;
         Uri data = intent.getData();
         if (!isVinted(data)) return;
         // A link or notification from outside: messages and notifications open on the Inbox tab

@@ -38,6 +38,9 @@
     <string name="retry">Try again</string>
 
     <string name="settings">boltV settings</string>
+    <string name="sc_inbox">Inbox</string>
+    <string name="sc_sell">Add item</string>
+    <string name="sc_searches">Your searches</string>
     <string name="v_profile">Profile details</string>
     <string name="v_edit_profile">Edit profile</string>
     <string name="v_bundles">Bundle discounts</string>

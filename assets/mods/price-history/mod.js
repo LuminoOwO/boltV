@@ -116,8 +116,9 @@ function cards() {
     var mine = c.querySelector('.boltv-ph-card'), cmp = S.cards !== false && compare(e);
     if (!cmp) { if (mine) mine.remove(); continue; }
     if (!mine) {
-      mine = d.createElement('span');
       var box = pe.closest('[class*="new-item-box__summary"]') || pe.parentElement;
+      if (!boltv.ready(box)) continue;
+      mine = d.createElement('span');
       box.appendChild(mine);
     }
     setText(mine, (cmp.down ? '↓ ' : '↑ ') + (boltv.texts && boltv.texts.was || 'was') + ' ' + money(p, cmp.was), 'boltv-ph-card' + (cmp.down ? ' down' : ''));
@@ -129,6 +130,7 @@ function itemPage() {
   var pe = d.querySelector('[data-testid="item-price"]'), box = d.querySelector('[data-testid="item-sidebar-price-container"]');
   var mine = d.getElementById('boltv-ph');
   if (!m || !pe || !box) { if (mine) mine.remove(); return; }
+  if (!boltv.ready(box)) return;
   // The item's own price: an offer made to you (shown with the price struck through) is not a price change
   var pp = prices(pe), p = pp && (pp.was || pp.now), e = p && note(m[1], p.v);
   if (S.item === false || !e || e.p.length < 2) { if (mine) mine.remove(); return; }

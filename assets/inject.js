@@ -165,6 +165,12 @@
       u = brandSearch(u);
       if (!pushable(u)) return;
       e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      // an item card: its photo goes along, so the app shows it at once while the item page loads
+      if (/^\/items\/\d+/.test(u.pathname) && app.openItem) {
+        var box = a.closest('[data-testid$="feed-item"], [data-testid="grid-item"]') || a.parentElement;
+        var im = box && box.querySelector('img'), src = im && (im.currentSrc || im.src);
+        if (src && /^https:\/\//.test(src)) { app.openItem(u.href, src); return; }
+      }
       app.open(u.href);
     }, true);
     // The search field opens the app's search page instead (recent searches, suggestions, Items | Members)
@@ -301,6 +307,38 @@
       // Runs fn once per document (mods run again on every pass, like this script).
       once: function (key, fn) { if (!done[key]) { done[key] = 1; fn(); } }
     };
+    // The site's React takes over the server's HTML a while after it shows (seconds on a slow phone).
+    // Adding to a part it hasn't taken over yet makes React throw that part away and build it again,
+    // which shows its loading skeleton for a moment. boltv.ready(el) says whether el can be changed
+    // now; when it can't, the mods run again once it can. Adding to <body> itself is always fine.
+    var own = function (o, pre) { var k = Object.keys(o); for (var i = 0; i < k.length; i++) if (k[i].lastIndexOf(pre, 0) === 0) return true; return false; };
+    var can = function (el) {
+      if (forced || el === d.body || el === h) return true;
+      if (own(d, '__reactContainer$')) {
+        // React takes a part over in slices, its last children last: check down that side too
+        for (var e = el, n = 0; e && n < 4; n++) {
+          if (!own(e, '__reactFiber$')) return false;
+          e = e.lastElementChild;
+          while (e && /boltv/.test(e.id + ' ' + e.getAttribute('class'))) e = e.previousElementSibling;
+        }
+        return true;
+      }
+      return d.readyState !== 'loading' && !window.__next_f; // not a React page
+    };
+    var waiting = [], polls = 0, forced = false;
+    var poll = function () {
+      var left = waiting.filter(function (e) { return e.isConnected && !can(e); });
+      if (left.length && ++polls < 120) { waiting = left; setTimeout(poll, 120); return; }
+      if (left.length) forced = true; // never taken over: stop waiting
+      waiting = []; polls = 0;
+      if (api.rerun) api.rerun();
+    };
+    api.ready = function (el) {
+      if (!el) return false;
+      if (can(el)) return true;
+      if (waiting.indexOf(el) < 0 && waiting.push(el) === 1) setTimeout(poll, 120);
+      return false;
+    };
   }
   api.page = page;
   api.dark = __DARK__;
@@ -322,5 +360,8 @@
   }
 
   // Enabled mods, each wrapped as (function (boltv) { ... })(api) in its own try/catch.
-  __MODS__
+  api.rerun = function () {
+    __MODS__
+  };
+  api.rerun();
 })();

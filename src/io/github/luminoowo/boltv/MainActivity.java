@@ -112,6 +112,7 @@ public class MainActivity extends Activity {
     SearchPage search;
     /** Set before recreate() (colour change) so the settings page opens again. */
     boolean settingsReopen;
+    Placeholder placeholder;
     final boolean[] panelShown = new boolean[5];
     ProgressBar progress;
     PhotoViewer viewer;
@@ -187,6 +188,8 @@ public class MainActivity extends Activity {
         browse = new BrowsePanel(this);
         content.addView(profile.view(), new FrameLayout.LayoutParams(-1, -1));
         content.addView(browse.view(), new FrameLayout.LayoutParams(-1, -1));
+        placeholder = new Placeholder(this);
+        content.addView(placeholder.view, new FrameLayout.LayoutParams(-1, -1));
         settings = new SettingsPanel(this);
         content.addView(settings.view(), new FrameLayout.LayoutParams(-1, -1));
         search = new SearchPage(this);
@@ -466,6 +469,7 @@ public class MainActivity extends Activity {
 
     /** A tab tapped in the bottom bar. Tapping the open tab again goes back to its start. */
     void openTab(int i) {
+        placeholder.hide();
         search.hide();
         settings.close();
         viewer.close();
@@ -659,6 +663,8 @@ public class MainActivity extends Activity {
         }
         live(l);
         trim();
+        String path = Uri.parse(url).getPath();
+        if (path != null && path.startsWith("/catalog")) placeholder.grid(l.web);
         l.web.setTranslationX(content.getWidth() * 0.25f);
         final WebView slid = l.web;
         slid.animate().translationX(0).setDuration(180).withEndAction(new Runnable() {
@@ -675,11 +681,25 @@ public class MainActivity extends Activity {
             }
         }, 600);
         // the page under stays visible during the slide; refresh() hides it afterwards
-        if (under != null && under.web != null) under.web.setVisibility(View.VISIBLE);
+        if (under != null && under.web != null) {
+            under.web.setVisibility(View.VISIBLE);
+            freeze(under.web); // an item page has no bottom bar: the page under keeps its size, no reflow
+        }
         l.web.setVisibility(View.VISIBLE);
         current(l.web);
         highlight(tab);
         updateChrome();
+    }
+
+    /** Keeps a page at its present height while the bottom bar comes or goes (no reflow mid-animation). */
+    void freeze(View v) {
+        int h = v.getHeight();
+        if (h == 0 || v.getLayoutParams().height == h) return;
+        v.setLayoutParams(new FrameLayout.LayoutParams(-1, h, Gravity.TOP));
+    }
+
+    void unfreeze(View v) {
+        if (v.getLayoutParams().height != -1) v.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
     }
 
     // ---------- Loading on touch ----------
@@ -697,10 +717,26 @@ public class MainActivity extends Activity {
         preloadUrl = url;
         preloaded = newWeb();
         preloaded.setVisibility(View.GONE);
-        content.addView(preloaded, content.indexOfChild(settings.view()), new FrameLayout.LayoutParams(-1, -1));
+        content.addView(preloaded, content.indexOfChild(placeholder.view), new FrameLayout.LayoutParams(-1, -1));
         preloaded.loadUrl(url);
         ui.postDelayed(dropPreload, 4000);
     }
+
+    /**
+     * Once Home has loaded, the Inbox page loads hidden, so the first tap on Inbox shows it at once
+     * (instead of a blank page and a spinner). Signed in only: signed out, Inbox is the log-in page.
+     */
+    final Runnable preloadInbox = new Runnable() {
+        @Override public void run() {
+            if (!stacks[3].isEmpty() || tab == 3 || !foreground) return;
+            if (prefs.getString("user_login_" + market, "").length() == 0) return;
+            Layer l = new Layer(base() + TAB_PATHS[3]);
+            stacks[3].add(l);
+            live(l);
+            l.web.setVisibility(View.GONE);
+            l.web.onPause();
+        }
+    };
 
     void cancelPreload() {
         ui.removeCallbacks(dropPreload);
@@ -733,14 +769,16 @@ public class MainActivity extends Activity {
 
     /** Back from the top page: slides it out and shows the page under it. */
     void pop() {
+        placeholder.hide();
         ArrayList<Layer> st = stacks[tab];
         final Layer l = st.remove(st.size() - 1);
         Layer under = top(tab);
         if (under != null) live(under);
-        if (under != null) under.web.setVisibility(View.VISIBLE);
+        if (under != null) { unfreeze(under.web); under.web.setVisibility(View.VISIBLE); }
         else if (panelOf(tab) != null) panelOf(tab).view().setVisibility(View.VISIBLE);
         if (l.fromSettings) settings.reshow();
         if (l.web == null) { refresh(); return; }
+        freeze(l.web); // the bottom bar may come back under it as it slides out
         l.web.animate().translationX(content.getWidth() * 0.25f).alpha(0f).setDuration(160).withEndAction(new Runnable() {
             @Override public void run() { destroy(l); }
         }).start();
@@ -762,7 +800,7 @@ public class MainActivity extends Activity {
     void live(Layer l) {
         if (l.web != null) return;
         l.web = newWeb();
-        content.addView(l.web, content.indexOfChild(settings.view()), new FrameLayout.LayoutParams(-1, -1));
+        content.addView(l.web, content.indexOfChild(placeholder.view), new FrameLayout.LayoutParams(-1, -1));
         l.web.loadUrl(l.url);
     }
 
@@ -802,8 +840,10 @@ public class MainActivity extends Activity {
                 if (l.web == null || l == keep) continue;
                 boolean on = l == t;
                 if (on && l.web.getVisibility() != View.VISIBLE) l.web.setVisibility(View.VISIBLE);
+                if (on) unfreeze(l.web);
                 if (!on && l.web.getVisibility() != View.GONE) {
                     l.web.setVisibility(View.GONE);
+                    unfreeze(l.web);
                     l.web.onPause();
                 }
             }
@@ -955,10 +995,21 @@ public class MainActivity extends Activity {
 
     /** A site page opened from the Settings menu: Back returns to the menu. */
     void pushFromSettings(String path) {
+        settings.keep = true; // the menu stays until the page shows, then fades away (reveal)
         push(base() + path);
+        settings.keep = false;
         Layer t = top(tab);
-        if (t != null) t.fromSettings = true;
+        if (t == null) return;
+        t.fromSettings = true;
+        settingsFor = t.web;
+        ui.removeCallbacks(settingsAway);
+        ui.postDelayed(settingsAway, 2000);
     }
+
+    WebView settingsFor;
+    final Runnable settingsAway = new Runnable() {
+        @Override public void run() { settingsFor = null; settings.fadeAway(); }
+    };
 
     /** Log out as the site does it: its account menu's Log out button, on the Home page. */
     void logOut() {
@@ -1072,6 +1123,8 @@ public class MainActivity extends Activity {
 
     void reveal(final WebView v) {
         v.setAlpha(1f); // no animate().cancel(): that stopped a running push slide halfway
+        placeholder.revealed(v);
+        if (v == settingsFor) { ui.removeCallbacks(settingsAway); settingsAway.run(); }
     }
 
     /**
@@ -1090,6 +1143,21 @@ public class MainActivity extends Activity {
                     Uri u = Uri.parse(url);
                     if (!"https".equals(u.getScheme()) || !isVinted(u)) return;
                     openLink(url);
+                }
+            });
+        }
+
+        /** An item card was tapped: its photo shows at once (placeholder) while the item page loads. */
+        @android.webkit.JavascriptInterface
+        public void openItem(final String url, final String photo) {
+            ui.post(new Runnable() {
+                @Override public void run() {
+                    if (owner != visibleWeb() || url == null) return;
+                    Uri u = Uri.parse(url);
+                    if (!"https".equals(u.getScheme()) || !isVinted(u)) return;
+                    openLink(url);
+                    Layer t = top(tab);
+                    if (t != null && t.web != null && t.web != owner) placeholder.show(t.web, photo);
                 }
             });
         }
@@ -1292,6 +1360,7 @@ public class MainActivity extends Activity {
             if (isVinted(Uri.parse(url))) {
                 browse.maybeCapture(v);
                 profile.refreshUser(v, true); // a sign-in or sign-out on this page updates the others
+                if (!stacks[0].isEmpty() && stacks[0].get(0).web == v) ui.postDelayed(preloadInbox, 2000);
             }
             ui.removeCallbacks(readCounts);
             ui.postDelayed(readCounts, 3000);
@@ -1560,6 +1629,12 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (viewer.visible()) { viewer.close(); return; }
         if (search.visible()) { search.hide(); return; }
+        if (settingsFor != null) { // Back before the page from settings showed: back to the menu
+            ui.removeCallbacks(settingsAway);
+            settingsFor = null;
+            pop();
+            return;
+        }
         if (settings.visible()) {
             if (!settings.back()) settings.close();
             return;

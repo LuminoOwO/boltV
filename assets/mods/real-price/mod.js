@@ -66,7 +66,7 @@ function itemPage() {
   var bp = prices(d.querySelector('[data-testid="item-price"]')), base = bp && bp.now;
   var total = parse((d.querySelector('[data-testid="total-combined-price"]') || {}).textContent);
   var shipEl = d.querySelector('[data-testid="item-shipping-banner-price"]');
-  if (!box || !base || !shipEl) return;
+  if (!box || !base || !shipEl || !boltv.ready(box)) return;
   var ship = parse(shipEl.textContent);
   var shipV = ship ? ship.v : 0; // no number: free shipping
   if (ship) learn(ship.v);
@@ -118,6 +118,7 @@ function cards() {
     var anchor = bd || priceEl.parentElement;
     var el = card.querySelector('.boltv-real-card');
     if (!el) {
+      if (!boltv.ready(anchor.parentNode)) continue;
       el = d.createElement('div');
       el.className = 'boltv-real-card';
       el.addEventListener('click', tip, true);

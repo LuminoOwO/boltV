@@ -75,6 +75,7 @@ boltv.once('infinite-scroll', function () {
     if (!st.box && !(st.next = nextLink(d))) { st.done = true; return; }
     if (LIMIT && st.loads >= LIMIT) return pause(st.box || grid);
     if (!st.box) {
+      if (!boltv.ready(grid.parentNode)) return;
       st.box = d.createElement('div');
       st.box.className = grid.className + ' boltv-inf-grid';
       grid.after(st.box);

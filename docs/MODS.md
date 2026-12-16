@@ -96,6 +96,7 @@ Errors are caught per mod and logged to the console as `boltV mod <id>:`.
 | `boltv.texts` | the app's own UI strings (`inbox`, `messages`, `notifications`, `share`, `report`, `back`, `more`, `description`, `protects`) |
 | `boltv.settings` | this mod's settings values (see Settings) |
 | `boltv.once(key, fn)` | runs `fn` once per document |
+| `boltv.ready(el)` | whether you can add to `el` now. The site's React takes over the page's HTML a while after it shows; adding inside a part it hasn't taken over yet makes it throw that part away and build it again (its loading skeleton flashes). When this says `false`, skip the change: the mods run again once `el` is ready. Adding to `document.body` is always fine |
 
 ## Rules
 

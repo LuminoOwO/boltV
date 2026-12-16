@@ -38,7 +38,7 @@ function open(name) {
 function chips(force) {
   var trig = d.querySelector('[data-testid="trigger"]');
   var holder = trig && trig.parentElement, box = holder && holder.parentElement.querySelector('.boltv-qchips');
-  if (!trig) return;
+  if (!trig || !boltv.ready(holder.parentElement)) return;
   if (box && !force) return;
   if (box) box.remove();
   box = d.createElement('div'); box.className = 'boltv-qchips';
@@ -55,7 +55,7 @@ function back() {
   var row = save && save.closest('.u-flexbox');
   var mine = d.querySelector('.boltv-sback');
   if (!search || !row) { if (mine) mine.remove(); return; }
-  if (mine && mine.parentElement === row) return;
+  if (mine && mine.parentElement === row || !boltv.ready(row)) return;
   if (mine) mine.remove();
   mine = d.createElement('button'); mine.type = 'button'; mine.className = 'boltv-sback'; mine.innerHTML = BACK;
   mine.setAttribute('aria-label', (boltv.texts && boltv.texts.back) || 'Back');

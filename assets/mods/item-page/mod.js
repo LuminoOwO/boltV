@@ -59,6 +59,7 @@ function dots() {
   var n = strip.querySelectorAll('[class*="item-photo--"]').length, box = q('.boltv-dots', c);
   if (n < 2) { if (box) box.remove(); return; }
   if (!box || box.children.length !== n) {
+    if (!boltv.ready(c)) return;
     if (box) box.remove();
     box = el('div', 'boltv-dots');
     for (var i = 0; i < n; i++) box.appendChild(el('i'));
@@ -74,7 +75,7 @@ function ask() {
   var orig = q('[data-testid="ask-seller-button"]');
   var mine = card && q('.boltv-ask', card);
   if (!card || !orig) { if (mine) mine.remove(); return; }
-  if (mine) return;
+  if (mine || !boltv.ready(card)) return;
   mine = orig.cloneNode(true);
   mine.removeAttribute('data-testid');
   mine.classList.add('boltv-ask');
@@ -89,6 +90,7 @@ function tabs() {
   var box = feed && q('.boltv-feedtabs', feed);
   if (!feed || !h1 || !h2) { if (box) box.remove(); d.documentElement.removeAttribute('data-boltv-feed'); return; }
   if (!box) {
+    if (!boltv.ready(feed)) return;
     box = el('div', 'boltv-feedtabs');
     [['members', h1], ['similar', h2]].forEach(function (t) {
       var b = el('button'); b.type = 'button'; b.dataset.tab = t[0];
@@ -116,7 +118,7 @@ function protects() {
     link = q('[data-testid="buyer-protection-information-block"] a, [data-testid="buyer-protection-information-block"] button');
   var mine = row && q('.boltv-protects', row);
   if (!row || !link) { if (mine) mine.remove(); return; }
-  if (mine) return;
+  if (mine || !boltv.ready(row)) return;
   mine = el('button', 'boltv-protects'); mine.type = 'button';
   mine.textContent = T.protects || link.textContent;
   mine.onclick = function () { link.click(); };
@@ -145,7 +147,7 @@ function photos() {
   if (!strip) return;
   var figs = strip.querySelectorAll('[class*="item-photo--"]'), last = figs[figs.length - 1];
   var label = last && q('[data-testid$="--label"]', last), n = label && +((/\+\s*(\d+)/.exec(label.textContent) || [])[1]);
-  if (!n || strip.querySelector('.boltv-more')) return;
+  if (!n || strip.querySelector('.boltv-more') || !boltv.ready(strip)) return;
   var urls = allPhotoUrls(figs.length + n);
   if (!urls) return;
   for (var k = figs.length; k < urls.length; k++) {

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.4 (2026-12-16)
+- Smoother, checked frame by frame on screen recordings:
+  - Opening an item shows the tapped photo at once, sliding in, until the page is there (no blank
+    page). Search results and categories show the list's outline while they load.
+  - The item page no longer blanks part of itself for a moment after it shows: mods now wait until
+    the site's page is ready before they add to it (new `boltv.ready(el)` for mods, see
+    docs/MODS.md).
+  - Inbox opens at once: it is loaded quietly in the background after start.
+  - Opening and leaving an item page no longer squeezes the page while the bottom bar comes or goes.
+  - Pages opened from Settings appear over the Settings menu, without Profile or a blank page
+    showing first.
+  - Dark mode: photos that are still loading show a dark hint of their colour, not a light box.
+
 ## 1.6.3 (2026-12-16)
 - App shortcuts, as in the official app: long-press the boltV icon for Inbox, Add item and Your
   searches.

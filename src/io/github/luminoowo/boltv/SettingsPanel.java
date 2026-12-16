@@ -126,6 +126,8 @@ final class SettingsPanel {
 
     /** Back from a site page opened here: the menu shows again as it was left. */
     void reshow() {
+        view.animate().cancel();
+        if (visible() && view.getAlpha() == 1f) return; // still up: the page never showed
         view.setVisibility(View.VISIBLE);
         view.setAlpha(0f);
         view.animate().alpha(1f).setDuration(150).start();
@@ -178,8 +180,20 @@ final class SettingsPanel {
     }
 
     /** Leaves settings; applies changes that need a reload. */
-    void close() {
+    /** Set while a site page opens from here: the menu stays up until that page shows. */
+    boolean keep;
+
+    /** The site page opened from here shows: the menu fades away over it. */
+    void fadeAway() {
         if (!visible()) return;
+        view.animate().cancel();
+        view.animate().alpha(0f).setDuration(150).withEndAction(new Runnable() {
+            @Override public void run() { close(); view.setAlpha(1f); }
+        }).start();
+    }
+
+    void close() {
+        if (!visible() || keep) return;
         view.setVisibility(View.GONE);
         if (modsChanged) {
             modsChanged = false;

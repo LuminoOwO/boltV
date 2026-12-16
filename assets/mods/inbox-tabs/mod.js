@@ -1,7 +1,7 @@
 // "Messages | Notifications" tabs like the official app (the two are separate web pages).
 if (boltv.page === 'inbox' || boltv.page === 'notifications') {
   var d = document, bar = d.getElementById('boltv-tabs'), content = d.getElementById('content');
-  if (!bar && content) {
+  if (!bar && content && boltv.ready(content)) {
     bar = d.createElement('div');
     bar.id = 'boltv-tabs';
     bar.innerHTML = '<div class="boltv-tabs-title"></div><div class="boltv-tabs-row">'

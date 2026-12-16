@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.5 (2026-12-16)
+- Search results no longer move a little from side to side: the filter row stuck out past the
+  screen edges. Pages never pan sideways now, like app screens.
+
 ## 1.6.4 (2026-12-16)
 - Smoother, checked frame by frame on screen recordings:
   - Opening an item shows the tapped photo at once, sliding in, until the page is there (no blank

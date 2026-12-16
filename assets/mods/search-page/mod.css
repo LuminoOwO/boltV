@@ -7,7 +7,8 @@ html[data-boltv-page="catalog"] [data-testid="catalog-search-save-button"] { bor
 /* the filter row scrolls sideways with the chips after "Filters" */
 html[data-boltv-page="search"] .u-flexbox:has(> .u-flexbox > [data-testid="trigger"]),
 html[data-boltv-page="catalog"] .u-flexbox:has(> .u-flexbox > [data-testid="trigger"]) {
-  overflow-x: auto; scrollbar-width: none; margin: 0 -16px !important; padding: 0 16px; }
+  overflow-x: auto; scrollbar-width: none; /* edge to edge, whatever the page's own padding */
+  margin: 0 calc(50% - 50vw) !important; padding: 0 calc(50vw - 50%); }
 .boltv-qchips { display: flex; gap: 8px; margin-left: 8px; flex: none; }
 .boltv-qchips button { flex: none; height: 36px; padding: 0 16px; border-radius: 18px; font: inherit; font-size: 14px;
   color: rgb(var(--greyscale-level-1)); background: none; border: 1px solid rgb(var(--greyscale-level-3)); white-space: nowrap; }

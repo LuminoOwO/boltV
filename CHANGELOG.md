@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.7 (2026-12-17)
+- Pages scroll again. 1.6.5's guard against sideways panning stopped the site's pages from
+  scrolling at all; it is gone (the filter row that caused the panning stays fixed).
+
 ## 1.6.6 (2026-12-17)
 - Notification categories as in the official app: New messages, New feedback, Reduced items,
   Favourited items, A favourite item is sold, New followers, New items and Other. Each is its own

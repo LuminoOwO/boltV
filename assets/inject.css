@@ -15,9 +15,6 @@ html { background: rgb(var(--greyscale-level-6, 255, 255, 255)); }
 /* Item page: keep the sticky Buy / Make an offer bar clear of the gesture area */
 [data-testid="item-sticky-buttons"] { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 
-/* Like an app screen, the page never pans sideways (rows that scroll sideways still do) */
-html.boltv, html.boltv body { overflow-x: clip !important; }
-
 /* ---- Dark theme fixes (the site's own [data-theme=dark] tokens do the rest) ---- */
 html[data-theme="dark"] { color-scheme: dark; }
 /* Home hero "Ready to clear out your space?" card hard-codes #fff */

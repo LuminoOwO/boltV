@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.6 (2026-12-17)
+- Notification categories as in the official app: New messages, New feedback, Reduced items,
+  Favourited items, A favourite item is sold, New followers, New items and Other. Each is its own
+  Android notification category, so you can turn each off or give it its own sound. Settings →
+  Push notifications lists them with On/Off; tap one to change it. The site's notifications are
+  sorted into them by their kind (offers and order updates count as messages).
+
 ## 1.6.5 (2026-12-16)
 - Search results no longer move a little from side to side: the filter row stuck out past the
   screen edges. Pages never pan sideways now, like app screens.

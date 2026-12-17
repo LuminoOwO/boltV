@@ -303,7 +303,7 @@ final class SettingsPanel {
     }
 
     void pushPage() {
-        go(a.getString(R.string.v_push), new Runnable() { @Override public void run() { notifyRows(subCol); } });
+        go(a.getString(R.string.v_push), new Runnable() { @Override public void run() { notifyRows(subCol); categoryRows(subCol); } });
     }
 
     /** boltV's background check for messages and notifications (the website has no push). */
@@ -327,6 +327,29 @@ final class SettingsPanel {
                 try { a.startActivity(it); } catch (Exception e) { a.toast(R.string.no_app); }
             }
         });
+    }
+
+    /** The official app's notification categories, each an Android channel: On/Off, tap for its settings. */
+    void categoryRows(LinearLayout col) {
+        Notifier.createChannels(a);
+        android.app.NotificationManager nm = (android.app.NotificationManager) a.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+        boolean all = prefs().getBoolean("notifications", true) && nm.areNotificationsEnabled();
+        section(col, R.string.s_categories, false);
+        for (Object[] ch : Notifier.CHANNELS) {
+            final String id = (String) ch[0];
+            android.app.NotificationChannel c = nm.getNotificationChannel(id);
+            boolean on = all && c != null && c.getImportance() != android.app.NotificationManager.IMPORTANCE_NONE;
+            View row = nav(col, a.getString((Integer) ch[1]), a.getString(on ? R.string.on : R.string.off), new Runnable() {
+                @Override public void run() {
+                    Intent it = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, a.getPackageName())
+                            .putExtra(Settings.EXTRA_CHANNEL_ID, id);
+                    try { a.startActivity(it); } catch (Exception e) { a.toast(R.string.no_app); }
+                }
+            });
+            setEnabled(row, prefs().getBoolean("notifications", true));
+        }
+        info(col, a.getString(R.string.s_categories_info));
     }
 
     /** boltV's own settings. */

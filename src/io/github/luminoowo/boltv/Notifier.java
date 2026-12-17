@@ -38,7 +38,33 @@ final class Notifier {
     private Notifier() { }
 
     static final String CH_MESSAGES = "messages";
-    static final String CH_NOTIFICATIONS = "notifications";
+    static final String CH_NOTIFICATIONS = "notifications"; // "Other" (the id of boltV's first notification channel)
+    static final String CH_FEEDBACK = "feedback", CH_REDUCED = "reduced", CH_FAVOURITED = "favourited",
+            CH_FAV_SOLD = "favourite_sold", CH_FOLLOWERS = "followers", CH_NEW_ITEMS = "new_items";
+
+    /** The official app's notification categories, in its order: channel id, name, importance. */
+    static final Object[][] CHANNELS = {
+            {CH_MESSAGES, R.string.ch_new_messages, NotificationManager.IMPORTANCE_HIGH},
+            {CH_FEEDBACK, R.string.ch_feedback, NotificationManager.IMPORTANCE_HIGH},
+            {CH_REDUCED, R.string.ch_reduced, NotificationManager.IMPORTANCE_HIGH},
+            {CH_FAVOURITED, R.string.ch_favourited, NotificationManager.IMPORTANCE_DEFAULT},
+            {CH_FAV_SOLD, R.string.ch_fav_sold, NotificationManager.IMPORTANCE_DEFAULT},
+            {CH_FOLLOWERS, R.string.ch_followers, NotificationManager.IMPORTANCE_DEFAULT},
+            {CH_NEW_ITEMS, R.string.ch_new_items, NotificationManager.IMPORTANCE_DEFAULT},
+            {CH_NOTIFICATIONS, R.string.ch_other, NotificationManager.IMPORTANCE_DEFAULT},
+    };
+
+    /** The category of a site notification, by its entry_type (the site's own list of kinds). */
+    static String channelFor(int type) {
+        if (type == 20) return CH_FAVOURITED;           // someone favourited your item
+        if (type == 30) return CH_FOLLOWERS;
+        if (type == 40 || type == 41) return CH_NEW_ITEMS; // from members you follow
+        if (type == 50) return CH_REDUCED;              // a favourite got cheaper
+        if (type == 300) return CH_FAV_SOLD;
+        if (type == 200 || type == 210 || type == 290 || type == 295) return CH_FEEDBACK; // feedback and reminders
+        if (type >= 110 && type <= 185) return CH_MESSAGES; // messages, offers, order updates
+        return CH_NOTIFICATIONS;
+    }
     static final int JOB_ID = 1;
     static final int[] MINUTES = {15, 30, 60};
     static final int DEFAULT_MINUTES = 30;
@@ -90,10 +116,9 @@ final class Notifier {
 
     static void createChannels(Context c) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        nm.createNotificationChannel(new NotificationChannel(CH_MESSAGES,
-                c.getString(R.string.ch_messages), NotificationManager.IMPORTANCE_HIGH));
-        nm.createNotificationChannel(new NotificationChannel(CH_NOTIFICATIONS,
-                c.getString(R.string.ch_notifications), NotificationManager.IMPORTANCE_DEFAULT));
+        // creating an existing channel again only updates its name: the user's own choices stay
+        for (Object[] ch : CHANNELS) nm.createNotificationChannel(new NotificationChannel((String) ch[0],
+                c.getString((Integer) ch[1]), (Integer) ch[2]));
     }
 
     // ---------- What the site's own requests told us (inject.js, while the app is open) ----------
@@ -205,7 +230,7 @@ final class Notifier {
                     ed.putBoolean(key, true);
                     if (first) continue;
                     String body = Html.fromHtml(n.optString("body"), Html.FROM_HTML_MODE_LEGACY).toString().trim();
-                    post(c, CH_NOTIFICATIONS, key, c.getString(R.string.app_name), body, link(www, n.optString("link")));
+                    post(c, channelFor(n.optInt("entry_type")), key, c.getString(R.string.app_name), body, link(www, n.optString("link")));
                 }
             } catch (Exception ignored) { }
         }

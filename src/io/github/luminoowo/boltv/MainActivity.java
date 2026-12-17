@@ -1676,6 +1676,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (web != null) web.onResume();
         foreground = true;
+        if (settings != null && settings.visible()) settings.rerender(); // e.g. back from a notification category
         showBadge(Notifier.counts(this, market)); // the latest the site or the background check saw
         readSiteCounts();
     }

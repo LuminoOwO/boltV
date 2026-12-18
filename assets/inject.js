@@ -1,9 +1,28 @@
 // boltV core: runs on every page commit, load and history update; must stay idempotent.
-// MainActivity fills in the CSS, TEXTS, DARK, CONSENT, VERSION and MODS placeholders
+// MainActivity fills in the CSS, TEXTS, DARK, OLED, VINTED_COLORS, CONSENT, VERSION and MODS placeholders
 // (double-underscore names) before running it. Mods: docs/MODS.md.
 (function () {
   var d = document, h = d.documentElement;
   if (!h) return;
+
+  var oled = __OLED__, vintedColors = __VINTED_COLORS__;
+  function applyOptions() {
+    h.setAttribute('data-boltv-oled', oled ? 'true' : 'false');
+    h.setAttribute('data-boltv-vinted-colors', vintedColors ? 'true' : 'false');
+    if (__DARK__ || oled) {
+      h.setAttribute('data-theme', 'dark');
+      h.setAttribute('data-boltv-forced-dark', 'true');
+    } else if (h.getAttribute('data-boltv-forced-dark') === 'true') {
+      h.removeAttribute('data-theme');
+      h.removeAttribute('data-boltv-forced-dark');
+    }
+  }
+  applyOptions();
+  window.__boltvSetOptions = function (black, siteColors) {
+    oled = !!black;
+    vintedColors = !!siteColors;
+    applyOptions();
+  };
 
   var el = d.getElementById('boltv-style');
   if (!el) {
@@ -27,12 +46,11 @@
   else if (/^\/settings/.test(path)) page = 'settings';
   if (h.getAttribute('data-boltv-page') !== page) h.setAttribute('data-boltv-page', page);
 
-  // The site ships a complete [data-theme=dark] token theme; switch it on with the system theme.
-  if (__DARK__ && h.getAttribute('data-theme') !== 'dark') h.setAttribute('data-theme', 'dark');
-  if (__DARK__ && !window.__boltvTheme && window.MutationObserver) {
+  // The site ships a complete [data-theme=dark] token theme; OLED black uses it as a base.
+  if ((__DARK__ || oled) && !window.__boltvTheme && window.MutationObserver) {
     window.__boltvTheme = 1;
     new MutationObserver(function () {
-      if (h.getAttribute('data-theme') !== 'dark') h.setAttribute('data-theme', 'dark');
+      if ((__DARK__ || oled) && h.getAttribute('data-theme') !== 'dark') h.setAttribute('data-theme', 'dark');
     }).observe(h, { attributes: true, attributeFilter: ['data-theme'] });
     // A few parts bring their own light colour instead of a theme token (the Showcase and Bump banners
     // on your profile, "You saved … with an offer" at checkout), so the dark theme's light text sits on
@@ -41,6 +59,7 @@
     var seen = new WeakMap(), darkQueued = false;
     var darkFix = function () {
       darkQueued = false;
+      if (!__DARK__ && !oled) return;
       var els = d.querySelectorAll('[style*="background"], [class*="_"], [class*="anner"], [class*="romo"], [class*="ard"]');
       for (var i = 0; i < els.length; i++) {
         var el = els[i], cl = String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className);
@@ -52,13 +71,15 @@
         var r = +m[1], g = +m[2], b = +m[3];
         if (Math.min(r, g, b) < 200 || el.offsetWidth < 120 || el.offsetHeight < 40) continue;
         var mix = function (c, base) { return Math.round(base + (c - Math.max(r, g, b) + 255 - base) * 0.12); };
-        el.style.setProperty('background-color', 'rgb(' + mix(r, 23) + ',' + mix(g, 28) + ',' + mix(b, 28) + ')', 'important');
+        el.style.setProperty('background-color', 'rgb(' + mix(r, oled ? 0 : 23) + ','
+          + mix(g, oled ? 0 : 28) + ',' + mix(b, oled ? 0 : 28) + ')', 'important');
       }
     };
     // A light layer over the whole screen while something loads (checkout, after changing the delivery
     // option): see-through by its colour or by opacity. It may sit in the page all along and only be
     // shown by a class, so this runs on class and style changes too, and again while it fades in.
     var scrim = function () {
+      if (!__DARK__ && !oled) return;
       var list = d.elementsFromPoint ? d.elementsFromPoint(innerWidth / 2, innerHeight / 2) : [];
       var named = d.querySelectorAll('[class*="verlay"], [class*="ackdrop"], [class*="oader"], [class*="oading"], [aria-busy="true"]');
       for (var n = 0; n < named.length; n++) list.push(named[n]);
@@ -79,11 +100,13 @@
         if (r.width < innerWidth * 0.9 || r.height < innerHeight * 0.8) continue;
         // the opacity stays the site's (it fades the layer in and out); a colour caught mid fade-in
         // gets at least the usual dimming
-        el.style.setProperty('background-color', 'rgba(15, 18, 18, ' + (bg === 1 ? 1 : Math.max(bg, 0.6)) + ')', 'important');
+        el.style.setProperty('background-color', 'rgba(' + (oled ? '0, 0, 0' : '15, 18, 18')
+          + ', ' + (bg === 1 ? 1 : Math.max(bg, 0.6)) + ')', 'important');
       }
     };
     var later = [200, 450, 900, 1500];
     new MutationObserver(function () {
+      if (!__DARK__ && !oled) return;
       if (darkQueued) return;
       darkQueued = true;
       setTimeout(function () { darkFix(); scrim(); }, 60);

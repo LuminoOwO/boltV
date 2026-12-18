@@ -45,6 +45,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -86,6 +87,11 @@ public class MainActivity extends Activity {
     static final int[] TAB_LABELS = {R.string.tab_home, R.string.tab_browse, R.string.tab_sell, R.string.tab_inbox, R.string.tab_profile};
     /** Web page per tab; null = a native panel (Browse, Profile). */
     static final String[] TAB_PATHS = {"/", null, "/items/new", "/inbox", null};
+    static final String OLED_BLACK = "oled_black";
+    static final String VINTED_COLORS = "vinted_colors";
+    static final String SHOW_THEME_CONTROL = "show_theme_control";
+    private static final java.util.concurrent.ExecutorService COOKIE_FLUSH =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
 
     /** One page on a tab's stack. web is null while it is unloaded (memory cap or restored state). */
     static final class Layer {
@@ -104,6 +110,7 @@ public class MainActivity extends Activity {
     int tab = 0;
     FrameLayout content;
     View navBar, navLine;
+    ImageView themeButton;
     /** The WebView on screen, or the last one shown (never null after onCreate). */
     WebView web;
     ProfilePanel profile;
@@ -190,6 +197,11 @@ public class MainActivity extends Activity {
         content.addView(browse.view(), new FrameLayout.LayoutParams(-1, -1));
         placeholder = new Placeholder(this);
         content.addView(placeholder.view, new FrameLayout.LayoutParams(-1, -1));
+        themeButton = buildThemeButton();
+        FrameLayout.LayoutParams themeButtonLayout = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.TOP | Gravity.END);
+        themeButtonLayout.topMargin = dp(8);
+        themeButtonLayout.rightMargin = dp(56);
+        content.addView(themeButton, themeButtonLayout);
         settings = new SettingsPanel(this);
         content.addView(settings.view(), new FrameLayout.LayoutParams(-1, -1));
         search = new SearchPage(this);
@@ -328,6 +340,8 @@ public class MainActivity extends Activity {
                         + ",protects:" + jsString(getString(R.string.it_protects))
                         + ",titles:" + settingsTitles() + "}")
                 .replace("__DARK__", dark ? "true" : "false")
+                .replace("__OLED__", prefs.getBoolean(OLED_BLACK, false) ? "true" : "false")
+                .replace("__VINTED_COLORS__", prefs.getBoolean(VINTED_COLORS, false) ? "true" : "false")
                 .replace("__CONSENT__", prefs.getBoolean("reject_consent", true) ? "true" : "false")
                 .replace("__PRELOAD__", prefs.getBoolean("preload", true) ? "true" : "false")
                 .replace("__SWIPE__", prefs.getBoolean("tab_swipe", false) ? "true" : "false")
@@ -449,6 +463,72 @@ public class MainActivity extends Activity {
         }
         highlight(0);
         return nav;
+    }
+
+    ImageView buildThemeButton() {
+        ImageView button = new ImageView(this);
+        button.setImageResource(R.drawable.ic_theme);
+        button.setImageTintList(ColorStateList.valueOf(accent));
+        button.setContentDescription(getString(R.string.theme_control));
+        button.setPadding(dp(12), dp(12), dp(12), dp(12));
+        button.setFocusable(true);
+        button.setClickable(true);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        bg.setColor(getColor(R.color.bar_bg));
+        bg.setStroke(dp(1), getColor(R.color.divider));
+        button.setBackground(bg);
+        button.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showThemeMenu(); }
+        });
+        return button;
+    }
+
+    void showThemeMenu() {
+        final PopupMenu menu = new PopupMenu(this, themeButton);
+        menu.getMenu().add(0, 1, 0, getString(R.string.theme_oled))
+                .setCheckable(true).setChecked(prefs.getBoolean(OLED_BLACK, false));
+        menu.getMenu().add(0, 2, 1, getString(R.string.theme_vinted_colors))
+                .setCheckable(true).setChecked(prefs.getBoolean(VINTED_COLORS, false));
+        menu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
+            @Override public boolean onMenuItemClick(android.view.MenuItem item) {
+                String key = item.getItemId() == 1 ? OLED_BLACK : VINTED_COLORS;
+                prefs.edit().putBoolean(key, !prefs.getBoolean(key, false)).apply();
+                applyThemeChoices();
+                return true;
+            }
+        });
+        menu.show();
+    }
+
+    void applyThemeChoices() {
+        updateInjectJs();
+        final String js = "if(window.__boltvSetOptions)window.__boltvSetOptions("
+                + prefs.getBoolean(OLED_BLACK, false) + ","
+                + prefs.getBoolean(VINTED_COLORS, false) + ")";
+        forEachWeb(new ValueCallback<WebView>() {
+            @Override public void onReceiveValue(WebView v) {
+                String url = v.getUrl();
+                if (url == null) {
+                    Layer l = layerOf(v);
+                    url = l == null ? null : l.url;
+                }
+                if (url != null && isVinted(Uri.parse(url))) v.evaluateJavascript(js, null);
+            }
+        });
+    }
+
+    void updateThemeButtonVisibility() {
+        if (themeButton == null || prefs == null) return;
+        WebView v = visibleWeb();
+        String url = v == null ? null : v.getUrl();
+        if (url == null && v != null) {
+            Layer l = layerOf(v);
+            url = l == null ? null : l.url;
+        }
+        boolean show = prefs.getBoolean(SHOW_THEME_CONTROL, true)
+                && url != null && isVinted(Uri.parse(url));
+        themeButton.setVisibility(show ? View.VISIBLE : View.GONE);
     }
 
     // ---------- Tabs and page layers ----------
@@ -852,6 +932,7 @@ public class MainActivity extends Activity {
         else progress.setVisibility(View.GONE);
         highlight(tab);
         updateChrome();
+        updateThemeButtonVisibility();
     }
 
     /** The WebView now on screen. */
@@ -1330,7 +1411,10 @@ public class MainActivity extends Activity {
 
         @Override
         public void onPageStarted(WebView v, String url, Bitmap favicon) {
-            if (v == visibleWeb()) progress.setVisibility(View.VISIBLE);
+            if (v == visibleWeb()) {
+                progress.setVisibility(View.VISIBLE);
+                updateThemeButtonVisibility();
+            }
         }
 
         @Override
@@ -1355,6 +1439,7 @@ public class MainActivity extends Activity {
         @Override
         public void onPageFinished(WebView v, String url) {
             if (v == visibleWeb()) progress.setVisibility(View.GONE);
+            if (v == visibleWeb()) updateThemeButtonVisibility();
             reveal(v);
             injectNow(v, url);
             if (isVinted(Uri.parse(url))) {
@@ -1364,7 +1449,9 @@ public class MainActivity extends Activity {
             }
             ui.removeCallbacks(readCounts);
             ui.postDelayed(readCounts, 3000);
-            CookieManager.getInstance().flush();
+            COOKIE_FLUSH.execute(new Runnable() {
+                @Override public void run() { CookieManager.getInstance().flush(); }
+            });
         }
 
         @Override

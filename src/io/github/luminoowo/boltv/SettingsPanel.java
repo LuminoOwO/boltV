@@ -385,6 +385,10 @@ final class SettingsPanel {
         section(mainCol, R.string.s_appearance, false);
         nav(mainCol, a.getString(R.string.s_colours), Schemes.NAMES[MainActivity.scheme(a)],
                 new Runnable() { @Override public void run() { coloursPage(); } });
+        toggle(mainCol, R.string.s_theme_control, R.string.s_theme_control_sub,
+                MainActivity.SHOW_THEME_CONTROL, true, new Runnable() {
+                    @Override public void run() { a.updateThemeButtonVisibility(); }
+                });
         info(mainCol, a.getString(R.string.s_dark_info));
 
         section(mainCol, R.string.set_mods, false);

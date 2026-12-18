@@ -20,8 +20,8 @@ ANDROID_JAR=$T/android.jar
 DX=$(ls "$T"/d2j/*/lib/dx-*.jar)
 SIGNER=$T/signer.jar
 
-VERSION_NAME=$(tr -d ' \n' < VERSION)
-COMMITS=$(git rev-list --count HEAD 2>/dev/null || echo 0)
+VERSION_NAME=$(tr -d ' \r\n' < VERSION)
+COMMITS=${COMMITS:-$(git rev-list --count HEAD 2>/dev/null || echo 0)}
 # 1.1.0 and older used MAJ*10000+MIN*100+PAT (1.1.0 = 10100); 20000+ keeps every new build above them.
 VERSION_CODE=$((20000 + COMMITS))
 if [ "$(git describe --tags --exact-match 2>/dev/null)" != "v$VERSION_NAME" ] || [ -n "$(git status --porcelain 2>/dev/null)" ]; then

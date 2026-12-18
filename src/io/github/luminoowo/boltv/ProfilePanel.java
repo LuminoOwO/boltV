@@ -45,6 +45,7 @@ final class ProfilePanel implements Panel {
             {null},
             {R.string.p_settings, R.drawable.ic_p_settings, "#settings"},
             {R.string.p_app_settings, R.drawable.ic_p_tune, null},
+            {R.string.theme_control, R.drawable.ic_theme, "#theme"},
             {R.string.p_cookies, R.drawable.ic_p_cookie, "/cookie-policy"},
             {R.string.p_about, R.drawable.ic_p_info, "/about"},
             {R.string.p_legal, R.drawable.ic_p_legal, "/impressum"},
@@ -70,6 +71,15 @@ final class ProfilePanel implements Panel {
     final TextView name, sub;
     final ImageView avatar;
     final int text, muted;
+    final java.util.ArrayList<TextView> primaryLabels = new java.util.ArrayList<TextView>();
+    final java.util.ArrayList<TextView> mutedLabels = new java.util.ArrayList<TextView>();
+    final java.util.ArrayList<TextView> badgeLabels = new java.util.ArrayList<TextView>();
+    final java.util.ArrayList<ImageView> primaryIcons = new java.util.ArrayList<ImageView>();
+    final java.util.ArrayList<ImageView> mutedIcons = new java.util.ArrayList<ImageView>();
+    final java.util.ArrayList<View> gaps = new java.util.ArrayList<View>();
+    final java.util.ArrayList<View> dividers = new java.util.ArrayList<View>();
+    final java.util.ArrayList<GradientDrawable> badgesBackgrounds = new java.util.ArrayList<GradientDrawable>();
+    GradientDrawable cardBackground, avatarBackground;
 
     ProfilePanel(MainActivity act) {
         a = act;
@@ -95,15 +105,18 @@ final class ProfilePanel implements Panel {
         GradientDrawable stroke = new GradientDrawable();
         stroke.setCornerRadius(a.dp(8));
         stroke.setStroke(a.dp(1), a.getColor(R.color.divider));
-        card.setBackground(stroke);
+        cardBackground = stroke;
+        card.setBackground(cardBackground);
         avatar = new ImageView(a);
         avatar.setImageResource(R.drawable.ic_profile_on);
         avatar.setImageTintList(ColorStateList.valueOf(muted));
+        mutedIcons.add(avatar);
         avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
         GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);
         circle.setColor(a.getColor(R.color.gap));
-        avatar.setBackground(circle);
+        avatarBackground = circle;
+        avatar.setBackground(avatarBackground);
         avatar.setPadding(a.dp(8), a.dp(8), a.dp(8), a.dp(8));
         avatar.setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View v, Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); }
@@ -134,6 +147,7 @@ final class ProfilePanel implements Panel {
             if (r[0] == null) {
                 View gap = new View(a);
                 gap.setBackgroundColor(a.getColor(R.color.gap));
+                gaps.add(gap);
                 col.addView(gap, new LinearLayout.LayoutParams(-1, a.dp(16)));
                 first = true;
                 continue;
@@ -142,6 +156,7 @@ final class ProfilePanel implements Panel {
             if (!first) {
                 View line = new View(a);
                 line.setBackgroundColor(a.getColor(R.color.divider));
+                dividers.add(line);
                 col.addView(line, new LinearLayout.LayoutParams(-1, 1));
             }
             first = false;
@@ -150,6 +165,7 @@ final class ProfilePanel implements Panel {
         LinearLayout foot = new LinearLayout(a);
         foot.setOrientation(LinearLayout.VERTICAL);
         foot.setBackgroundColor(a.getColor(R.color.gap));
+        gaps.add(foot);
         foot.setPadding(0, a.dp(12), 0, a.dp(24));
         for (final Object[] f : FOOTER) {
             TextView l = label(a.getString((Integer) f[0]), 13, muted);
@@ -164,6 +180,7 @@ final class ProfilePanel implements Panel {
         view.setFillViewport(true);
         showUser();
         Ui.apply(view);
+        applyTheme();
     }
 
     TextView label(String s, int sp, int color) {
@@ -172,6 +189,9 @@ final class ProfilePanel implements Panel {
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTextColor(color);
         t.setSingleLine(true);
+        if (color == text) primaryLabels.add(t);
+        else if (color == muted) mutedLabels.add(t);
+        else badgeLabels.add(t);
         return t;
     }
 
@@ -187,6 +207,7 @@ final class ProfilePanel implements Panel {
             ImageView i = new ImageView(a);
             i.setImageResource(iconRes);
             i.setImageTintList(ColorStateList.valueOf(text));
+            primaryIcons.add(i);
             LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(a.dp(24), a.dp(24));
             il.rightMargin = a.dp(8);
             r.addView(i, il);
@@ -194,7 +215,7 @@ final class ProfilePanel implements Panel {
         TextView t = label(a.getString(labelRes), iconRes == 0 ? 15 : 16, text);
         Ui.font(t, Ui.MEDIUM);
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        if (path != null) {
+        if (path != null && !"#theme".equals(path)) {
             // a value on the right ("€0.00") or a badge ("Action needed"), as the site's account menu shows them
             TextView v = label("", 14, muted);
             Ui.font(v, Ui.REGULAR);
@@ -209,6 +230,7 @@ final class ProfilePanel implements Panel {
             GradientDrawable pill = new GradientDrawable();
             pill.setCornerRadius(a.dp(12));
             pill.setColor(a.accent);
+            badgesBackgrounds.add(pill);
             b.setBackground(pill);
             b.setPadding(a.dp(8), a.dp(2), a.dp(8), a.dp(3));
             b.setVisibility(View.GONE);
@@ -218,10 +240,12 @@ final class ProfilePanel implements Panel {
         ImageView chev = new ImageView(a);
         chev.setImageResource(R.drawable.ic_p_chevron);
         chev.setImageTintList(ColorStateList.valueOf(muted));
+        mutedIcons.add(chev);
         r.addView(chev, new LinearLayout.LayoutParams(a.dp(24), a.dp(24)));
         r.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (path == null) a.showSettings();
+                else if (path.equals("#theme")) a.showThemeMenu();
                 else if (path.equals("#settings")) a.showVintedSettings();
                 else a.openFromPanel(path);
             }
@@ -235,6 +259,27 @@ final class ProfilePanel implements Panel {
     }
 
     @Override public View view() { return view; }
+
+    void applyTheme() {
+        boolean oled = a.prefs.getBoolean(MainActivity.OLED_BLACK, false);
+        int page = oled ? android.graphics.Color.BLACK : a.getColor(R.color.page_bg);
+        int gap = oled ? android.graphics.Color.rgb(16, 16, 16) : a.getColor(R.color.gap);
+        int divider = oled ? android.graphics.Color.rgb(35, 35, 35) : a.getColor(R.color.divider);
+        int primary = oled ? android.graphics.Color.rgb(245, 245, 245) : a.getColor(R.color.text);
+        int secondary = oled ? android.graphics.Color.rgb(160, 160, 160) : a.getColor(R.color.nav_inactive);
+        view.setBackgroundColor(page);
+        cardBackground.setColor(page);
+        cardBackground.setStroke(a.dp(1), divider);
+        avatarBackground.setColor(gap);
+        for (TextView label : primaryLabels) label.setTextColor(primary);
+        for (TextView label : mutedLabels) label.setTextColor(secondary);
+        for (TextView label : badgeLabels) label.setTextColor(android.graphics.Color.WHITE);
+        for (ImageView icon : primaryIcons) icon.setImageTintList(ColorStateList.valueOf(primary));
+        for (ImageView icon : mutedIcons) icon.setImageTintList(ColorStateList.valueOf(secondary));
+        for (View gapView : gaps) gapView.setBackgroundColor(gap);
+        for (View dividerView : dividers) dividerView.setBackgroundColor(divider);
+        for (GradientDrawable badge : badgesBackgrounds) badge.setColor(a.themeAccentColor());
+    }
 
     @Override public boolean back() { return false; }
 

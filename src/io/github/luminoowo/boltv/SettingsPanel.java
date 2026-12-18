@@ -387,7 +387,7 @@ final class SettingsPanel {
                 new Runnable() { @Override public void run() { coloursPage(); } });
         toggle(mainCol, R.string.s_theme_control, R.string.s_theme_control_sub,
                 MainActivity.SHOW_THEME_CONTROL, true, new Runnable() {
-                    @Override public void run() { a.updateThemeButtonVisibility(); }
+                    @Override public void run() { a.updateThemeControlVisibility(); }
                 });
         info(mainCol, a.getString(R.string.s_dark_info));
 

@@ -45,7 +45,6 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -110,7 +109,6 @@ public class MainActivity extends Activity {
     int tab = 0;
     FrameLayout content;
     View navBar, navLine;
-    ImageView themeButton;
     /** The WebView on screen, or the last one shown (never null after onCreate). */
     WebView web;
     ProfilePanel profile;
@@ -197,11 +195,6 @@ public class MainActivity extends Activity {
         content.addView(browse.view(), new FrameLayout.LayoutParams(-1, -1));
         placeholder = new Placeholder(this);
         content.addView(placeholder.view, new FrameLayout.LayoutParams(-1, -1));
-        themeButton = buildThemeButton();
-        FrameLayout.LayoutParams themeButtonLayout = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.TOP | Gravity.END);
-        themeButtonLayout.topMargin = dp(8);
-        themeButtonLayout.rightMargin = dp(56);
-        content.addView(themeButton, themeButtonLayout);
         settings = new SettingsPanel(this);
         content.addView(settings.view(), new FrameLayout.LayoutParams(-1, -1));
         search = new SearchPage(this);
@@ -224,6 +217,7 @@ public class MainActivity extends Activity {
 
         setContentView(root);
         Ui.apply(root);
+        applyNativeTheme();
         for (int i = 0; i < 5; i++) stacks[i] = new ArrayList<Layer>();
         Notifier.schedule(this);
         Updates.check(this, false);
@@ -315,9 +309,12 @@ public class MainActivity extends Activity {
 
     void loadAssets() {
         coreJs = readAsset("inject.js");
-        // the colour scheme's version of the site's colour tokens (none for Vinted's teal)
+        // Use boltV pink when the selected scheme is Vinted teal; the Vinted-colours toggle
+        // below can still restore the site's original palette.
         String sc = Schemes.IDS[scheme(this)];
-        coreCss = readAsset("inject.css") + (sc.equals("vinted") ? "" : "\n" + readAsset("themes/" + sc + ".css"));
+        coreCss = readAsset("inject.css") + "\n"
+                + readAsset("themes/" + (sc.equals("vinted") ? "boltv" : sc) + ".css")
+                + "\n" + readAsset("themes/oled-pink.css");
         updateInjectJs();
         for (String line : readAsset("blocklist.txt").split("\n")) {
             line = line.trim();
@@ -338,10 +335,14 @@ public class MainActivity extends Activity {
                         + ",more:" + jsString(getString(R.string.it_more))
                         + ",description:" + jsString(getString(R.string.it_description))
                         + ",protects:" + jsString(getString(R.string.it_protects))
-                        + ",titles:" + settingsTitles() + "}")
+                        + ",titles:" + settingsTitles()
+                        + ",theme:" + jsString(getString(R.string.theme_control))
+                        + ",oled:" + jsString(getString(R.string.theme_oled))
+                        + ",vintedColors:" + jsString(getString(R.string.theme_vinted_colors)) + "}")
                 .replace("__DARK__", dark ? "true" : "false")
                 .replace("__OLED__", prefs.getBoolean(OLED_BLACK, false) ? "true" : "false")
                 .replace("__VINTED_COLORS__", prefs.getBoolean(VINTED_COLORS, false) ? "true" : "false")
+                .replace("__SHOW_THEME_CONTROL__", prefs.getBoolean(SHOW_THEME_CONTROL, true) ? "true" : "false")
                 .replace("__CONSENT__", prefs.getBoolean("reject_consent", true) ? "true" : "false")
                 .replace("__PRELOAD__", prefs.getBoolean("preload", true) ? "true" : "false")
                 .replace("__SWIPE__", prefs.getBoolean("tab_swipe", false) ? "true" : "false")
@@ -465,44 +466,38 @@ public class MainActivity extends Activity {
         return nav;
     }
 
-    ImageView buildThemeButton() {
-        ImageView button = new ImageView(this);
-        button.setImageResource(R.drawable.ic_theme);
-        button.setImageTintList(ColorStateList.valueOf(accent));
-        button.setContentDescription(getString(R.string.theme_control));
-        button.setPadding(dp(12), dp(12), dp(12), dp(12));
-        button.setFocusable(true);
-        button.setClickable(true);
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        bg.setColor(getColor(R.color.bar_bg));
-        bg.setStroke(dp(1), getColor(R.color.divider));
-        button.setBackground(bg);
-        button.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { showThemeMenu(); }
-        });
-        return button;
-    }
-
     void showThemeMenu() {
-        final PopupMenu menu = new PopupMenu(this, themeButton);
-        menu.getMenu().add(0, 1, 0, getString(R.string.theme_oled))
-                .setCheckable(true).setChecked(prefs.getBoolean(OLED_BLACK, false));
-        menu.getMenu().add(0, 2, 1, getString(R.string.theme_vinted_colors))
-                .setCheckable(true).setChecked(prefs.getBoolean(VINTED_COLORS, false));
-        menu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
-            @Override public boolean onMenuItemClick(android.view.MenuItem item) {
-                String key = item.getItemId() == 1 ? OLED_BLACK : VINTED_COLORS;
-                prefs.edit().putBoolean(key, !prefs.getBoolean(key, false)).apply();
-                applyThemeChoices();
-                return true;
+        final String[] choices = {getString(R.string.theme_oled), getString(R.string.theme_vinted_colors)};
+        final boolean[] checked = {prefs.getBoolean(OLED_BLACK, false), prefs.getBoolean(VINTED_COLORS, false)};
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.theme_control)
+                .setMultiChoiceItems(choices, checked, new DialogInterface.OnMultiChoiceClickListener() {
+                    @Override public void onClick(DialogInterface dialog, int which, boolean isChecked) {
+                        prefs.edit().putBoolean(which == 0 ? OLED_BLACK : VINTED_COLORS, isChecked).apply();
+                        applyThemeChoices();
+                    }
+                })
+                .setPositiveButton(android.R.string.ok, null)
+                .create();
+        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
+            @Override public void onShow(DialogInterface ignored) {
+                if (!prefs.getBoolean(OLED_BLACK, false)) return;
+                int textColor = android.graphics.Color.rgb(245, 245, 245);
+                dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));
+                dialog.getListView().setBackgroundColor(android.graphics.Color.BLACK);
+                for (int i = 0; i < dialog.getListView().getChildCount(); i++) {
+                    View child = dialog.getListView().getChildAt(i);
+                    if (child instanceof TextView) ((TextView) child).setTextColor(textColor);
+                }
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(themeAccentColor());
             }
         });
-        menu.show();
+        dialog.show();
     }
 
     void applyThemeChoices() {
         updateInjectJs();
+        applyNativeTheme();
         final String js = "if(window.__boltvSetOptions)window.__boltvSetOptions("
                 + prefs.getBoolean(OLED_BLACK, false) + ","
                 + prefs.getBoolean(VINTED_COLORS, false) + ")";
@@ -518,17 +513,36 @@ public class MainActivity extends Activity {
         });
     }
 
-    void updateThemeButtonVisibility() {
-        if (themeButton == null || prefs == null) return;
-        WebView v = visibleWeb();
-        String url = v == null ? null : v.getUrl();
-        if (url == null && v != null) {
-            Layer l = layerOf(v);
-            url = l == null ? null : l.url;
-        }
-        boolean show = prefs.getBoolean(SHOW_THEME_CONTROL, true)
-                && url != null && isVinted(Uri.parse(url));
-        themeButton.setVisibility(show ? View.VISIBLE : View.GONE);
+    void updateThemeControlVisibility() {
+        if (prefs == null) return;
+        final String js = "if(window.__boltvThemeControlVisibility)window.__boltvThemeControlVisibility("
+                + prefs.getBoolean(SHOW_THEME_CONTROL, true) + ")";
+        forEachWeb(new ValueCallback<WebView>() {
+            @Override public void onReceiveValue(WebView v) { v.evaluateJavascript(js, null); }
+        });
+    }
+
+    int themeAccentColor() {
+        if (prefs.getBoolean(VINTED_COLORS, false)) return getColor(R.color.accent_site);
+        if (prefs.getBoolean(OLED_BLACK, false)) return android.graphics.Color.rgb(202, 22, 136);
+        return accent;
+    }
+
+    void applyNativeTheme() {
+        boolean oled = prefs != null && prefs.getBoolean(OLED_BLACK, false);
+        accent = themeAccentColor();
+        inactive = getColor(R.color.nav_inactive);
+        if (oled) inactive = android.graphics.Color.rgb(160, 160, 160);
+        int page = oled ? android.graphics.Color.BLACK : getColor(R.color.page_bg);
+        int bar = oled ? android.graphics.Color.BLACK : getColor(R.color.bar_bg);
+        int divider = oled ? android.graphics.Color.rgb(32, 32, 32) : getColor(R.color.divider);
+        if (content != null) content.setBackgroundColor(page);
+        if (navBar != null) navBar.setBackgroundColor(bar);
+        if (navLine != null) navLine.setBackgroundColor(divider);
+        if (progress != null) progress.setProgressTintList(ColorStateList.valueOf(accent));
+        if (tabIcons[0] != null) highlight(tab);
+        if (profile != null) profile.applyTheme();
+        applySystemBars();
     }
 
     // ---------- Tabs and page layers ----------
@@ -932,7 +946,7 @@ public class MainActivity extends Activity {
         else progress.setVisibility(View.GONE);
         highlight(tab);
         updateChrome();
-        updateThemeButtonVisibility();
+        updateThemeControlVisibility();
     }
 
     /** The WebView now on screen. */
@@ -1273,6 +1287,19 @@ public class MainActivity extends Activity {
         }
 
         @android.webkit.JavascriptInterface
+        public void setThemeOptions(final boolean oled, final boolean vintedColors) {
+            ui.post(new Runnable() {
+                @Override public void run() {
+                    if (owner != visibleWeb() || owner.getUrl() == null
+                            || !isVinted(Uri.parse(owner.getUrl()))) return;
+                    prefs.edit().putBoolean(OLED_BLACK, oled)
+                            .putBoolean(VINTED_COLORS, vintedColors).apply();
+                    applyThemeChoices();
+                }
+            });
+        }
+
+        @android.webkit.JavascriptInterface
         public void share(final String url, final String title) {
             ui.post(new Runnable() {
                 @Override public void run() {
@@ -1413,7 +1440,7 @@ public class MainActivity extends Activity {
         public void onPageStarted(WebView v, String url, Bitmap favicon) {
             if (v == visibleWeb()) {
                 progress.setVisibility(View.VISIBLE);
-                updateThemeButtonVisibility();
+                updateThemeControlVisibility();
             }
         }
 
@@ -1439,7 +1466,7 @@ public class MainActivity extends Activity {
         @Override
         public void onPageFinished(WebView v, String url) {
             if (v == visibleWeb()) progress.setVisibility(View.GONE);
-            if (v == visibleWeb()) updateThemeButtonVisibility();
+            if (v == visibleWeb()) updateThemeControlVisibility();
             reveal(v);
             injectNow(v, url);
             if (isVinted(Uri.parse(url))) {
@@ -1892,10 +1919,15 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    /** Status and navigation bar icons as the theme sets them (light bars get dark icons). */
+    /** Match Android's system bars to the active OLED setting. */
     void applySystemBars() {
+        boolean oled = prefs != null && prefs.getBoolean(OLED_BLACK, false);
+        int bar = oled ? android.graphics.Color.BLACK : getColor(R.color.bar_bg);
+        getWindow().setStatusBarColor(bar);
+        getWindow().setNavigationBarColor(bar);
+        if (android.os.Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(!oled);
         int f = 0;
-        if (getResources().getBoolean(R.bool.light_bars))
+        if (!oled && getResources().getBoolean(R.bool.light_bars))
             f = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         getWindow().getDecorView().setSystemUiVisibility(f);
     }

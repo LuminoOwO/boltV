@@ -58,8 +58,9 @@ Updates only install over a build signed with that key.
 - **Colour schemes**: boltV pink (default), Vinted's teal, Hot pink, Rose gold, Ruby, Sunset,
   Amber, Gold, Ice, Electric blue, Violet, Pearl and Silver. Each replaces the site's teal with the
   same contrast; the app icon follows the scheme ("Icon matches colours", on by default)
-- **Page themes**: the Vinted logo stays pink; the top-right menu independently switches the site
-  to its own colours or true OLED black. The menu can be hidden in boltV settings.
+- **Page themes**: hide the Vinted wordmark, use pink accents, and independently toggle OLED-black
+  surfaces or Vinted teal. The control is in the website header and the native Profile menu; OLED
+  mode also themes Android's status/navigation bars and the native Profile tab.
 - **Dark mode** On, Off or System setting, through the site's own dark theme
 - The official app's look: the Inter typeface, its toggles, radio buttons, rows and group bands
 - No white flash: the page stays hidden until the app styling is applied

@@ -27,7 +27,7 @@ html[data-theme="dark"] .react-loading-skeleton {
 html[data-theme="dark"] .web_ui__Image__image[style*="background-color"] {
   background-image: linear-gradient(rgba(15, 18, 18, .82), rgba(15, 18, 18, .82)); }
 
-/* OLED mode keeps the site's dark palette and accents, but makes its surfaces true black. */
+/* OLED mode keeps the dark palette and pink accents while making surfaces true black. */
 html[data-boltv-oled="true"] {
   color-scheme: dark;
   --greyscale-level-1: 245, 245, 245 !important;
@@ -38,7 +38,8 @@ html[data-boltv-oled="true"] {
   --greyscale-level-6: 0, 0, 0 !important;
 }
 html[data-boltv-oled="true"], html[data-boltv-oled="true"] body,
-html[data-boltv-oled="true"] #content, html[data-boltv-oled="true"] main {
+html[data-boltv-oled="true"] #content, html[data-boltv-oled="true"] main,
+html[data-boltv-oled="true"] .js-header, html[data-boltv-oled="true"] header {
   background-color: #000 !important;
 }
 html[data-boltv-oled="true"] .react-loading-skeleton {
@@ -48,10 +49,31 @@ html[data-boltv-oled="true"] .web_ui__Image__image[style*="background-color"] {
   background-image: linear-gradient(rgba(0, 0, 0, .86), rgba(0, 0, 0, .86));
 }
 
-/* The Vinted wordmark stays pink regardless of the selected page palette. */
-[data-testid="header-logo-id"], [data-testid="header-logo-id"] svg,
-[data-testid="header-logo-id"] svg * {
-  color: #CA1688 !important; fill: #CA1688 !important;
+/* Remove the Vinted wordmark; boltV's own theme control lives in the header instead. */
+[data-testid="header-logo-id"] { display: none !important; }
+
+.boltv-theme-header { position: relative; }
+#boltv-theme-control {
+  position: absolute; z-index: 2147483000; top: 50%; right: 56px;
+  transform: translateY(-50%); font-family: sans-serif; color: #171C1C;
+}
+#boltv-theme-control > button {
+  display: flex; width: 40px; height: 40px; align-items: center; justify-content: center;
+  padding: 8px; border: 0; border-radius: 50%; background: transparent; color: #CA1688;
+}
+#boltv-theme-control > button svg { width: 24px; height: 24px; fill: currentColor; }
+#boltv-theme-menu {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 2147483000;
+  display: flex; min-width: 180px; flex-direction: column; gap: 12px;
+  padding: 14px; border: 1px solid rgba(110,110,110,.35); border-radius: 10px;
+  background: #fff; color: #171C1C; box-shadow: 0 4px 18px rgba(0,0,0,.25);
+}
+#boltv-theme-menu[hidden] { display: none !important; }
+#boltv-theme-menu label { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+#boltv-theme-menu input { width: 18px; height: 18px; margin: 0; accent-color: #CA1688; }
+html[data-boltv-oled="true"] #boltv-theme-control { color: #F5F5F5; }
+html[data-boltv-oled="true"] #boltv-theme-menu {
+  border-color: #333; background: #000; color: #F5F5F5;
 }
 
 /* Pull to refresh (Home) */

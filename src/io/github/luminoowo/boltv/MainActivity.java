@@ -86,6 +86,9 @@ public class MainActivity extends Activity {
     static final int[] TAB_LABELS = {R.string.tab_home, R.string.tab_browse, R.string.tab_sell, R.string.tab_inbox, R.string.tab_profile};
     /** Web page per tab; null = a native panel (Browse, Profile). */
     static final String[] TAB_PATHS = {"/", null, "/items/new", "/inbox", null};
+    static final String OLED_BLACK = "oled_black";
+    private static final java.util.concurrent.ExecutorService COOKIE_FLUSH =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
 
     /** One page on a tab's stack. web is null while it is unloaded (memory cap or restored state). */
     static final class Layer {
@@ -212,6 +215,7 @@ public class MainActivity extends Activity {
 
         setContentView(root);
         Ui.apply(root);
+        applyNativeTheme();
         for (int i = 0; i < 5; i++) stacks[i] = new ArrayList<Layer>();
         Notifier.schedule(this);
         Updates.check(this, false);
@@ -303,9 +307,11 @@ public class MainActivity extends Activity {
 
     void loadAssets() {
         coreJs = readAsset("inject.js");
-        // the colour scheme's version of the site's colour tokens (none for Vinted's teal)
+        // OLED mode gets a pink-token override regardless of the selected colour scheme.
         String sc = Schemes.IDS[scheme(this)];
-        coreCss = readAsset("inject.css") + (sc.equals("vinted") ? "" : "\n" + readAsset("themes/" + sc + ".css"));
+        coreCss = readAsset("inject.css")
+                + (sc.equals("vinted") ? "" : "\n" + readAsset("themes/" + sc + ".css"))
+                + "\n" + readAsset("themes/oled-pink.css");
         updateInjectJs();
         for (String line : readAsset("blocklist.txt").split("\n")) {
             line = line.trim();
@@ -328,6 +334,7 @@ public class MainActivity extends Activity {
                         + ",protects:" + jsString(getString(R.string.it_protects))
                         + ",titles:" + settingsTitles() + "}")
                 .replace("__DARK__", dark ? "true" : "false")
+                .replace("__OLED__", prefs.getBoolean(OLED_BLACK, false) ? "true" : "false")
                 .replace("__CONSENT__", prefs.getBoolean("reject_consent", true) ? "true" : "false")
                 .replace("__PRELOAD__", prefs.getBoolean("preload", true) ? "true" : "false")
                 .replace("__SWIPE__", prefs.getBoolean("tab_swipe", false) ? "true" : "false")
@@ -449,6 +456,71 @@ public class MainActivity extends Activity {
         }
         highlight(0);
         return nav;
+    }
+
+    void applyThemeChoices() {
+        updateInjectJs();
+        applyNativeTheme();
+        final String js = "if(window.__boltvSetOptions)window.__boltvSetOptions("
+                + prefs.getBoolean(OLED_BLACK, false) + ")";
+        forEachWeb(new ValueCallback<WebView>() {
+            @Override public void onReceiveValue(WebView v) {
+                String url = v.getUrl();
+                if (url == null) {
+                    Layer l = layerOf(v);
+                    url = l == null ? null : l.url;
+                }
+                if (url != null && isVinted(Uri.parse(url))) v.evaluateJavascript(js, null);
+            }
+        });
+    }
+
+    int themeAccentColor() {
+        if (prefs.getBoolean(OLED_BLACK, false)) return android.graphics.Color.rgb(202, 22, 136);
+        return accent;
+    }
+
+    boolean oledBlackEnabled() {
+        return prefs != null && prefs.getBoolean(OLED_BLACK, false);
+    }
+
+    int nativePageColor() {
+        return oledBlackEnabled() ? android.graphics.Color.BLACK : getColor(R.color.page_bg);
+    }
+
+    int nativeGapColor() {
+        return oledBlackEnabled() ? android.graphics.Color.rgb(16, 16, 16) : getColor(R.color.gap);
+    }
+
+    int nativeDividerColor() {
+        return oledBlackEnabled() ? android.graphics.Color.rgb(35, 35, 35) : getColor(R.color.divider);
+    }
+
+    int nativeTextColor() {
+        return oledBlackEnabled() ? android.graphics.Color.rgb(245, 245, 245) : getColor(R.color.text);
+    }
+
+    int nativeMutedColor() {
+        return oledBlackEnabled() ? android.graphics.Color.rgb(160, 160, 160) : getColor(R.color.nav_inactive);
+    }
+
+    void applyNativeTheme() {
+        boolean oled = oledBlackEnabled();
+        accent = themeAccentColor();
+        inactive = nativeMutedColor();
+        int page = nativePageColor();
+        int bar = oled ? android.graphics.Color.BLACK : getColor(R.color.bar_bg);
+        int divider = nativeDividerColor();
+        if (content != null) content.setBackgroundColor(page);
+        if (navBar != null) navBar.setBackgroundColor(bar);
+        if (navLine != null) navLine.setBackgroundColor(divider);
+        if (progress != null) progress.setProgressTintList(ColorStateList.valueOf(accent));
+        if (tabIcons[0] != null) highlight(tab);
+        if (profile != null) profile.applyTheme();
+        if (browse != null) browse.applyTheme();
+        if (search != null) search.applyTheme();
+        if (placeholder != null) placeholder.applyTheme();
+        applySystemBars();
     }
 
     // ---------- Tabs and page layers ----------
@@ -1088,7 +1160,7 @@ public class MainActivity extends Activity {
 
     WebView makeWeb() {
         final WebView web = new WebView(this);
-        web.setBackgroundColor(getColor(R.color.page_bg));
+        web.setBackgroundColor(nativePageColor());
         // Hidden until the page is styled, so the unstyled site never flashes
         web.setAlpha(0f);
         WebSettings s = web.getSettings();
@@ -1330,7 +1402,9 @@ public class MainActivity extends Activity {
 
         @Override
         public void onPageStarted(WebView v, String url, Bitmap favicon) {
-            if (v == visibleWeb()) progress.setVisibility(View.VISIBLE);
+            if (v == visibleWeb()) {
+                progress.setVisibility(View.VISIBLE);
+            }
         }
 
         @Override
@@ -1364,7 +1438,9 @@ public class MainActivity extends Activity {
             }
             ui.removeCallbacks(readCounts);
             ui.postDelayed(readCounts, 3000);
-            CookieManager.getInstance().flush();
+            COOKIE_FLUSH.execute(new Runnable() {
+                @Override public void run() { CookieManager.getInstance().flush(); }
+            });
         }
 
         @Override
@@ -1805,10 +1881,15 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    /** Status and navigation bar icons as the theme sets them (light bars get dark icons). */
+    /** Match Android's system bars to the active OLED setting. */
     void applySystemBars() {
+        boolean oled = prefs != null && prefs.getBoolean(OLED_BLACK, false);
+        int bar = oled ? android.graphics.Color.BLACK : getColor(R.color.bar_bg);
+        getWindow().setStatusBarColor(bar);
+        getWindow().setNavigationBarColor(bar);
+        if (android.os.Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(!oled);
         int f = 0;
-        if (getResources().getBoolean(R.bool.light_bars))
+        if (!oled && getResources().getBoolean(R.bool.light_bars))
             f = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         getWindow().getDecorView().setSystemUiVisibility(f);
     }

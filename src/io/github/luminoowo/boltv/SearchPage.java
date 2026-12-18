@@ -37,23 +37,25 @@ final class SearchPage {
 
     final MainActivity a;
     final LinearLayout view, list;
+    final LinearLayout field;
     final ScrollView scroll;
     final EditText q;
-    final ImageView clear;
+    final ImageView back, glass, clear;
     final TextView tabItems, tabMembers;
-    final View lineItems, lineMembers;
-    final int text, muted;
+    final View lineItems, lineMembers, tabsDivider;
+    final GradientDrawable fieldBg;
+    int text, muted;
     boolean members;
     int seq;
     Runnable pending;
 
     SearchPage(MainActivity act) {
         a = act;
-        text = a.getColor(R.color.text);
-        muted = a.getColor(R.color.nav_inactive);
+        text = a.nativeTextColor();
+        muted = a.nativeMutedColor();
         view = new LinearLayout(a);
         view.setOrientation(LinearLayout.VERTICAL);
-        view.setBackgroundColor(a.getColor(R.color.page_bg));
+        view.setBackgroundColor(a.nativePageColor());
         view.setVisibility(View.GONE);
         view.setClickable(true);
 
@@ -61,20 +63,20 @@ final class SearchPage {
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(a.dp(4), 0, a.dp(16), 0);
-        ImageView back = icon(R.drawable.ic_back, text);
+        back = icon(R.drawable.ic_back, text);
         back.setContentDescription(a.getString(R.string.it_back));
         back.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { hide(); }
         });
         bar.addView(back, new LinearLayout.LayoutParams(a.dp(48), a.dp(48)));
-        LinearLayout field = new LinearLayout(a);
+        field = new LinearLayout(a);
         field.setGravity(Gravity.CENTER_VERTICAL);
         field.setPadding(a.dp(10), 0, a.dp(4), 0);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(a.dp(8));
-        bg.setColor(a.getColor(R.color.field));
-        field.setBackground(bg);
-        ImageView glass = icon(R.drawable.ic_p_search, muted);
+        fieldBg = new GradientDrawable();
+        fieldBg.setCornerRadius(a.dp(8));
+        fieldBg.setColor(a.oledBlackEnabled() ? a.nativeGapColor() : a.getColor(R.color.field));
+        field.setBackground(fieldBg);
+        glass = icon(R.drawable.ic_p_search, muted);
         field.addView(glass, new LinearLayout.LayoutParams(a.dp(20), a.dp(20)));
         q = new EditText(a);
         q.setHint(R.string.sr_hint);
@@ -115,7 +117,8 @@ final class SearchPage {
         tabs.addView(ti, new LinearLayout.LayoutParams(0, a.dp(48), 1f));
         tabs.addView(tm, new LinearLayout.LayoutParams(0, a.dp(48), 1f));
         view.addView(tabs, new LinearLayout.LayoutParams(-1, a.dp(48)));
-        view.addView(line(), new LinearLayout.LayoutParams(-1, 1));
+        tabsDivider = line();
+        view.addView(tabsDivider, new LinearLayout.LayoutParams(-1, 1));
 
         scroll = new ScrollView(a);
         list = new LinearLayout(a);
@@ -139,6 +142,20 @@ final class SearchPage {
     View view() { return view; }
 
     boolean visible() { return view.getVisibility() == View.VISIBLE; }
+
+    void applyTheme() {
+        text = a.nativeTextColor();
+        muted = a.nativeMutedColor();
+        view.setBackgroundColor(a.nativePageColor());
+        fieldBg.setColor(a.oledBlackEnabled() ? a.nativeGapColor() : a.getColor(R.color.field));
+        back.setImageTintList(ColorStateList.valueOf(text));
+        glass.setImageTintList(ColorStateList.valueOf(muted));
+        clear.setImageTintList(ColorStateList.valueOf(text));
+        q.setTextColor(text);
+        q.setHintTextColor(muted);
+        tabsDivider.setBackgroundColor(a.nativeDividerColor());
+        if (visible()) render();
+    }
 
     /** Opens the page with text in the field (the current search, or empty). */
     void show(String start, boolean memberSearch) {
@@ -432,7 +449,7 @@ final class SearchPage {
 
     View line() {
         View v = new View(a);
-        v.setBackgroundColor(a.getColor(R.color.divider));
+        v.setBackgroundColor(a.nativeDividerColor());
         return v;
     }
 

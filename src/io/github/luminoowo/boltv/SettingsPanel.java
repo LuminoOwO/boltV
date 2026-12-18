@@ -37,7 +37,9 @@ final class SettingsPanel {
     final TextView title;
     final ScrollView mainPage, subPage;
     final LinearLayout mainCol, subCol;
-    final int text, muted;
+    int text, muted;
+    final ImageView back;
+    final View topDivider;
     /** Mods changed: the page reloads with the new set when settings close. */
     boolean modsChanged;
     /** Which main page is open: the account's Settings menu (as in the app) or boltV's own settings. */
@@ -54,11 +56,11 @@ final class SettingsPanel {
 
     SettingsPanel(MainActivity act) {
         a = act;
-        text = a.getColor(R.color.text);
-        muted = a.getColor(R.color.nav_inactive);
+        text = a.nativeTextColor();
+        muted = a.nativeMutedColor();
         view = new LinearLayout(a);
         view.setOrientation(LinearLayout.VERTICAL);
-        view.setBackgroundColor(a.getColor(R.color.page_bg));
+        view.setBackgroundColor(a.nativePageColor());
         view.setVisibility(View.GONE);
         view.setClickable(true); // nothing underneath reacts to touches
 
@@ -66,7 +68,7 @@ final class SettingsPanel {
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(0, 0, a.dp(16), 0);
-        ImageView back = new ImageView(a);
+        back = new ImageView(a);
         back.setImageResource(R.drawable.ic_back);
         back.setImageTintList(ColorStateList.valueOf(text));
         back.setPadding(a.dp(10), a.dp(10), a.dp(10), a.dp(10));
@@ -83,9 +85,9 @@ final class SettingsPanel {
         title.setPadding(a.dp(16), 0, 0, 0);
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         view.addView(bar, new LinearLayout.LayoutParams(-1, a.dp(56)));
-        View line = new View(a);
-        line.setBackgroundColor(a.getColor(R.color.divider));
-        view.addView(line, new LinearLayout.LayoutParams(-1, 1));
+        topDivider = new View(a);
+        topDivider.setBackgroundColor(a.nativeDividerColor());
+        view.addView(topDivider, new LinearLayout.LayoutParams(-1, 1));
 
         FrameLayout pages = new FrameLayout(a);
         mainPage = new ScrollView(a);
@@ -104,6 +106,23 @@ final class SettingsPanel {
     View view() { return view; }
 
     boolean visible() { return view.getVisibility() == View.VISIBLE; }
+
+    void refreshTheme() {
+        text = a.nativeTextColor();
+        muted = a.nativeMutedColor();
+        view.setBackgroundColor(a.nativePageColor());
+        title.setTextColor(text);
+        back.setImageTintList(ColorStateList.valueOf(text));
+        topDivider.setBackgroundColor(a.nativeDividerColor());
+        if (!visible()) return;
+        if (!subs.isEmpty()) {
+            rerender();
+            return;
+        }
+        final int y = mainPage.getScrollY();
+        build();
+        mainPage.post(new Runnable() { @Override public void run() { mainPage.scrollTo(0, y); } });
+    }
 
     void show() {
         show(false);
@@ -243,10 +262,10 @@ final class SettingsPanel {
         Ui.font(ver, Ui.REGULAR);
         ver.setGravity(Gravity.CENTER);
         ver.setPadding(a.dp(16), a.dp(14), a.dp(16), a.dp(24));
-        ver.setBackgroundColor(a.getColor(R.color.gap));
+        ver.setBackgroundColor(a.nativeGapColor());
         c.addView(ver, new LinearLayout.LayoutParams(-1, -2));
         View rest = new View(a);
-        rest.setBackgroundColor(a.getColor(R.color.gap));
+        rest.setBackgroundColor(a.nativeGapColor());
         c.addView(rest, new LinearLayout.LayoutParams(-1, 0, 1f));
     }
 
@@ -385,6 +404,13 @@ final class SettingsPanel {
         section(mainCol, R.string.s_appearance, false);
         nav(mainCol, a.getString(R.string.s_colours), Schemes.NAMES[MainActivity.scheme(a)],
                 new Runnable() { @Override public void run() { coloursPage(); } });
+        toggle(mainCol, R.string.theme_oled, R.string.theme_oled_sub,
+                MainActivity.OLED_BLACK, false, new Runnable() {
+                    @Override public void run() {
+                        a.applyThemeChoices();
+                        refreshTheme();
+                    }
+                });
         info(mainCol, a.getString(R.string.s_dark_info));
 
         section(mainCol, R.string.set_mods, false);
@@ -671,7 +697,7 @@ final class SettingsPanel {
     void gapBand(LinearLayout col) {
         line(col);
         View g = new View(a);
-        g.setBackgroundColor(a.getColor(R.color.gap));
+        g.setBackgroundColor(a.nativeGapColor());
         g.setTag(GAP);
         col.addView(g, new LinearLayout.LayoutParams(-1, a.dp(20)));
         line(col);
@@ -679,7 +705,7 @@ final class SettingsPanel {
 
     void line(LinearLayout col) {
         View l = new View(a);
-        l.setBackgroundColor(a.getColor(R.color.divider));
+        l.setBackgroundColor(a.nativeDividerColor());
         col.addView(l, new LinearLayout.LayoutParams(-1, a.dp(1)));
     }
 
@@ -713,7 +739,7 @@ final class SettingsPanel {
         // A thin line between rows of the same group (not after a section header or a note)
         if (col.getChildCount() > 0 && ROW.equals(col.getChildAt(col.getChildCount() - 1).getTag())) {
             View line = new View(a);
-            line.setBackgroundColor(a.getColor(R.color.divider));
+            line.setBackgroundColor(a.nativeDividerColor());
             col.addView(line, new LinearLayout.LayoutParams(-1, a.dp(1)));
         }
         r.setTag(ROW);
@@ -756,7 +782,7 @@ final class SettingsPanel {
 
     /** The app's toggle in this panel's colours. */
     Ui.Toggle newToggle() {
-        return new Ui.Toggle(a, a.accent, a.getColor(R.color.switch_off), a.getColor(R.color.page_bg));
+        return new Ui.Toggle(a, a.accent, a.getColor(R.color.switch_off), a.nativePageColor());
     }
 
     View switchRow(LinearLayout col, String titleText, String subText, Ui.Toggle sw, boolean checked) {
@@ -799,7 +825,7 @@ final class SettingsPanel {
             r.addView(d, dl);
         }
         r.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
-        Ui.Radio rb = new Ui.Radio(a, a.accent, a.getColor(R.color.radio_off), a.getColor(R.color.page_bg));
+        Ui.Radio rb = new Ui.Radio(a, a.accent, a.getColor(R.color.radio_off), a.nativePageColor());
         rb.setChecked(checked);
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
         rl.leftMargin = a.dp(16);

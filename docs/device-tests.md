@@ -15,10 +15,11 @@ white flash before the feed shows.
 | Search | Query, filters sheet, category browsing, pagination / load more | ☐ |
 | Item | Photos, favourite, Message seller, Make an offer, Buy; sticky bar above the nav | ☐ |
 | Sell | Listing with camera **and** gallery (multi-select); category/brand/size pickers | ☐ |
-| Chat | Conversation list, send a message, keyboard does not cover the input | ☐ |
+| Chat | Conversation list, send a message, keyboard does not cover the input, privacy/cookie footer hidden below the composer | ☐ |
 | Checkout | Up to the payment page; 3-D Secure / PayPal / Klarna redirects stay in the app | ☐ |
 | Labels | Shipping label download (note whether it is a `blob:` URL, which isn't supported yet) | ☐ |
 | Settings | Long-press Profile: switch market, toggle each option, clear data signs out | ☐ |
+| OLED theme | Toggle OLED black in boltV Settings; verify Sell, Browse, item, checkout, Profile, bottom tabs, status/navigation bars, pink accents, and hidden Vinted wordmark; confirm no website-header theme control appears | ☐ |
 | 3rd-party cookies | With them blocked: checkout payment page and 3-D Secure still work? | ☐ |
 | External links | Option on: a tapped non-Vinted link opens a Custom Tab; payment redirects do not | ☐ |
 | Deep links | A `https://www.vinted.fr/items/...` link from another app opens in boltV | ☐ |

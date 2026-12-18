@@ -27,6 +27,31 @@ html[data-theme="dark"] .react-loading-skeleton {
 html[data-theme="dark"] .web_ui__Image__image[style*="background-color"] {
   background-image: linear-gradient(rgba(15, 18, 18, .82), rgba(15, 18, 18, .82)); }
 
+/* OLED mode keeps the dark palette and pink accents while making surfaces true black. */
+html[data-boltv-oled="true"] {
+  color-scheme: dark;
+  --greyscale-level-1: 245, 245, 245 !important;
+  --greyscale-level-2: 205, 205, 205 !important;
+  --greyscale-level-3: 145, 145, 145 !important;
+  --greyscale-level-4: 42, 42, 42 !important;
+  --greyscale-level-5: 12, 12, 12 !important;
+  --greyscale-level-6: 0, 0, 0 !important;
+}
+html[data-boltv-oled="true"], html[data-boltv-oled="true"] body,
+html[data-boltv-oled="true"] #content, html[data-boltv-oled="true"] main,
+html[data-boltv-oled="true"] .js-header, html[data-boltv-oled="true"] header {
+  background-color: #000 !important;
+}
+html[data-boltv-oled="true"] .react-loading-skeleton {
+  --base-color: #111 !important; --highlight-color: #202020 !important;
+}
+html[data-boltv-oled="true"] .web_ui__Image__image[style*="background-color"] {
+  background-image: linear-gradient(rgba(0, 0, 0, .86), rgba(0, 0, 0, .86));
+}
+
+/* Use boltV branding in place of the Vinted wordmark. */
+[data-testid="header-logo-id"] { display: none !important; }
+
 /* Pull to refresh (Home) */
 #boltv-pull { position: fixed; top: 4px; left: 50%; z-index: 2147483000; width: 40px; height: 40px; margin-top: -44px;
   border-radius: 50%; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none;

@@ -28,7 +28,8 @@ Updates only install over a build signed with that key.
 - Native **full-screen photo viewer**: swipe, pinch or double-tap to zoom, swipe down to close
 - **Speed and storage**: photos are downloaded in parallel and kept for the session (deleted when
   you close the app) or kept on the device up to a size you choose; site files can be kept or
-  cleared; pages can be prepared while your finger rests on an item
+  cleared; pages can be prepared while your finger rests on an item; cookie writes after a page
+  load run off the UI thread
 - **Update check** (off by default): asks GitHub once a day whether a newer release exists
 - **Swipe between tabs** (off by default): the screen follows your finger
 - Native **Browse** (category tiles and lists, from the site's own category tree) and **Profile**
@@ -57,6 +58,9 @@ Updates only install over a build signed with that key.
 - **Colour schemes**: boltV pink (default), Vinted's teal, Hot pink, Rose gold, Ruby, Sunset,
   Amber, Gold, Ice, Electric blue, Violet, Pearl and Silver. Each replaces the site's teal with the
   same contrast; the app icon follows the scheme ("Icon matches colours", on by default)
+- **OLED theme**: toggle OLED-black surfaces with pink accents from boltV Settings. It applies to
+  Vinted pages and native Browse/Profile screens, and also themes Android's status/navigation bars.
+  Vinted's wordmark is hidden in the website header; no temporary website theme control is added.
 - **Dark mode** On, Off or System setting, through the site's own dark theme
 - The official app's look: the Inter typeface, its toggles, radio buttons, rows and group bands
 - No white flash: the page stays hidden until the app styling is applied

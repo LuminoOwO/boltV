@@ -28,6 +28,16 @@ html[data-boltv-page="inbox"] .js-header-search,
 html[data-boltv-page="notifications"] .js-header-search,
 html[data-boltv-page="item"] .js-header-search { display: none !important; }
 
+/* Conversation legal footer links take space below the composer; never hide the composer itself. */
+html[data-boltv-page="inbox"] a[href*="privacy" i],
+html[data-boltv-page="inbox"] a[href*="cookie" i],
+html[data-boltv-page="inbox"] a[href*="datenschutz" i],
+html[data-boltv-page="inbox"] footer:not(:has(input, textarea, [contenteditable="true"], [data-testid*="message" i])),
+html[data-boltv-page="inbox"] [role="contentinfo"]:not(:has(input, textarea, [contenteditable="true"], [data-testid*="message" i])),
+html[data-boltv-page="inbox"] [class*="footer" i]:not(:has(input, textarea, [contenteditable="true"], [data-testid*="message" i])) {
+  display: none !important;
+}
+
 /* Item/member search type switch ("Catalogue"): the app searches items */
 [data-testid="search-bar-search-type"] { display: none !important; }
 

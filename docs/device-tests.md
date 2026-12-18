@@ -15,7 +15,7 @@ white flash before the feed shows.
 | Search | Query, filters sheet, category browsing, pagination / load more | ☐ |
 | Item | Photos, favourite, Message seller, Make an offer, Buy; sticky bar above the nav | ☐ |
 | Sell | Listing with camera **and** gallery (multi-select); category/brand/size pickers | ☐ |
-| Chat | Conversation list, send a message, keyboard does not cover the input | ☐ |
+| Chat | Conversation list, send a message, keyboard does not cover the input, privacy/cookie footer hidden below the composer | ☐ |
 | Checkout | Up to the payment page; 3-D Secure / PayPal / Klarna redirects stay in the app | ☐ |
 | Labels | Shipping label download (note whether it is a `blob:` URL, which isn't supported yet) | ☐ |
 | Settings | Long-press Profile: switch market, toggle each option, clear data signs out | ☐ |

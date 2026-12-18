@@ -45,7 +45,6 @@ final class ProfilePanel implements Panel {
             {null},
             {R.string.p_settings, R.drawable.ic_p_settings, "#settings"},
             {R.string.p_app_settings, R.drawable.ic_p_tune, null},
-            {R.string.theme_control, R.drawable.ic_theme, "#theme"},
             {R.string.p_cookies, R.drawable.ic_p_cookie, "/cookie-policy"},
             {R.string.p_about, R.drawable.ic_p_info, "/about"},
             {R.string.p_legal, R.drawable.ic_p_legal, "/impressum"},
@@ -215,7 +214,7 @@ final class ProfilePanel implements Panel {
         TextView t = label(a.getString(labelRes), iconRes == 0 ? 15 : 16, text);
         Ui.font(t, Ui.MEDIUM);
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        if (path != null && !"#theme".equals(path)) {
+        if (path != null) {
             // a value on the right ("€0.00") or a badge ("Action needed"), as the site's account menu shows them
             TextView v = label("", 14, muted);
             Ui.font(v, Ui.REGULAR);
@@ -245,7 +244,6 @@ final class ProfilePanel implements Panel {
         r.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (path == null) a.showSettings();
-                else if (path.equals("#theme")) a.showThemeMenu();
                 else if (path.equals("#settings")) a.showVintedSettings();
                 else a.openFromPanel(path);
             }

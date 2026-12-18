@@ -125,12 +125,9 @@
     <string name="s_appearance">Appearance</string>
     <string name="s_colours">Colours</string>
     <string name="s_colours_boltv_sub">The pink of the boltV logo</string>
-    <string name="s_colours_site_sub">The website\'s own colours</string>
-    <string name="s_theme_control">Show website theme button</string>
-    <string name="s_theme_control_sub">Show the appearance button in Vinted\'s header</string>
-    <string name="theme_control">Appearance</string>
+    <string name="s_colours_site_sub">Vinted\'s original colours</string>
     <string name="theme_oled">OLED black</string>
-    <string name="theme_vinted_colors">Use Vinted teal</string>
+    <string name="theme_oled_sub">Make Vinted pages and boltV screens black with pink accents</string>
     <string name="s_icon_follows">Icon matches colours</string>
     <string name="s_icon_follows_sub">The app icon takes the colour you pick, once you leave boltV. Some launchers remove the icon from the home screen when it changes: add it again from the app list.</string>
     <string name="s_schemes">Colour scheme</string>

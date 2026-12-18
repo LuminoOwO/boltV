@@ -44,7 +44,7 @@ final class BrowsePanel implements Panel {
     final MainActivity a;
     final ScrollView view;
     final LinearLayout col;
-    final int text, muted;
+    int text, muted;
     JSONArray tree;
     String treeMarket;
     /** Path of open categories; empty = the tile grid. */
@@ -52,10 +52,10 @@ final class BrowsePanel implements Panel {
 
     BrowsePanel(MainActivity act) {
         a = act;
-        text = a.getColor(R.color.text);
-        muted = a.getColor(R.color.nav_inactive);
+        text = a.nativeTextColor();
+        muted = a.nativeMutedColor();
         view = new ScrollView(a);
-        view.setBackgroundColor(a.getColor(R.color.page_bg));
+        view.setBackgroundColor(a.nativePageColor());
         view.setVisibility(View.GONE);
         col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -109,6 +109,13 @@ final class BrowsePanel implements Panel {
 
     @Override public boolean visible() { return view.getVisibility() == View.VISIBLE; }
 
+    void applyTheme() {
+        text = a.nativeTextColor();
+        muted = a.nativeMutedColor();
+        view.setBackgroundColor(a.nativePageColor());
+        if (visible() && tree != null) render();
+    }
+
     /** Shows the tile grid; false (and nothing shown) when the tree is not known yet. */
     @Override public void show() {
         stack.clear();
@@ -159,7 +166,7 @@ final class BrowsePanel implements Panel {
         box.setPadding(a.dp(12), 0, a.dp(12), 0);
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(a.dp(8));
-        bg.setColor(a.getColor(R.color.gap));
+        bg.setColor(a.nativeGapColor());
         box.setBackground(bg);
         ImageView i = new ImageView(a);
         i.setImageResource(R.drawable.ic_p_search);
@@ -196,7 +203,7 @@ final class BrowsePanel implements Panel {
             tile.setPadding(a.dp(16), a.dp(14), a.dp(16), a.dp(14));
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(a.dp(8));
-            bg.setColor(a.getColor(R.color.gap));
+            bg.setColor(a.nativeGapColor());
             tile.setBackground(bg);
             tile.setForeground(ripple());
             tile.setOnClickListener(new View.OnClickListener() {
@@ -246,7 +253,7 @@ final class BrowsePanel implements Panel {
 
     void line() {
         View l = new View(a);
-        l.setBackgroundColor(a.getColor(R.color.divider));
+        l.setBackgroundColor(a.nativeDividerColor());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 1);
         lp.leftMargin = a.dp(16);
         col.addView(l, lp);

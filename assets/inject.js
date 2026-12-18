@@ -1,5 +1,5 @@
 // boltV core: runs on every page commit, load and history update; must stay idempotent.
-// MainActivity fills in the CSS, TEXTS, DARK, OLED, VINTED_COLORS, CONSENT, VERSION and MODS placeholders
+// MainActivity fills in the CSS, TEXTS, DARK, OLED, CONSENT, VERSION and MODS placeholders
 // (double-underscore names) before running it. Mods: docs/MODS.md.
 (function () {
   var d = document, h = d.documentElement;
@@ -7,11 +7,8 @@
 
   var themeState = window.__boltvThemeState || (window.__boltvThemeState = {});
   themeState.oled = __OLED__;
-  themeState.vintedColors = __VINTED_COLORS__;
-  themeState.showControl = __SHOW_THEME_CONTROL__;
   function applyOptions() {
     h.setAttribute('data-boltv-oled', themeState.oled ? 'true' : 'false');
-    h.setAttribute('data-boltv-vinted-colors', themeState.vintedColors ? 'true' : 'false');
     if (__DARK__ || themeState.oled) {
       h.setAttribute('data-theme', 'dark');
       h.setAttribute('data-boltv-forced-dark', 'true');
@@ -21,100 +18,9 @@
     }
   }
   applyOptions();
-  function ensureThemeControl() {
-    var existing = d.getElementById('boltv-theme-control');
-    if (!themeState.showControl) {
-      if (existing) existing.remove();
-      return true;
-    }
-    if (existing) {
-      var oledInput = existing.querySelector('[data-boltv-oled]');
-      var colorsInput = existing.querySelector('[data-boltv-vinted-colors]');
-      if (oledInput) oledInput.checked = themeState.oled;
-      if (colorsInput) colorsInput.checked = themeState.vintedColors;
-      return true;
-    }
-    var logo = d.querySelector('[data-testid="header-logo-id"]');
-    var header = (logo && (logo.closest('header') || logo.closest('.js-header')))
-      || d.querySelector('.js-header header') || d.querySelector('header');
-    if (!header) return false;
-    header.classList.add('boltv-theme-header');
-    var root = d.createElement('div');
-    root.id = 'boltv-theme-control';
-    var button = d.createElement('button');
-    button.type = 'button';
-    button.setAttribute('aria-label', __TEXTS__.theme);
-    button.setAttribute('aria-expanded', 'false');
-    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-.5 0-1-.1-1.5A7 7 0 0 1 12 3z"/></svg>';
-    var menu = d.createElement('div');
-    menu.id = 'boltv-theme-menu';
-    menu.hidden = true;
-    function option(label, attribute, checked) {
-      var row = d.createElement('label');
-      var input = d.createElement('input');
-      input.type = 'checkbox';
-      input.setAttribute(attribute, 'true');
-      input.checked = checked;
-      row.appendChild(input);
-      row.appendChild(d.createTextNode(label));
-      menu.appendChild(row);
-      return input;
-    }
-    var oledInput = option(__TEXTS__.oled, 'data-boltv-oled', themeState.oled);
-    var colorsInput = option(__TEXTS__.vintedColors, 'data-boltv-vinted-colors', themeState.vintedColors);
-    function changed() {
-      themeState.oled = oledInput.checked;
-      themeState.vintedColors = colorsInput.checked;
-      applyOptions();
-      if (window.boltvApp && window.boltvApp.setThemeOptions)
-        window.boltvApp.setThemeOptions(themeState.oled, themeState.vintedColors);
-      if (window.__boltvRefreshDarkSurfaces) window.__boltvRefreshDarkSurfaces();
-    }
-    oledInput.addEventListener('change', changed);
-    colorsInput.addEventListener('change', changed);
-    button.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      menu.hidden = !menu.hidden;
-      button.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true');
-    });
-    menu.addEventListener('click', function (e) { e.stopPropagation(); });
-    root.appendChild(button);
-    root.appendChild(menu);
-    header.appendChild(root);
-    return true;
-  }
-  ensureThemeControl();
-  window.__boltvThemeControlVisibility = function (show) {
-    themeState.showControl = !!show;
-    ensureThemeControl();
-  };
-  if (!window.__boltvThemeControlObserver && window.MutationObserver) {
-    window.__boltvThemeControlObserver = new MutationObserver(function () {
-      if (ensureThemeControl()) {
-        window.__boltvThemeControlObserver.disconnect();
-        window.__boltvThemeControlObserver = null;
-      }
-    });
-    window.__boltvThemeControlObserver.observe(h, { childList: true, subtree: true });
-  }
-  if (!window.__boltvThemeControlClicks) {
-    window.__boltvThemeControlClicks = 1;
-    window.addEventListener('click', function (e) {
-      var control = d.getElementById('boltv-theme-control');
-      var menu = d.getElementById('boltv-theme-menu');
-      if (menu && control && !control.contains(e.target)) {
-        menu.hidden = true;
-        var button = control.querySelector('button');
-        if (button) button.setAttribute('aria-expanded', 'false');
-      }
-    }, true);
-  }
-  window.__boltvSetOptions = function (black, siteColors) {
+  window.__boltvSetOptions = function (black) {
     themeState.oled = !!black;
-    themeState.vintedColors = !!siteColors;
     applyOptions();
-    ensureThemeControl();
     if (window.__boltvRefreshDarkSurfaces) window.__boltvRefreshDarkSurfaces();
   };
 
@@ -146,12 +52,10 @@
     new MutationObserver(function () {
       if ((__DARK__ || themeState.oled) && h.getAttribute('data-theme') !== 'dark') h.setAttribute('data-theme', 'dark');
     }).observe(h, { attributes: true, attributeFilter: ['data-theme'] });
-    // A few parts bring their own light colour instead of a theme token (the Showcase and Bump banners
-    // on your profile, "You saved … with an offer" at checkout), so the dark theme's light text sits on
-    // a light box. Those boxes get a dark surface with a hint of their own colour. Checked again when
-    // their class changes.
-    var seen = new WeakMap(), originals = new WeakMap(), touched = [], darkQueued = false;
-    var darkFix = function () {
+    // Vinted hard-codes coloured surfaces in several flows, so OLED mode checks every element,
+    // including new Sell/Browse panels, rather than relying on page-specific class names.
+    var seen = new WeakMap(), originals = new WeakMap(), touched = [], darkQueued = false, darkRoots = [];
+    var darkFix = function (roots) {
       darkQueued = false;
       if (!__DARK__ && !themeState.oled) {
         for (var r = 0; r < touched.length; r++) {
@@ -165,18 +69,53 @@
         seen = new WeakMap();
         return;
       }
-      var els = d.querySelectorAll('[style*="background"], [class*="_"], [class*="anner"], [class*="romo"], [class*="ard"]');
+      var selector = themeState.oled ? '*' : '[style*="background"], [class*="_"], [class*="anner"], [class*="romo"], [class*="ard"]';
+      var els = [];
+      if (!roots) {
+        els = d.querySelectorAll(selector);
+      } else {
+        var collected = new WeakSet();
+        function collect(root) {
+          if (!root || root.nodeType !== 1) return;
+          if (!collected.has(root)) { collected.add(root); els.push(root); }
+          var descendants = root.querySelectorAll(selector);
+          for (var x = 0; x < descendants.length; x++) {
+            if (!collected.has(descendants[x])) { collected.add(descendants[x]); els.push(descendants[x]); }
+          }
+        }
+        for (var q = 0; q < roots.length; q++) collect(roots[q]);
+      }
       for (var i = 0; i < els.length; i++) {
         var el = els[i], cl = String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className);
-        var key = cl + (themeState.oled ? '|oled' : '|dark');
+        var key = cl + '|' + (el.getAttribute('style') || '') + (themeState.oled ? '|oled' : '|dark');
         if (seen.get(el) === key) continue;
-        seen.set(el, key);
         if (el.closest('#onetrust-consent-sdk, [data-testid="item-photos"], [class*="Image__"], img, picture, video, svg')) continue;
         var m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(getComputedStyle(el).backgroundColor);
-        if (!m || m[4] !== undefined) continue; // see-through layers: scrim() below
+        if (!m) continue;
         var r = +m[1], g = +m[2], b = +m[3];
-        if (Math.min(r, g, b) < 200 || el.offsetWidth < 120 || el.offsetHeight < 40) continue;
+        var alpha = m[4] === undefined ? 1 : +m[4];
         var original = originals.get(el);
+        if (original && el.style.getPropertyValue('background-color') !== original.last) {
+          original.value = el.style.getPropertyValue('background-color');
+          original.priority = el.style.getPropertyPriority('background-color');
+          original.last = null;
+        }
+        if (alpha === 0) continue;
+        if (themeState.oled) {
+          // Keep the pink primary accents; every other coloured or translucent surface goes black.
+          if (r > g * 1.03 && b > g * 1.03 && b > r * 0.38 && b < r * 1.35) {
+            seen.set(el, key);
+            continue;
+          }
+          if (r === 0 && g === 0 && b === 0 && alpha === 1) {
+            seen.set(el, key);
+            continue;
+          }
+        } else if (alpha !== 1 || Math.min(r, g, b) < 200
+            || el.offsetWidth < 120 || el.offsetHeight < 40) {
+          seen.set(el, key);
+          continue;
+        }
         if (!original) {
           original = { value: el.style.getPropertyValue('background-color'),
             priority: el.style.getPropertyPriority('background-color'), last: null };
@@ -184,13 +123,15 @@
           touched.push(el);
         }
         if (themeState.oled) {
-          original.last = '#000000';
-          el.style.setProperty('background-color', '#000000', 'important');
+          original.last = alpha === 1 ? '#000000' : 'rgba(0,0,0,' + alpha + ')';
+          el.style.setProperty('background-color', original.last, 'important');
+          seen.set(el, cl + '|' + (el.getAttribute('style') || '') + '|oled');
           continue;
         }
         var mix = function (c, base) { return Math.round(base + (c - Math.max(r, g, b) + 255 - base) * 0.12); };
         original.last = 'rgb(' + mix(r, 23) + ',' + mix(g, 28) + ',' + mix(b, 28) + ')';
         el.style.setProperty('background-color', original.last, 'important');
+        seen.set(el, cl + '|' + (el.getAttribute('style') || '') + '|dark');
       }
     };
     window.__boltvRefreshDarkSurfaces = function () { darkFix(); scrim(); };
@@ -224,11 +165,21 @@
       }
     };
     var later = [200, 450, 900, 1500];
-    new MutationObserver(function () {
+    new MutationObserver(function (records) {
       if (!__DARK__ && !themeState.oled) return;
+      for (var i = 0; i < records.length; i++) {
+        var record = records[i];
+        if (record.type === 'attributes') darkRoots.push(record.target);
+        else for (var j = 0; j < record.addedNodes.length; j++) darkRoots.push(record.addedNodes[j]);
+      }
       if (darkQueued) return;
       darkQueued = true;
-      setTimeout(function () { darkFix(); scrim(); }, 60);
+      setTimeout(function () {
+        var roots = darkRoots;
+        darkRoots = [];
+        darkFix(roots);
+        scrim();
+      }, 60);
       for (var t = 0; t < later.length; t++) setTimeout(scrim, later[t]);
     }).observe(d.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'aria-busy'] });
     darkFix();

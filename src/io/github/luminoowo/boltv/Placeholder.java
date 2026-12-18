@@ -32,7 +32,7 @@ final class Placeholder {
     Placeholder(MainActivity act) {
         a = act;
         view = new FrameLayout(a);
-        view.setBackgroundColor(a.getColor(R.color.page_bg));
+        view.setBackgroundColor(a.nativePageColor());
         view.setVisibility(View.GONE);
         view.setClickable(true); // the page under it is still invisible: no taps on it
         photo = new ImageView(a) {
@@ -42,11 +42,17 @@ final class Placeholder {
             }
         };
         photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        photo.setBackgroundColor(a.getColor(R.color.gap));
+        photo.setBackgroundColor(a.nativeGapColor());
         view.addView(photo, new FrameLayout.LayoutParams(-1, -2));
-        grid = new Grid(a, a.getColor(R.color.gap));
+        grid = new Grid(a, a.nativeGapColor());
         grid.setVisibility(View.GONE);
         view.addView(grid, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    void applyTheme() {
+        view.setBackgroundColor(a.nativePageColor());
+        photo.setBackgroundColor(a.nativeGapColor());
+        grid.setColor(a.nativeGapColor());
     }
 
     /** The outline of a catalog page: search field, title, filter, two columns of cards. */
@@ -54,6 +60,7 @@ final class Placeholder {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF r = new RectF();
         Grid(Context c, int color) { super(c); p.setColor(color); }
+        void setColor(int color) { p.setColor(color); invalidate(); }
 
         void box(Canvas c, float k, float x, float y, float w, float h, float rad) {
             r.set(x * k, y * k, (x + w) * k, (y + h) * k);

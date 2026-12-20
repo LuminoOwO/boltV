@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.8 (2026-12-20)
+- Shoe size filter: shoes in other sizes no longer show for a moment before they disappear. New
+  cards are checked as the site adds them, before they are drawn; a card whose category is still
+  being looked up stays out of sight until it is known, then shows only if it fits. Lookups are
+  faster too (two at a time, top of the page first).
+
 ## 1.6.7 (2026-12-17)
 - Pages scroll again. 1.6.5's guard against sideways panning stopped the site's pages from
   scrolling at all; it is gone (the filter row that caused the panning stays fixed).

@@ -1,5 +1,5 @@
 /* Shoe size filter (mod.js marks the grid cells) */
-.boltv-shoe-hidden { display: none !important; }
+.boltv-shoe-hidden, .boltv-shoe-wait { display: none !important; }
 .boltv-shoe-faded { opacity: 0.35; position: relative; }
 .boltv-shoe-faded::after {
   content: "Hidden by size filter";

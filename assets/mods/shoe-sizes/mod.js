@@ -82,7 +82,12 @@ if (isSearch && all('size_ids').length) {
 // Which items are shoes: the cards don't say, so the category is learned (cached per item):
 // from shoe-category pages, from item pages you open, or by looking the item up like opening it.
 var CAT_KEY = 'boltv-shoe-cat';
-function cats() { try { return JSON.parse(localStorage.getItem(CAT_KEY)) || {}; } catch (e) { return {}; } }
+// kept in memory too: scans run on every change of the page, before it is drawn
+var memo = window.__boltvShoeCats;
+function cats() {
+  if (!memo) { try { memo = JSON.parse(localStorage.getItem(CAT_KEY)) || {}; } catch (e) { memo = {}; } window.__boltvShoeCats = memo; }
+  return memo;
+}
 function setCat(id, g) {
   var c = cats(); if (c[id] === g) return;
   c[id] = g;
@@ -107,40 +112,55 @@ function learnPage() {
 }
 var pageGender = isSearch ? searchGender() : null; // every card here is shoes of this gender
 
-var queue = window.__boltvShoeQueue || (window.__boltvShoeQueue = { ids: [], tried: {}, busy: false, stop: false });
-// each item at most once per page, found or not
-function want(id) { if (!queue.tried[id] && !queue.stop) { queue.tried[id] = 1; queue.ids.push(id); } }
+var queue = window.__boltvShoeQueue || (window.__boltvShoeQueue = { ids: [], tried: {}, busy: 0, stop: false, done: {}, failed: {} });
+// each item at most once per page, found or not; the cards nearest the screen first
+function want(id, dist) {
+  if (queue.stop || queue.done[id]) return;
+  queue.tried[id] = dist;
+  if (queue.ids.indexOf(id) < 0) queue.ids.push(id);
+}
 function pump() {
-  if (queue.busy || queue.stop || !queue.ids.length || document.hidden) return;
-  queue.busy = true;
+  while (queue.busy < 2 && !queue.stop && queue.ids.length && !document.hidden) one();
+}
+function one() {
+  queue.ids.sort(function (x, y) { return queue.tried[x] - queue.tried[y]; });
   var id = queue.ids.shift();
+  queue.done[id] = 1;
+  queue.busy++;
+  var answered = false;
   fetch('/items/' + id, { credentials: 'include' }).then(function (r) {
     if (/session-refresh|login/.test(r.url)) { queue.stop = true; return ''; } // the page will refresh it itself
+    answered = r.ok;
     return r.ok ? r.text() : '';
   }).then(function (html) {
     var m = new RegExp('catalog_id\\\\?":\\\\?"?(\\d+)\\\\?"?,\\\\?"item_id\\\\?":\\\\?"?' + id).exec(html || '');
     if (m) setCat(id, genderOfCat(m[1]));
+    else if (answered) setCat(id, 'x'); // the page has no category: not shoes as far as we know, it shows
   }).catch(function () { }).then(function () {
-    setTimeout(function () { queue.busy = false; window.__boltvShoeScan && window.__boltvShoeScan(); }, 1000);
+    if (!cats()[id]) queue.failed[id] = 1; // no answer: the card shows as it is, never held back
+    setTimeout(function () { queue.busy--; window.__boltvShoeScan && window.__boltvShoeScan(); }, 250);
   });
 }
 
 // Cards: a shoe (known category) of a filtered brand in another size is hidden or faded
-function check(card, known) {
+function check(card, known, order) {
   var t = card.querySelector('[data-testid$="description-title"]');
   var sub = card.querySelector('[data-testid$="description-subtitle"]');
   if (!t || !sub) return;
   var size = norm(sub.textContent.split('·')[0]);
   var cell = card.closest('[data-testid="grid-item"]') || card;
-  var bad = false;
+  var bad = false, wait = false;
   if (R && /^\d{2}(\.5)?$/.test(size) && +size >= 34 && +size <= 52) {
     var e = brandEntry(t.textContent, null);
     var applies = isHome ? filtering(e) : (e ? true : R.any && filtering(null));
     if (applies) {
       var id = idOf(card), g = pageGender || (id && known[id]);
       if (!g && id) {
-        var r = cell.getBoundingClientRect();
-        if (S.lookup !== false && r.bottom > -innerHeight && r.top < 2 * innerHeight) want(id);
+        // not known yet: out of sight until it is, so it never shows and then disappears
+        if (S.lookup !== false && !queue.stop && !(queue.failed && queue.failed[id])) {
+          wait = true;
+          want(id, order); // hidden cards have no place on screen: page order, top first
+        }
       } else if (g === 'men' || g === 'women') {
         var ok = sizesFor(e, g);
         bad = ok.length > 0 && ok.indexOf(size) < 0;
@@ -149,13 +169,14 @@ function check(card, known) {
   }
   var mode = S.hidden === 'fade' ? 'boltv-shoe-faded' : 'boltv-shoe-hidden';
   cell.classList.toggle(mode, bad);
+  cell.classList.toggle('boltv-shoe-wait', wait);
 }
 
 function scan() {
   learnPage();
   var known = cats();
   var cards = document.querySelectorAll('[class*="new-item-box__container"]');
-  for (var i = 0; i < cards.length; i++) check(cards[i], known);
+  for (var i = 0; i < cards.length; i++) check(cards[i], known, i);
   pump();
 }
 
@@ -164,10 +185,12 @@ function scan() {
 window.__boltvShoeScan = scan;
 scan();
 boltv.once('shoe-sizes', function () {
-  var timer = 0;
+  // New cards are checked as they are added, before the screen is drawn
+  var queued = false;
   new MutationObserver(function () {
-    if (timer) return;
-    timer = setTimeout(function () { timer = 0; window.__boltvShoeScan(); }, 120);
+    if (queued) return;
+    queued = true;
+    Promise.resolve().then(function () { queued = false; window.__boltvShoeScan(); });
   }).observe(document.body || document.documentElement, { childList: true, subtree: true });
   var st = 0;
   window.addEventListener('scroll', function () {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.9 (2026-12-20)
+- Shoe size filter: the list no longer jumps. Nothing below a shoe that is still being checked
+  shows until it is, so items only ever appear at the bottom and no shoe can turn up above where
+  you have already scrolled. "Checking sizes…" shows at the bottom meanwhile.
+
 ## 1.6.8 (2026-12-20)
 - Shoe size filter: shoes in other sizes no longer show for a moment before they disappear. New
   cards are checked as the site adds them, before they are drawn; a card whose category is still

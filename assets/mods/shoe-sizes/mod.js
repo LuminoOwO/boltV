@@ -146,7 +146,7 @@ function one() {
 function check(card, known, order) {
   var t = card.querySelector('[data-testid$="description-title"]');
   var sub = card.querySelector('[data-testid$="description-subtitle"]');
-  if (!t || !sub) return;
+  if (!t || !sub) return null;
   var size = norm(sub.textContent.split('·')[0]);
   var cell = card.closest('[data-testid="grid-item"]') || card;
   var bad = false, wait = false;
@@ -170,14 +170,37 @@ function check(card, known, order) {
   var mode = S.hidden === 'fade' ? 'boltv-shoe-faded' : 'boltv-shoe-hidden';
   cell.classList.toggle(mode, bad);
   cell.classList.toggle('boltv-shoe-wait', wait);
+  return { cell: cell, wait: wait };
 }
 
 function scan() {
   learnPage();
   var known = cats();
   var cards = document.querySelectorAll('[class*="new-item-box__container"]');
-  for (var i = 0; i < cards.length; i++) check(cards[i], known, i);
+  // Nothing shows below a card that is still being checked: the list only ever grows at the bottom,
+  // so no shoe can turn up above where you have already scrolled, and nothing jumps
+  var held = false, lastShown = null;
+  for (var i = 0; i < cards.length; i++) {
+    var r = check(cards[i], known, i);
+    if (!r) continue;
+    r.cell.classList.toggle('boltv-shoe-hold', held && !r.wait);
+    if (r.wait) held = true;
+    else if (!held && !r.cell.classList.contains('boltv-shoe-hidden')) lastShown = r.cell;
+  }
+  note(held && (!lastShown || lastShown.getBoundingClientRect().bottom < innerHeight * 1.5));
   pump();
+}
+
+// "Checking sizes…" at the bottom while the rest of the list waits, so it doesn't look like its end
+function note(on) {
+  var n = document.getElementById('boltv-shoe-check');
+  if (!on) { if (n) n.remove(); return; }
+  if (n) return;
+  n = document.createElement('div');
+  n.id = 'boltv-shoe-check';
+  n.innerHTML = '<i></i>';
+  n.appendChild(document.createTextNode((boltv.texts && boltv.texts.checking_sizes) || 'Checking sizes…'));
+  document.body.appendChild(n);
 }
 
 // Every pass (also after the site changes the URL itself) brings its own rules; cards that no
@@ -195,7 +218,7 @@ boltv.once('shoe-sizes', function () {
   var st = 0;
   window.addEventListener('scroll', function () {
     if (st) return;
-    st = setTimeout(function () { st = 0; window.__boltvShoeScan(); }, 400);
+    st = setTimeout(function () { st = 0; window.__boltvShoeScan(); }, 150);
   }, { passive: true });
   document.addEventListener('visibilitychange', function () { window.__boltvShoeScan(); });
 });

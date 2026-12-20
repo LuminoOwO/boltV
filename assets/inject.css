@@ -36,3 +36,11 @@ html[data-theme="dark"] .web_ui__Image__image[style*="background-color"] {
 #boltv-pull.ready, #boltv-pull.spin { color: rgb(var(--primary-default, 230,103,167)); }
 #boltv-pull.spin svg { animation: boltv-pull-spin .8s linear infinite; }
 @keyframes boltv-pull-spin { to { transform: rotate(360deg); } }
+
+/* Long lists: the browser skips laying out and painting the cards that are far off screen (a long scroll
+   on Home is 500+ cards). A card keeps its real size once drawn; until then it counts as a card's usual
+   height (a 3:4-ish photo half the screen wide, plus the text under it), so nothing moves. */
+html[data-boltv-page="home"] [data-testid="grid-item"],
+html[data-boltv-page="search"] [data-testid="grid-item"],
+html[data-boltv-page="catalog"] [data-testid="grid-item"] {
+  content-visibility: auto; contain-intrinsic-size: auto calc(82.5vw + 90px); }

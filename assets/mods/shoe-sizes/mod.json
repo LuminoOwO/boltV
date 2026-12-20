@@ -181,7 +181,7 @@
       "key": "search",
       "title": "Search",
       "default": "brand",
-      "info": "In shoe categories the site's own size filter is set to your sizes, so you can still change it. Change the sizes there and the mod leaves that search alone.",
+      "info": "In shoe categories, and in searches filtered to one of your brands, the site's own size filter is set to your sizes, so you can still change it. Change the sizes there and the mod leaves that search alone.",
       "options": [
         {
           "value": "off",

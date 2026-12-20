@@ -38,10 +38,21 @@
     // on your profile, "You saved … with an offer" at checkout), so the dark theme's light text sits on
     // a light box. Those boxes get a dark surface with a hint of their own colour. Checked again when
     // their class changes.
-    var seen = new WeakMap(), darkQueued = false;
+    // Only the parts that changed are looked at: the whole page is tens of thousands of nodes after a long
+    // scroll on Home, and it changes all the time.
+    var seen = new WeakMap(), darkQueued = false, changed = [], changedAll = true;
+    var LIGHT = '[style*="background"], [class*="_"], [class*="anner"], [class*="romo"], [class*="ard"]';
     var darkFix = function () {
       darkQueued = false;
-      var els = d.querySelectorAll('[style*="background"], [class*="_"], [class*="anner"], [class*="romo"], [class*="ard"]');
+      var els = [], roots = changedAll ? [d] : changed;
+      changed = []; changedAll = false;
+      for (var r = 0; r < roots.length; r++) {
+        var root = roots[r];
+        if (root !== d && (!root.isConnected || root.nodeType !== 1)) continue;
+        if (root !== d && root.matches(LIGHT)) els.push(root);
+        var found = root.querySelectorAll(LIGHT);
+        for (var f = 0; f < found.length; f++) els.push(found[f]);
+      }
       for (var i = 0; i < els.length; i++) {
         var el = els[i], cl = String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className);
         if (seen.get(el) === cl) continue;
@@ -82,12 +93,31 @@
         el.style.setProperty('background-color', 'rgba(15, 18, 18, ' + (bg === 1 ? 1 : Math.max(bg, 0.6)) + ')', 'important');
       }
     };
-    var later = [200, 450, 900, 1500];
-    new MutationObserver(function () {
+    // scrim() makes the page lay itself out: it waits while the page scrolls, and runs at most once per
+    // 150 ms (an overlay that shows up is still caught as it fades in)
+    var later = [200, 450, 900, 1500], scrolled = 0, scrimAt = 0, scrimTimer = 0;
+    window.addEventListener('scroll', function () { scrolled = Date.now(); }, { passive: true });
+    var scrimSoon = function () {
+      if (scrimTimer) return;
+      var wait = Math.max(150 - (Date.now() - scrimAt), Date.now() - scrolled < 300 ? 300 : 0, 0);
+      scrimTimer = setTimeout(function () {
+        scrimTimer = 0;
+        if (Date.now() - scrolled < 300) { scrimSoon(); return; }
+        scrimAt = Date.now(); scrim();
+      }, wait);
+    };
+    new MutationObserver(function (records) {
+      for (var c = 0; c < records.length && !changedAll; c++) {
+        var rec = records[c];
+        if (rec.type === 'attributes') changed.push(rec.target);
+        else for (var a = 0; a < rec.addedNodes.length; a++) if (rec.addedNodes[a].nodeType === 1) changed.push(rec.addedNodes[a]);
+        if (changed.length > 400) changedAll = true; // a big change: look at the whole page once
+      }
+      if (changedAll) changed = [];
       if (darkQueued) return;
       darkQueued = true;
-      setTimeout(function () { darkFix(); scrim(); }, 60);
-      for (var t = 0; t < later.length; t++) setTimeout(scrim, later[t]);
+      setTimeout(function () { darkFix(); scrimSoon(); }, 60);
+      for (var t = 0; t < later.length; t++) setTimeout(scrimSoon, later[t]);
     }).observe(d.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'aria-busy'] });
     darkFix();
   }

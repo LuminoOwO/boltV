@@ -1,7 +1,8 @@
 // Shoe size filter: hides shoes of the sizes not picked (settings: mod.json, values in boltv.settings).
 // Item cards only carry the brand and "44.5 · Very good", not the category, so an item only counts as
 // shoes once its category is known (see below): clothes with number sizes are never hidden. In men's/
-// women's shoe categories the site's own size filter is preset instead.
+// women's shoe categories, and in searches filtered to one of your brands, the site's own size filter
+// is preset instead.
 var S = boltv.settings || {};
 var SIZE_IDS = { men: {"38": 776, "38.5": 777, "39": 778, "39.5": 779, "40": 780, "40.5": 781, "41": 782, "41.5": 783, "42": 784, "42.5": 785, "43": 786, "43.5": 787, "44": 788, "44.5": 789, "45": 790, "45.5": 791, "46": 792, "46.5": 793, "47": 794, "47.5": 795, "48": 1190, "48.5": 1621, "49": 1191, "50": 1327, "51": 1622, "52": 1623}, women: {"34": 1364, "34.5": 1580, "35": 55, "35.5": 1195, "36": 56, "36.5": 1196, "37": 57, "37.5": 1197, "38": 58, "38.5": 1198, "39": 59, "39.5": 1199, "40": 60, "40.5": 1200, "41": 61, "41.5": 1201, "42": 62, "42.5": 1579, "43": 63, "43.5": 1573, "44": 1574, "44.5": 1575, "45": 1576, "45.5": 1577, "46": 1578} };
 var CATS = { men: [1231, 2656, 1233, 2661, 2662, 2663, 1795, 2664, 2970, 2657, 2969, 1238, 2968, 2659, 1452, 2672, 2673, 2674, 2675, 2676, 2677, 2678, 2679, 2680, 1467, 2681, 2682, 1453, 2683, 2684, 2685, 2686, 1242, 2990], women: [16, 2955, 2954, 1049, 2618, 2619, 211, 2620, 2621, 213, 2622, 2623, 2953, 2952, 543, 2951, 2950, 2949, 215, 2630, 2639, 2640, 2641, 2642, 2643, 2644, 2645, 2646, 2647, 2648, 2649, 2650, 2651, 2652, 2653, 2654, 2655, 2632, 2985] };
@@ -51,7 +52,7 @@ function rules() {
   if (isHome) return S.home === false ? null : { gender: null, any: true };
   if (!isSearch || S.search === 'off') return null;
   if (all('size_ids').length) return null; // sizes chosen in the site's filter win
-  if (searchGender() && presetDone()) return null; // preset once; what the user does next stays
+  if (presetDone()) return null; // preset once; what the user does next stays
   var ids = all('brand_ids'), entries = [];
   for (var i = 0; i < ids.length; i++) { var e = brandEntry(null, ids[i]); if (e) entries.push(e); }
   if (S.search === 'brand' && !entries.length) return null;
@@ -60,15 +61,23 @@ function rules() {
 
 var R = rules();
 
-// Preset the site's own size filter once per search, in a shoe category
-if (R && isSearch && R.gender) {
+// Preset the site's own size filter once per search: in a shoe category, or in a search filtered to
+// one of your brands with no category (then with both the men's and the women's sizes)
+var noCategory = !all('catalog').length && !/^\/catalog\/\d+/.test(location.pathname);
+var presetGenders = !R || !isSearch ? [] : R.gender ? [R.gender]
+  : noCategory && R.entries && R.entries.length ? ['men', 'women'] : [];
+if (presetGenders.length) {
   var entry = R.entries && R.entries.length === 1 ? R.entries[0] : null;
-  var sizes = sizesFor(entry, R.gender);
-  if (sizes.length && (entry || R.any)) {
+  var add = [];
+  for (var gi = 0; gi < presetGenders.length; gi++) {
+    var g = presetGenders[gi], sizes = sizesFor(entry, g);
+    for (var k = 0; k < sizes.length; k++) if (SIZE_IDS[g][sizes[k]]) add.push(SIZE_IDS[g][sizes[k]]);
+  }
+  if (add.length && (entry || R.any || !R.gender)) {
     sessionStorage.setItem(searchKey, '1'); // never again for this search, whatever the user picks next
     var q = new URLSearchParams(location.search);
     q.delete('search_id');
-    for (var k = 0; k < sizes.length; k++) if (SIZE_IDS[R.gender][sizes[k]]) q.append('size_ids[]', SIZE_IDS[R.gender][sizes[k]]);
+    for (var k2 = 0; k2 < add.length; k2++) q.append('size_ids[]', add[k2]);
     var to = location.pathname + '?' + q.toString();
     if (window.next && window.next.router && window.next.router.replace) window.next.router.replace(to);
     else location.replace(to);
@@ -112,6 +121,7 @@ function learnPage() {
 }
 var pageGender = isSearch ? searchGender() : null; // every card here is shoes of this gender
 
+var placedNow = [];
 var queue = window.__boltvShoeQueue || (window.__boltvShoeQueue = { ids: [], tried: {}, busy: 0, stop: false, done: {}, failed: {} });
 // each item at most once per page, found or not; the cards nearest the screen first
 function want(id, dist) {
@@ -169,39 +179,91 @@ function check(card, known, order) {
   }
   var mode = S.hidden === 'fade' ? 'boltv-shoe-faded' : 'boltv-shoe-hidden';
   cell.classList.toggle(mode, bad);
+  // a fitting shoe stays out of sight until it has a place off screen (see place)
+  if (!wait && !bad && cell.classList.contains('boltv-shoe-wait') && !place(cell)) wait = true;
   cell.classList.toggle('boltv-shoe-wait', wait);
   return { cell: cell, wait: wait };
+}
+
+// A shoe that turned out to fit shows up off screen, never where you are looking: at its own place
+// if that is still below the screen, else just below the screen. Only the order on screen changes
+// (CSS order, every card of the list numbered in its own order), nothing visible moves.
+function number(list) {
+  for (var i = 0; i < list.children.length; i++) {
+    var c = list.children[i];
+    if (!c.style.order) c.style.order = String((i + 1) * 10);
+  }
+}
+function place(cell) {
+  var list = cell.parentElement;
+  if (!list) return true;
+  // While the page scrolls, Android moves it on its own, ahead of what a script measures: place only
+  // once scrolling has stopped for a moment, so "below the screen" is really below the screen
+  if (Date.now() - (window.__boltvShoeScrolled || 0) < 250) {
+    setTimeout(function () { window.__boltvShoeScan(); }, 300);
+    return false;
+  }
+  number(list);
+  var mine = cell.style.order, spots = [], seen = [];
+  for (var i = 0; i < list.children.length; i++) {
+    var c = list.children[i];
+    if (c === cell || c.offsetParent === null) continue;
+    var r = c.getBoundingClientRect();
+    if (r.top >= innerHeight * 1.2) spots.push(+c.style.order);
+    else if (r.bottom > 0) seen.push([c, r.top]); // on screen now: must not move
+  }
+  spots.sort(function (x, y) { return x - y; });
+  // its own place if that is far enough down, else just before one of the cards down there. The
+  // layout decides where it really goes (Home's grid fills gaps with later items), so each try is
+  // measured before the screen is drawn and undone if it would show or move anything you see.
+  var tries = [];
+  if (spots.length && +mine > spots[0]) tries.push(+mine);
+  for (var k = 0; k < spots.length && tries.length < 8; k++) tries.push(spots[k] - 5);
+  cell.classList.remove('boltv-shoe-wait');
+  for (var t = 0; t < tries.length; t++) {
+    cell.style.order = String(tries[t]);
+    var top = cell.getBoundingClientRect().top, ok = top >= innerHeight;
+    for (var v = 0; ok && v < seen.length; v++) if (Math.abs(seen[v][0].getBoundingClientRect().top - seen[v][1]) > 1) ok = false;
+    if (ok) { cell.__boltvOrder = mine; placedNow.push(cell); return true; }
+  }
+  // no such place yet (near the end of the list): out of sight until more items load or you scroll up
+  cell.style.order = mine;
+  cell.classList.add('boltv-shoe-wait');
+  return false;
 }
 
 function scan() {
   learnPage();
   var known = cats();
   var cards = document.querySelectorAll('[class*="new-item-box__container"]');
-  // Nothing shows below a card that is still being checked: the list only ever grows at the bottom,
-  // so no shoe can turn up above where you have already scrolled, and nothing jumps
-  var held = false, lastShown = null;
-  for (var i = 0; i < cards.length; i++) {
-    var r = check(cards[i], known, i);
-    if (!r) continue;
-    r.cell.classList.toggle('boltv-shoe-hold', held && !r.wait);
-    if (r.wait) held = true;
-    else if (!held && !r.cell.classList.contains('boltv-shoe-hidden')) lastShown = r.cell;
+  // what is on screen now; whatever this pass changes must leave it exactly as it is (checked below)
+  var before = [], cells = document.querySelectorAll('[data-testid="grid-item"]');
+  for (var b = 0; b < cells.length; b++) {
+    if (cells[b].offsetParent === null) continue;
+    var rb = cells[b].getBoundingClientRect();
+    if (rb.bottom > 0 && rb.top < innerHeight) before.push([cells[b], rb.top]);
   }
-  note(held && (!lastShown || lastShown.getBoundingClientRect().bottom < innerHeight * 1.5));
+  placedNow = [];
+  var lists = [];
+  for (var i = 0; i < cards.length; i++) {
+    var cell = cards[i].closest('[data-testid="grid-item"]') || cards[i];
+    if (R && cell.parentElement && lists.indexOf(cell.parentElement) < 0) { lists.push(cell.parentElement); number(cell.parentElement); }
+    check(cards[i], known, i);
+  }
+  // Home's grid fills gaps with later items, so moves can add up: if anything on screen moved, or a
+  // placed shoe ended up in view, all of this pass's placements are undone (before anything is drawn)
+  var moved = false;
+  for (var v = 0; !moved && v < before.length; v++) {
+    if (before[v][0].offsetParent === null || Math.abs(before[v][0].getBoundingClientRect().top - before[v][1]) > 1) moved = true;
+  }
+  for (var w = 0; !moved && w < placedNow.length; w++) if (placedNow[w].getBoundingClientRect().top < innerHeight) moved = true;
+  if (moved) for (var u = 0; u < placedNow.length; u++) {
+    placedNow[u].style.order = placedNow[u].__boltvOrder;
+    placedNow[u].classList.add('boltv-shoe-wait');
+  }
   pump();
 }
 
-// "Checking sizes…" at the bottom while the rest of the list waits, so it doesn't look like its end
-function note(on) {
-  var n = document.getElementById('boltv-shoe-check');
-  if (!on) { if (n) n.remove(); return; }
-  if (n) return;
-  n = document.createElement('div');
-  n.id = 'boltv-shoe-check';
-  n.innerHTML = '<i></i>';
-  n.appendChild(document.createTextNode((boltv.texts && boltv.texts.checking_sizes) || 'Checking sizes…'));
-  document.body.appendChild(n);
-}
 
 // Every pass (also after the site changes the URL itself) brings its own rules; cards that no
 // longer match are shown again
@@ -217,6 +279,7 @@ boltv.once('shoe-sizes', function () {
   }).observe(document.body || document.documentElement, { childList: true, subtree: true });
   var st = 0;
   window.addEventListener('scroll', function () {
+    window.__boltvShoeScrolled = Date.now();
     if (st) return;
     st = setTimeout(function () { st = 0; window.__boltvShoeScan(); }, 150);
   }, { passive: true });

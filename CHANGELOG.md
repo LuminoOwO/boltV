@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.6.10 (2026-12-20)
+- Much faster on long lists. After a long scroll on Home, every change on the page (a tap, a heart,
+  a new batch of items) took about 160 ms because of a few of boltV's own style rules; it now takes
+  about 5 ms. Cards far off screen are no longer laid out and painted, and boltV's dark-mode checks
+  only look at what changed, so scrolling a long feed runs at about twice the frame rate.
+- Shoe size filter: a search filtered to one of your brands now uses Vinted's own size filter with
+  your sizes (men's and women's), so the results are only your sizes, with no gaps. Change the sizes
+  in the Size filter and the mod leaves that search alone.
+- Shoe size filter: shoes are no longer held back. Cards in other sizes are hidden, and a shoe that
+  turns out to fit is moved to a place below the screen, so nothing appears or disappears where
+  you are looking. The "Checking sizes…" note is gone.
+
 ## 1.6.9 (2026-12-20)
 - Shoe size filter: the list no longer jumps. Nothing below a shoe that is still being checked
   shows until it is, so items only ever appear at the bottom and no shoe can turn up above where

@@ -46,9 +46,11 @@ function bar() {
   setText(b.querySelector('.t'), title());
   solid();
 }
+// The scroll listener stays when the site moves on to another page: only the item page looks for the photo
 function solid() {
-  var b = d.getElementById('boltv-itembar'), p = q('[class*="item-photos__container"]');
-  if (!b) return;
+  var b = d.getElementById('boltv-itembar');
+  if (!b || d.documentElement.getAttribute('data-boltv-page') !== 'item') return;
+  var p = q('[class*="item-photos__container"]');
   var edge = p ? p.getBoundingClientRect().bottom : 0;
   b.classList.toggle('solid', edge < 220);
 }

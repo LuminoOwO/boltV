@@ -85,7 +85,7 @@ html[data-boltv-page="settings"] .web_ui__Cell__body > .web_ui__Box__box { paddi
 html[data-boltv-page="settings"] .web_ui__Cell__body > .web_ui__Box__box:first-child { padding-top: 16px !important; }
 html[data-boltv-page="settings"] .web_ui__Cell__body > .web_ui__Box__box:last-child { padding-bottom: 16px !important; }
 /* the layout row's top margin would add a band above the first group */
-html[data-boltv-page="settings"] div:has(> div > div > nav[class*="_sidebar"]) { margin-top: 0 !important; }
+html[data-boltv-page="settings"] div:has(> div > div > nav) { margin-top: 0 !important; }
 /* a group's name above it (Payments: "Payment options"): small grey text at the top of the group */
 html[data-boltv-page="settings"] nav[class*="_sidebar"] ~ div > .web_ui__Label__label {
   margin: 0 !important; padding: 20px 16px 6px !important; background: rgb(var(--greyscale-level-6)) !important;

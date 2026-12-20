@@ -5,7 +5,7 @@
 
 html[data-boltv-page="item"] [class*="row"]:has(> #content) { margin-top: 0 !important; }
 html[data-boltv-page="item"] .site-content > .container,
-html[data-boltv-page="item"] [class*="grid12"]:has([class*="item-information"]),
+html[data-boltv-page="item"] [class*="grid12"]:has(> div > main.item-information),
 html[data-boltv-page="item"] [class*="body-content"] { padding-left: 0 !important; padding-right: 0 !important; }
 
 /* ---- Photos: full width, 3:4, swipeable, with dots ---- */
@@ -52,10 +52,11 @@ html[data-boltv-page="item"] [class*="item-photo--"] .web_ui__Image__image img {
 #boltv-itemmenu-shade { position: fixed; inset: 0; z-index: 41; }
 
 /* ---- Flatten and reorder the details ---- */
-html[data-boltv-page="item"] [class*="item-main"] > div:has(> [class*="item-page-sidebar-content"]) {
+/* Keep :has() cheap: a class match or a descendant search inside it made every change on every page slow. */
+html[data-boltv-page="item"] [class*="item-main"] > div:not([class]) {
   display: flex !important; flex-direction: column; background: rgb(var(--greyscale-level-6)); }
-html[data-boltv-page="item"] [class*="item-main"] > div:has(> [class*="item-page-sidebar-content"]) > [class*="u-hidden"],
-html[data-boltv-page="item"] [class*="item-main"] > .web_ui__Cell__cell:has([data-testid="item-report-button"]) { display: none !important; }
+html[data-boltv-page="item"] [class*="item-main"] > div:not([class]) > [class*="u-hidden"],
+html[data-boltv-page="item"] [class*="item-main"] > .web_ui__Cell__cell:has(> .web_ui__Cell__suffix > [data-testid="item-report-button"]) { display: none !important; }
 html[data-boltv-page="item"] [class*="item-page-sidebar-content"],
 html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:first-child,
 html[data-boltv-page="item"] [class*="item-page-sidebar-content"] > .web_ui__Card__card:first-child > .u-overflow-hidden,

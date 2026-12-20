@@ -1,0 +1,9 @@
+{
+  "name": "Official app's notifications",
+  "description": "If the official Vinted app is installed too, its instant notifications show up as boltV's and open in boltV",
+  "enabled": false,
+  "settings": [
+    {"type": "push-access", "title": "Notification access"},
+    {"type": "info", "text": "Vinted sends its instant notifications only to its own app. With this mod, boltV takes each one the official app shows, removes it and shows it in boltV instead, in the same categories. boltV's own check every 30 minutes then stops, so nothing comes twice.\n\nAndroid asks you to allow notification access for this. boltV only looks at the Vinted app's notifications and leaves all others alone. Turning the mod off takes the access away again.\n\nA tap opens your inbox for messages and your notifications for everything else: the official app doesn't share which page a notification is about."}
+  ]
+}

@@ -172,6 +172,7 @@ final class Notifier {
      */
     static boolean check(Context c) {
         if (!enabled(c)) return false;
+        if (OfficialPush.active(c)) return false; // the official app's notifications come through boltV instead
         SharedPreferences meta = meta(c);
         String m = market(c);
         JSONObject hdr = headers(c, m);
@@ -270,6 +271,12 @@ final class Notifier {
     }
 
     static void post(Context c, String channel, String key, String title, String text, String url) {
+        post(c, channel, key, title, text, url, null, 0);
+    }
+
+    /** large: a picture next to the text (from the official app's notification); when: its time, or 0 for now. */
+    static void post(Context c, String channel, String key, String title, String text, String url,
+                     android.graphics.drawable.Icon large, long when) {
         Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(url), c, Shell.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pi = PendingIntent.getActivity(c, key.hashCode(), open,
@@ -282,6 +289,9 @@ final class Notifier {
                 .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setContentIntent(pi)
                 .setAutoCancel(true)
+                .setLargeIcon(large)
+                .setWhen(when > 0 ? when : System.currentTimeMillis())
+                .setShowWhen(true)
                 .setCategory(CH_MESSAGES.equals(channel) ? Notification.CATEGORY_MESSAGE : Notification.CATEGORY_SOCIAL)
                 .build();
         ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(key, 0, n);

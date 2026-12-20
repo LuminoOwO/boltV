@@ -36,7 +36,9 @@ Updates only install over a build signed with that key.
 - **Notifications without Google push** (Vinted's push only reaches its own app): a background
   check every 30 minutes (15/30/60 or off) makes the same unread-count requests the site makes on
   every page load, from a hidden WebView with the site's own headers, and pauses after any refusal.
-  The Inbox badge reads the site's own requests and sends nothing extra
+  The Inbox badge reads the site's own requests and sends nothing extra. With the official
+  Vinted app installed too, the **Official app's notifications** mod (off by default) shows its
+  instant notifications as boltV's instead (needs notification access, asked when you turn it on)
 - **Mods:** optional features are mods you can switch off, and you can add your own CSS/JS mods
   (`docs/MODS.md`). Mods can have their own settings pages. Built in and on: **Infinite scroll**
   (more items load as you near the end of Home or a search, instead of "See more" or page
@@ -101,6 +103,7 @@ src/io/github/luminoowo/boltv/
   MainActivity.java                       the single activity: WebView, bottom nav, settings
   BrowsePanel.java | ProfilePanel.java    native Browse and Profile tabs (Panel.java)
   Notifier.java | NotifyJob.java | WebFetch.java   notifications and unread counts
+  OfficialPush.java | PushListener.java   the official app's notifications as boltV's (mod)
   Mods.java                               mod loader (docs/MODS.md)
 res/                                      strings, colors (light/dark), theme, vector icons
 assets/inject.css | inject.js             core restyling and the mod API

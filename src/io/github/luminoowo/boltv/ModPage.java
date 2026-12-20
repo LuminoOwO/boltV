@@ -117,6 +117,13 @@ final class ModPage {
                 JSONArray w = target.optJSONArray(key);
                 s.nav(col, title, w == null || w.length() == 0 ? a.getString(R.string.mod_none) : join(w),
                         new Runnable() { @Override public void run() { wordsPage(f, target); } });
+            } else if (type.equals("push-access")) {
+                // the official-push mod: whether Android lets boltV see the official app's notifications
+                boolean ok = OfficialPush.allowed(a);
+                if (!OfficialPush.installed(a)) s.info(col, a.getString(R.string.op_not_installed));
+                s.nav(col, title, a.getString(ok ? R.string.op_allowed : R.string.op_not_allowed), new Runnable() {
+                    @Override public void run() { if (OfficialPush.on(a)) OfficialPush.openAccess(a); }
+                });
             } else if (type.equals("folder")) {
                 String uri = target.optString(key, "");
                 s.nav(col, title, uri.length() == 0 ? f.optString("default_title", a.getString(R.string.mod_folder_default)) : PhotoSave.folderName(uri),

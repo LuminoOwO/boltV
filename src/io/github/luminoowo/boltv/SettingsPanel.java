@@ -563,6 +563,10 @@ final class SettingsPanel {
         }
         p.edit().putBoolean("mod_" + m.id, on).apply();
         modsChanged = true;
+        if (OfficialPush.MOD.equals(m.id)) {
+            OfficialPush.apply(a);
+            if (on) OfficialPush.ask(a); // notification access is asked for only here, when the mod is turned on
+        }
         after.run();
     }
 

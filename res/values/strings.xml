@@ -221,4 +221,12 @@
     </plurals>
     <string name="save_failed">The photos couldn\'t be saved</string>
     <string name="save_folder_gone">The chosen folder can\'t be written any more, so the photos went to Download › boltV. Choose the folder again in the mod\'s settings.</string>
+    <string name="op_listener">boltV: Vinted app\'s notifications</string>
+    <string name="op_ask_title">Allow notification access</string>
+    <string name="op_ask">To show the official Vinted app\'s notifications as boltV\'s, Android needs to let boltV see notifications. boltV only looks at the Vinted app\'s and leaves all others alone.\n\nOn the next screen, turn on access for boltV.</string>
+    <string name="op_allow">Continue</string>
+    <string name="op_not_now">Not now</string>
+    <string name="op_allowed">Allowed</string>
+    <string name="op_not_allowed">Not allowed: tap to allow</string>
+    <string name="op_not_installed">The official Vinted app isn\'t installed on this phone, so there are no notifications to take over. boltV\'s own check keeps working.</string>
 </resources>

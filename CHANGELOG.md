@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.0 (2026-12-20)
+- New mod, off by default: **Official app's notifications.** If the official Vinted app is installed
+  too, its instant notifications show up as boltV's, in the same categories, and a tap opens boltV
+  (your inbox for messages, your notifications for everything else). boltV's own check every 30
+  minutes stops then, so nothing comes twice. Android's notification access is asked for only when
+  you turn the mod on; boltV only looks at the Vinted app's notifications, and turning the mod off
+  takes the access away again.
+
 ## 1.6.10 (2026-12-20)
 - Much faster on long lists. After a long scroll on Home, every change on the page (a tap, a heart,
   a new batch of items) took about 160 ms because of a few of boltV's own style rules; it now takes

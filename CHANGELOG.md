@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.0 (2026-12-22)
+- Offline favourites: **Catch up while charging** (off by default). While the phone charges, the
+  download keeps going without breaks, also with boltV closed, instead of a few minutes every
+  quarter of an hour. It is still one item about every 12 seconds, so Vinted sees nothing unusual;
+  for 870 favourites that is about 3½ hours on the charger. A quiet notification shows the progress
+  (turned off with Show progress). Once everything is saved it only looks again every half hour.
+
 ## 1.10.0 (2026-12-22)
 - Offline favourites: **Download** setting with three choices:
   - **Always**: also while boltV is closed. Android lets it run a few minutes about every 15

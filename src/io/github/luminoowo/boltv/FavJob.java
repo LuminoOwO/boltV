@@ -24,8 +24,12 @@ import org.json.JSONObject;
  * app's pages). While the app is open, its pages do the work and this stops.
  */
 public class FavJob extends JobService {
-    static final int JOB_ID = 2;
-    static final long PERIOD = 15 * 60 * 1000L, RUN = 8 * 60 * 1000L;
+    /** JOB_ID: "Download: always", a few minutes about every 15 minutes. CHARGING: "Without breaks while
+     *  charging", runs one after another for as long as the phone charges (Android ends each after ~10 min). */
+    static final int JOB_ID = 2, CHARGING = 3;
+    static final long PERIOD = 15 * 60 * 1000L, RUN = 8 * 60 * 1000L, CHARGING_RUN = 9 * 60 * 1000L;
+    static final String CHANNEL = "favourites_download";
+    static final int NOTE = 0xfa7;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private WebView web;
@@ -37,13 +41,47 @@ public class FavJob extends JobService {
         return s != null && "always".equals(s.optString("when"));
     }
 
+    static boolean charging(Context c) {
+        JSONObject s = FavStore.settings(c);
+        return s != null && s.optBoolean("charging", false);
+    }
+
+    /** Whether this job id still has the mod's go-ahead. */
+    static boolean wanted(Context c, int id) {
+        return id == CHARGING ? charging(c) : always(c);
+    }
+
+    static int network(Context c) {
+        JSONObject s = FavStore.settings(c);
+        return s != null && !s.optBoolean("wifi", true) ? JobInfo.NETWORK_TYPE_ANY : JobInfo.NETWORK_TYPE_UNMETERED;
+    }
+
+    /** The next charging run: once the phone charges (and the network fits), not before delay ms. */
+    static void scheduleCharging(Context c, long delay) {
+        JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+        if (js == null) return;
+        if (!charging(c)) { js.cancel(CHARGING); return; }
+        try {
+            js.schedule(new JobInfo.Builder(CHARGING, new ComponentName(c, FavJob.class))
+                    .setRequiredNetworkType(network(c))
+                    .setRequiresCharging(true)
+                    .setMinimumLatency(delay)
+                    .setPersisted(true)
+                    .build());
+        } catch (RuntimeException e) {
+            android.util.Log.w(MainActivity.TAG, "favourites charging download not scheduled: " + e);
+        }
+    }
+
     /** Schedules or cancels the job to match the mod's settings. */
     static void schedule(Context c) {
         JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         if (js == null) return;
+        boolean pending = false;
+        for (JobInfo j : js.getAllPendingJobs()) if (j.getId() == CHARGING && j.getNetworkType() == network(c)) pending = true;
+        if (!charging(c) || !pending) scheduleCharging(c, 0);
         if (!always(c)) { js.cancel(JOB_ID); return; }
-        JSONObject s = FavStore.settings(c);
-        int net = s != null && !s.optBoolean("wifi", true) ? JobInfo.NETWORK_TYPE_ANY : JobInfo.NETWORK_TYPE_UNMETERED;
+        int net = network(c);
         try {
             for (JobInfo j : js.getAllPendingJobs())
                 if (j.getId() == JOB_ID && j.getNetworkType() == net) return;
@@ -60,9 +98,15 @@ public class FavJob extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters p) {
-        if (MainActivity.foreground || !always(this)) return false; // the open app does it
+        int id = p.getJobId();
+        if (BuildConfig.DEBUG) android.util.Log.d(MainActivity.TAG, "favourites job " + id + " starts, foreground " + MainActivity.foreground);
+        if (!wanted(this, id)) return false;
+        if (MainActivity.foreground) { // the open app does it
+            if (id == CHARGING) again(60000); // and once it is closed, the next charging run goes on
+            return false;
+        }
         params = p;
-        until = System.currentTimeMillis() + RUN;
+        until = System.currentTimeMillis() + (id == CHARGING ? CHARGING_RUN : RUN);
         String mod = Mods.asset(this, "mods/" + FavStore.MOD + "/mod.js");
         JSONObject s = FavStore.settings(this);
         if (mod == null || s == null) return false;
@@ -101,8 +145,13 @@ public class FavJob extends JobService {
     private final Runnable watch = new Runnable() {
         @Override public void run() {
             if (web == null) return;
-            if (MainActivity.foreground || System.currentTimeMillis() > until || !always(FavJob.this)) finish();
-            else ui.postDelayed(this, 5000);
+            int id = params == null ? JOB_ID : params.getJobId();
+            if (MainActivity.foreground || System.currentTimeMillis() > until || !wanted(FavJob.this, id)) finish();
+            else if (id == CHARGING && idle()) { rest = true; finish(); } // all saved: look again in half an hour
+            else {
+                if (id == CHARGING) note();
+                ui.postDelayed(this, 5000);
+            }
         }
     };
 
@@ -111,16 +160,76 @@ public class FavJob extends JobService {
             @Override public void run() {
                 ui.removeCallbacks(watch);
                 if (web != null) { web.destroy(); web = null; }
-                if (params != null) { jobFinished(params, false); params = null; }
+                if (params != null) {
+                    boolean chain = params.getJobId() == CHARGING;
+                    jobFinished(params, false);
+                    params = null;
+                    if (chain) again(rest ? 30 * 60000L : 1000);
+                    rest = false;
+                }
+                noteOff();
             }
         });
     }
 
     @Override
     public boolean onStopJob(JobParameters p) {
-        params = null; // Android ended it (no network any more...): it comes again on schedule
+        if (BuildConfig.DEBUG) android.util.Log.d(MainActivity.TAG, "favourites job " + p.getJobId() + " stopped by Android, ours " + (params == null));
+        // scheduling the next run stops the one that just finished (same id): that stop is ours
+        if (params == null) return false;
+        params = null; // Android ended it (unplugged, no network...): it comes again when it can
         finish();
+        if (p.getJobId() == CHARGING) again(1000);
         return false;
+    }
+
+
+    /** Schedules the next charging run, unless it is no longer wanted. */
+    private void again(long delay) {
+        if (BuildConfig.DEBUG) android.util.Log.d(MainActivity.TAG, "favourites job: next charging run in " + delay / 1000 + " s");
+        scheduleCharging(getApplicationContext(), delay);
+    }
+
+    private boolean rest;
+
+    /** Nothing to do for a while: every favourite saved and the list read lately (by this run too). */
+    private boolean idle() {
+        if (System.currentTimeMillis() < until - CHARGING_RUN + 60000) return false; // give it a minute to read the list
+        int[] n = FavStore.get(this).counts();
+        return n[0] > 0 && n[1] >= n[0];
+    }
+
+    // ---------- While charging: a quiet notification with the progress ----------
+
+    private long noted;
+
+    private void note() {
+        long now = System.currentTimeMillis();
+        if (now - noted < 30000) return;
+        noted = now;
+        JSONObject s = FavStore.settings(this);
+        if (s == null || !s.optBoolean("progress", true)) return;
+        int[] n = FavStore.get(this).counts();
+        android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        if (n[0] > 0 && n[1] >= n[0]) { nm.cancel(NOTE); return; } // all saved: nothing to show
+        nm.createNotificationChannel(new android.app.NotificationChannel(CHANNEL,
+                getString(R.string.fav_channel), android.app.NotificationManager.IMPORTANCE_MIN));
+        nm.notify(NOTE, new android.app.Notification.Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle(getString(R.string.fav_note_title))
+                .setContentText(getString(R.string.fav_note_text, n[1], n[0]))
+                .setProgress(Math.max(1, n[0]), n[1], n[0] == 0)
+                .setOnlyAlertOnce(true)
+                .setOngoing(true)
+                .setShowWhen(false)
+                .build());
+    }
+
+    private void noteOff() {
+        android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancel(NOTE);
+        noted = 0;
     }
 
     /** The part of the app's page bridge the downloader uses. */

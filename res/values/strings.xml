@@ -178,6 +178,9 @@
     <string name="s_photos_limit">Space for kept photos</string>
     <string name="s_mb">%1$d MB</string>
     <string name="s_custom">Custom</string>
+    <string name="fav_channel">Saving favourites</string>
+    <string name="fav_note_title">Saving your favourites while charging</string>
+    <string name="fav_note_text">%1$d of %2$d saved</string>
     <string name="s_custom_range">From %1$d to %2$d %3$s</string>
     <string name="s_keep_site">Keep site files</string>
     <string name="s_keep_site_sub">Vinted\'s scripts and styles stay stored between sessions, so the app starts faster</string>

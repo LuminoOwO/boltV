@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.9.0 (2026-12-21)
+- Every place that keeps things on the phone now has a **Custom** size besides the fixed choices:
+  the photo cache (Settings › Photos), Offline favourites, and two new settings, **Space for
+  prices** in Price history and **Space for known items** in Shoe sizes. Both used to keep a fixed
+  number of items; now they keep as much as the space allows and forget the oldest first.
+- Offline favourites:
+  - The favourites page shows the progress ("Saving favourites on this phone: 12 of 30 · next in
+    8 s", or why it waits: paused by Vinted, or waiting for Wi-Fi). You can turn it off with
+    **Show progress**.
+  - "Only the first photo" is now the default (about 150 KB per item instead of about 1 MB).
+  - After "Delete saved favourites", the list is read again within a minute, instead of only at
+    the next 3-hourly check. A download that was still going no longer fetches the deleted items.
+  - Photos left over by items that are no longer favourites are removed.
+
 ## 1.8.0 (2026-12-21)
 - New mod, off by default: **Offline favourites.** All your favourites are kept on the phone with
   their details (description, category, colour...) and photos, also those you added on another

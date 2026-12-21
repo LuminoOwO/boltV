@@ -174,7 +174,17 @@ final class ModPage {
             JSONObject o = opts.optJSONObject(i);
             if (o != null && o.optString("value").equals(value)) return o.optString("title");
         }
-        return value;
+        JSONObject cu = f.optJSONObject("custom");
+        return cu != null ? value + " " + cu.optString("unit") : value;
+    }
+
+    static boolean isOption(JSONObject f, String value) {
+        JSONArray opts = f.optJSONArray("options");
+        for (int i = 0; opts != null && i < opts.length(); i++) {
+            JSONObject o = opts.optJSONObject(i);
+            if (o != null && o.optString("value").equals(value)) return true;
+        }
+        return false;
     }
 
     void choicePage(final JSONObject f, final JSONObject target) {
@@ -191,6 +201,26 @@ final class ModPage {
                             put(target, f.optString("key"), o.optString("value"));
                             save();
                             s.back();
+                        }
+                    });
+                }
+                // "custom": {"unit": "MB", "min": 50, "max": 50000}: any whole number in that range too
+                final JSONObject cu = f.optJSONObject("custom");
+                if (cu != null) {
+                    final boolean mine = !isOption(f, cur);
+                    int n = 0;
+                    try { n = Integer.parseInt(cur); } catch (NumberFormatException ignored) { }
+                    final int now = n;
+                    s.radio(s.subCol, mine ? optionTitle(f, cur) : a.getString(R.string.s_custom),
+                            mine ? a.getString(R.string.s_custom) : null, 0, mine, new Runnable() {
+                        @Override public void run() {
+                            s.askNumber(f.optString("title"), cu.optString("unit"), now, cu.optInt("min", 1), cu.optInt("max", 100000), new SettingsPanel.IntPick() {
+                                @Override public void pick(int v) {
+                                    put(target, f.optString("key"), String.valueOf(v));
+                                    save();
+                                    s.back();
+                                }
+                            });
                         }
                     });
                 }

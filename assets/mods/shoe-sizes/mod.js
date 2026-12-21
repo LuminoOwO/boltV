@@ -100,9 +100,14 @@ function cats() {
 function setCat(id, g) {
   var c = cats(); if (c[id] === g) return;
   c[id] = g;
-  var keys = Object.keys(c);
-  if (keys.length > 5000) for (var i = 0; i < keys.length - 4000; i++) delete c[keys[i]];
-  try { localStorage.setItem(CAT_KEY, JSON.stringify(c)); } catch (e) { }
+  var space = (+(boltv.settings || {}).space || 250) * 1000, text = JSON.stringify(c);
+  for (var n = 0; n < 8; n++) {
+    // within the space chosen (and what the storage takes): the oldest go first
+    if (text.length <= space) { try { localStorage.setItem(CAT_KEY, text); return; } catch (e) { } }
+    var keys = Object.keys(c), drop = Math.max(1, Math.ceil(keys.length * Math.max(0.1, 1 - space * 0.9 / text.length)));
+    for (var i = 0; i < drop && i < keys.length; i++) delete c[keys[i]];
+    text = JSON.stringify(c);
+  }
 }
 function genderOfCat(id) { id = +id; return CATS.men.indexOf(id) >= 0 ? 'men' : CATS.women.indexOf(id) >= 0 ? 'women' : 'x'; }
 function idOf(card) {

@@ -76,7 +76,7 @@ final class FavStore {
 
     boolean allPhotos() {
         JSONObject s = settings(c);
-        return s == null || !"main".equals(s.optString("photos", "all"));
+        return s != null && "all".equals(s.optString("photos", "main"));
     }
 
     // ---------- Records ----------
@@ -166,6 +166,11 @@ final class FavStore {
             android.util.Log.w(MainActivity.TAG, "favourites list not read: " + e);
         }
         return need.toString();
+    }
+
+    /** Whether a favourite is still stored (the mod checks before fetching its page). */
+    synchronized boolean has(String id) {
+        return items().has(id);
     }
 
     /** An item page's details (description, photos, category, colour...), or {"gone":true}. */

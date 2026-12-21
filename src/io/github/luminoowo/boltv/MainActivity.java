@@ -1159,6 +1159,9 @@ public class MainActivity extends Activity {
         }
 
         @android.webkit.JavascriptInterface
+        public boolean favHas(String id) { return FavStore.on(MainActivity.this) && FavStore.get(MainActivity.this).has(id); }
+
+        @android.webkit.JavascriptInterface
         public void favDetails(String id, String json) {
             if (FavStore.on(MainActivity.this)) FavStore.get(MainActivity.this).details(id, json);
         }

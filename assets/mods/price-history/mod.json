@@ -8,6 +8,10 @@
     {"type": "switch", "key": "item", "title": "On item pages", "sub": "The prices seen before, with dates", "default": true},
     {"type": "switch", "key": "rises", "title": "Show price rises too", "default": false},
     {"type": "choice", "key": "keep", "title": "Remember prices for", "default": "90",
-     "options": [{"value": "30", "title": "30 days"}, {"value": "90", "title": "90 days"}, {"value": "365", "title": "A year"}]}
+     "options": [{"value": "30", "title": "30 days"}, {"value": "90", "title": "90 days"}, {"value": "365", "title": "A year"}]},
+    {"type": "choice", "key": "space", "title": "Space for prices", "default": "1000",
+     "info": "Kept in the website's storage on this phone, which has room for a few MB in all. When it is full, the items seen longest ago are forgotten first.",
+     "options": [{"value": "250", "title": "250 KB", "sub": "About 5,000 items"}, {"value": "1000", "title": "1 MB", "sub": "About 20,000 items"}, {"value": "2000", "title": "2 MB", "sub": "About 40,000 items"}],
+     "custom": {"unit": "KB", "min": 50, "max": 4000}}
   ]
 }

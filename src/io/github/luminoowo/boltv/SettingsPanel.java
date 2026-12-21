@@ -465,8 +465,11 @@ final class SettingsPanel {
                 }
                 if (cur.equals("keep")) {
                     section(subCol, R.string.s_photos_limit, false);
-                    int lim = prefs().getInt(ImageCache.LIMIT, ImageCache.DEFAULT_MB);
-                    for (final int mb : new int[]{100, 250, 500, 1000}) {
+                    final int lim = prefs().getInt(ImageCache.LIMIT, ImageCache.DEFAULT_MB);
+                    int[] sizes = {100, 250, 500, 1000};
+                    boolean custom = true;
+                    for (final int mb : sizes) {
+                        if (mb == lim) custom = false;
                         radio(subCol, a.getString(R.string.s_mb, mb), null, 0, mb == lim, new Runnable() {
                             @Override public void run() {
                                 prefs().edit().putInt(ImageCache.LIMIT, mb).apply();
@@ -474,6 +477,17 @@ final class SettingsPanel {
                             }
                         });
                     }
+                    radio(subCol, custom ? a.getString(R.string.s_mb, lim) : a.getString(R.string.s_custom),
+                            custom ? a.getString(R.string.s_custom) : null, 0, custom, new Runnable() {
+                        @Override public void run() {
+                            askNumber(a.getString(R.string.s_photos_limit), "MB", lim, 20, 50000, new IntPick() {
+                                @Override public void pick(int v) {
+                                    prefs().edit().putInt(ImageCache.LIMIT, v).apply();
+                                    rerender();
+                                }
+                            });
+                        }
+                    });
                 }
             }
         });
@@ -786,6 +800,38 @@ final class SettingsPanel {
                 if (after != null) after.run();
             }
         });
+    }
+
+    interface IntPick { void pick(int v); }
+
+    /** Asks for a whole number from min to max (a custom size): a dialog with a number field. */
+    void askNumber(String titleText, final String unit, int cur, final int min, final int max, final IntPick done) {
+        final android.widget.EditText q = new android.widget.EditText(a);
+        q.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        q.setSingleLine(true);
+        if (cur > 0) { q.setText(String.valueOf(cur)); q.setSelection(q.getText().length()); }
+        q.setHint(unit);
+        q.setBackgroundTintList(ColorStateList.valueOf(a.accent));
+        FrameLayout box = new FrameLayout(a);
+        FrameLayout.LayoutParams ql = new FrameLayout.LayoutParams(-1, -2);
+        ql.setMargins(a.dp(24), a.dp(8), a.dp(24), 0);
+        box.addView(q, ql);
+        final AlertDialog dlg = new AlertDialog.Builder(a)
+                .setTitle(titleText)
+                .setMessage(a.getString(R.string.s_custom_range, min, max, unit))
+                .setView(box)
+                .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        int v;
+                        try { v = Integer.parseInt(q.getText().toString().trim()); } catch (NumberFormatException e) { return; }
+                        done.pick(Math.max(min, Math.min(max, v)));
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        dlg.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        dlg.show();
+        q.requestFocus();
     }
 
     /** A choice on a sub-page: radio button, optional colour dot. */

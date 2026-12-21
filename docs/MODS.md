@@ -19,7 +19,7 @@ settings and can't be turned off. The others can.
 | `search-sizes` | off by default: the sizes you pick (women's and men's clothes and shoes) are set in the site's size filter of every new search from the search page. Changing them there sticks, and recent searches keep their own filters. The app adds them; the mod has no CSS or JS |
 | `shoe-sizes` | off by default: hides shoes (items in men's/women's shoe categories, never clothes) in sizes you didn't pick, for all brands or per brand; can preset the site's own size filter in searches |
 | `official-push` | off by default: with the official Vinted app installed too, its instant notifications are shown as boltV's (same categories, a tap opens the inbox or the notification list) and boltV's own 30-minute check stops. Needs notification access, asked for only when the mod is turned on; turning it off takes the access away. The app does the work; the mod has no CSS or JS |
-| `fav-offline` | off by default: keeps all your favourites on the phone (the list's summary, each item page's details and photos, in their own folder with their own size limit), so their photos open at once; the favourites page gets a search field, chips and a filter list (sort, category, size, brand, condition, colour, price, only available). The list is read every 3 hours and soon after a heart is tapped; then one item page about every 12 seconds, only while boltV is open (and on Wi-Fi unless turned off); any "too many requests" or bot check pauses it for an hour, doubling up to six |
+| `fav-offline` | off by default: keeps all your favourites on the phone (the list's summary, each item page's details and photos, in their own folder with their own size limit), so their photos open at once; the favourites page gets a search field, chips and a filter list (sort, category, size, brand, condition, colour, price, only available). The list is read every 3 hours and soon after a heart is tapped; then one item page about every 12 seconds, only while boltV is open (and on Wi-Fi unless turned off); any "too many requests" or bot check pauses it for an hour, doubling up to six. Shows its progress on the favourites page (can be turned off) |
 | `price-history` | off by default: notes the prices of items you see and shows drops on cards ("↓ was …") and item pages |
 | `keyword-mute` | off by default: hides items whose title or brand contains words you choose |
 | `real-price` | off by default: adds the cheapest shipping to prices, or for home delivery the cheapest plus an extra you set (the site shows home delivery prices only at checkout); estimates are marked with ≈ |
@@ -52,7 +52,7 @@ by the app and handed to the mod as `boltv.settings` (an object keyed by `key`).
 | `section` | a section heading (`title`) | — |
 | `info` | a line of explanation (`text`) | — |
 | `switch` | an on/off row | `true` / `false` |
-| `choice` | a page with one choice of `options` (`[{"value": ..., "title": ..., "sub": ...}]`) | the chosen `value` |
+| `choice` | a page with one choice of `options` (`[{"value": ..., "title": ..., "sub": ...}]`); with `"custom": {"unit": "MB", "min": 20, "max": 50000}` also a "Custom" row that asks for any whole number in that range (use it for every size a mod stores) | the chosen `value` (a custom one as a string of digits) |
 | `multi` | a grid of chips (`options` as strings, `columns`; `short` names it in summaries), with "Clear selection" | list of strings |
 | `words` | a list of texts typed in (`add` is the field's hint); tap one to remove it | list of strings |
 | `folder` | a folder picked with Android's folder picker (`default_title` names the default, `info` explains it) | the folder's URI, `""` for the default |
@@ -105,7 +105,7 @@ Errors are caught per mod and logged to the console as `boltV mod <id>:`.
 
 - Mods run with the page's rights on Vinted pages. The page also has `window.boltvApp`, the app's
   small bridge: `open(url)` (a Vinted link as its own page), `back()`, `share(url, title)` (Android's
-  share sheet), `photos(json, index)` (the photo viewer), `swipeTab(dir)` (moves to the next or previous tab at once, if the setting is on), `swipeOk(bool)` (used by the app itself), `search(text, members)` (the search page) and `preload(url)`/`cancelPreload()`; while Offline favourites is on also `favIndex()` (the saved favourites as JSON), `favSync(json, complete)`, `favDetails(id, json)` and `favMetered()`, which that mod uses. It
+  share sheet), `photos(json, index)` (the photo viewer), `swipeTab(dir)` (moves to the next or previous tab at once, if the setting is on), `swipeOk(bool)` (used by the app itself), `search(text, members)` (the search page) and `preload(url)`/`cancelPreload()`; while Offline favourites is on also `favIndex()` (the saved favourites as JSON), `favSync(json, complete)`, `favHas(id)`, `favDetails(id, json)` and `favMetered()`, which that mod uses. It
   only acts for the page on screen and only for https Vinted links. Still, only install mods you
   have read or trust: a mod can do anything the signed-in website can.
 - A mod must not touch checkout, payment or sign-in flows, captchas or Vinted's bot protection.

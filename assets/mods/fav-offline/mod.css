@@ -13,6 +13,9 @@ html.boltv-favpage [class*="content-container"] > .u-ui-padding-vertical-x-large
   border: 1px solid rgb(var(--greyscale-level-3)); }
 .boltv-fchip svg { width: 18px; height: 18px; margin-left: -4px; }
 .boltv-fchip.on { border-color: rgb(var(--primary-default)); background: rgba(var(--primary-default), 0.2); }
+.boltv-fprog { margin-top: 10px; font-size: 13px; color: rgb(var(--greyscale-level-2)); }
+.boltv-fprog i { display: block; height: 3px; margin-top: 6px; border-radius: 2px; background: rgb(var(--greyscale-level-5)); overflow: hidden; }
+.boltv-fprog b { display: block; height: 100%; background: rgb(var(--primary-default)); transition: width 0.4s; }
 .boltv-fnote { font-size: 13px; color: rgb(var(--greyscale-level-2)); margin-top: 8px; }
 .boltv-fnote:empty { display: none; }
 

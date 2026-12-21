@@ -1,7 +1,7 @@
 // Price history: notes the price of every item card and item page seen (no requests), per item and
 // site, and shows drops (or rises) against the prices seen before.
 var S = boltv.settings || {}, d = document, KEY = 'boltv-prices';
-var DAY = Math.floor(Date.now() / 864e5), KEEP = +(S.keep || 90);
+var DAY = Math.floor(Date.now() / 864e5), KEEP = +(S.keep || 90), SPACE = (+S.space || 1000) * 1000;
 
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
 var db = load(), dirty = false;
@@ -35,12 +35,15 @@ function save() {
   dirty = false;
   var ids = Object.keys(db);
   for (var i = 0; i < ids.length; i++) if (DAY - db[ids[i]].s > KEEP) delete db[ids[i]];
-  ids = Object.keys(db);
-  if (ids.length > 6000) { // the least recently seen go first
-    ids.sort(function (a, b) { return db[a].s - db[b].s; });
-    for (var k = 0; k < ids.length - 5000; k++) delete db[ids[k]];
+  var text = JSON.stringify(db);
+  for (var n = 0; n < 8; n++) {
+    // within the space chosen (and what the storage takes): the least recently seen go first
+    if (text.length <= SPACE) { try { localStorage.setItem(KEY, text); return; } catch (e) { } }
+    ids = Object.keys(db).sort(function (a, b) { return db[a].s - db[b].s; });
+    var drop = Math.max(1, Math.ceil(ids.length * Math.max(0.1, 1 - SPACE * 0.9 / text.length)));
+    for (var k = 0; k < drop && k < ids.length; k++) delete db[ids[k]];
+    text = JSON.stringify(db);
   }
-  try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { }
 }
 
 // "€1,234.50", "13,30 €" -> {v, pre, post, dec}

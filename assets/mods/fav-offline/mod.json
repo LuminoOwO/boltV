@@ -4,6 +4,7 @@
   "enabled": false,
   "settings": [
     {"type": "fav-usage", "title": "Saved on this phone"},
+    {"type": "switch", "key": "progress", "title": "Show progress", "sub": "On the favourites page: how many are saved, and when the next one comes", "default": true},
     {"type": "info", "text": "All your favourites are fetched from Vinted, also those you added on another phone or the website. Each item's page is then downloaded once, like opening it, and again after a week. That happens slowly on purpose, about one item every 12 seconds and only while boltV is open, so Vinted's protection against bots never sees anything unusual. If Vinted asks boltV to slow down, it waits an hour or more before going on. Nothing is sent anywhere else."},
     {"type": "section", "title": "Storage"},
     {"type": "choice", "key": "storage", "title": "Space for favourites", "default": "500",
@@ -14,11 +15,12 @@
        {"value": "500", "title": "500 MB"},
        {"value": "1000", "title": "1 GB"},
        {"value": "2000", "title": "2 GB"}
-     ]},
-    {"type": "choice", "key": "photos", "title": "Photos", "default": "all",
+     ],
+     "custom": {"unit": "MB", "min": 20, "max": 50000}},
+    {"type": "choice", "key": "photos", "title": "Photos", "default": "main",
      "options": [
-       {"value": "all", "title": "All photos", "sub": "About 1 MB per item"},
-       {"value": "main", "title": "Only the first photo", "sub": "About 150 KB per item"}
+       {"value": "main", "title": "Only the first photo", "sub": "About 150 KB per item"},
+       {"value": "all", "title": "All photos", "sub": "About 1 MB per item"}
      ]},
     {"type": "switch", "key": "wifi", "title": "Only on Wi-Fi", "sub": "Item pages are about 1.7 MB each", "default": true}
   ]

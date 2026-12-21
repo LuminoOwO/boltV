@@ -223,6 +223,11 @@
       "sub": "Cards don't show the category, so items with a shoe-like size are checked one at a time, like opening them (a few hundred KB each). Off: only items from shoe categories and items you opened are filtered.",
       "default": true
     },
+    {"type": "section", "title": "Storage"},
+    {"type": "choice", "key": "space", "title": "Space for known items", "default": "250",
+     "info": "Which items are shoes is remembered in the website's storage on this phone, so they are looked up only once. When it is full, the oldest are forgotten first.",
+     "options": [{"value": "100", "title": "100 KB", "sub": "About 4,000 items"}, {"value": "250", "title": "250 KB", "sub": "About 10,000 items"}, {"value": "1000", "title": "1 MB", "sub": "About 40,000 items"}],
+     "custom": {"unit": "KB", "min": 20, "max": 4000}},
     {
       "type": "info",
       "text": "Only shoes are filtered: clothes with number sizes (suits, belts, hats) stay. An item counts as shoes once its category is known, so a few cards may disappear a moment after they show."

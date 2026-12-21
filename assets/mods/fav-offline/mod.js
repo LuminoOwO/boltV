@@ -69,7 +69,7 @@ function parseItem(html, id) {
 // ---------- The downloader (one per app, in whichever page is open) ----------
 
 boltv.once('fav-offline', function () {
-  var me = Math.random().toString(36).slice(2), need = null, skip = {}, busy = false;
+  var me = Math.random().toString(36).slice(2), need = null, needAt = 0, skip = {}, busy = false;
 
   function lead() { // one downloader for all open pages: the one that holds a fresh lock
     var l = load(LOCK), now = Date.now();
@@ -133,14 +133,14 @@ boltv.once('fav-offline', function () {
     return next().then(function (complete) {
       if (complete === null || (!complete && !all.length)) { retry(); return; }
       need = JSON.parse(app.favSync(JSON.stringify(all), !!complete));
-      var st = load(KEY); st.sync = Date.now(); delete st.soon; keep(KEY, st);
+      var st = load(KEY); st.sync = Date.now(); st.n = all.length; delete st.soon; keep(KEY, st);
     });
   }
 
   // Which favourites still need their item page (first run in this page: from what is stored)
-  function pending() {
+  function pending(idx) {
     var now = Date.now();
-    return JSON.parse(app.favIndex()).filter(function (r) {
+    return idx.filter(function (r) {
       return !r.gone && (!r.details || now - (r.details_at || 0) > 7 * 86400e3);
     }).map(function (r) { return r.id; });
   }
@@ -168,18 +168,31 @@ boltv.once('fav-offline', function () {
     var st = load(KEY), now = Date.now();
     if (d.hidden || !lead()) return later(5e3);
     if (now < (st.until || 0)) return later(Math.min(60e3, st.until - now + 1e3));
-    if (S.wifi !== false && app.favMetered()) return later(60e3);
+    var wifi = S.wifi !== false && app.favMetered();
+    if (!!st.metered !== wifi) { st.metered = wifi; keep(KEY, st); } // for the progress line
+    if (wifi) return later(60e3);
     var due = !st.sync || now - st.sync > SYNC_EVERY || (st.soon && now >= st.soon);
     var job = null;
+    if (!due && (!need || !need.length) && now - needAt > 60e3) { // what is still missing, from what is stored
+      needAt = now;
+      var idx = JSON.parse(app.favIndex());
+      if (st.n && !idx.length) due = true; // the saved favourites were deleted: read the list again
+      else need = pending(idx);
+    }
     if (due) job = sync();
     else {
-      if (!need) need = pending();
-      while (need.length && skip[need[0]]) need.shift();
+      need = need || [];
+      while (need.length && (skip[need[0]] || !app.favHas(need[0]))) need.shift(); // deleted meanwhile: not fetched
       if (need.length) job = detail(need.shift());
     }
     if (!job) return later(30e3);
     busy = true;
-    job.catch(function () { }).then(function () { busy = false; later(GAP + Math.random() * JITTER); });
+    job.catch(function () { }).then(function () {
+      busy = false;
+      var gap = GAP + Math.random() * JITTER, st = load(KEY);
+      st.next = Date.now() + gap; keep(KEY, st); // for the progress line
+      later(gap);
+    });
   }
 
   // A heart tapped anywhere: the list changed, read it again soon (not more than once a minute)
@@ -290,6 +303,29 @@ function bar(box) {
   b.appendChild(el('div', 'boltv-fnote'));
   box.parentNode.insertBefore(b, box);
   return b;
+}
+
+// ----- progress: how many are saved, and what the downloader waits for -----
+function progress(b) {
+  var p = b.querySelector('.boltv-fprog');
+  if (S.progress === false) { if (p) p.remove(); return; }
+  var all = items(), done = all.filter(function (r) { return r.details || r.gone; }).length;
+  var st = load(KEY), now = Date.now(), line;
+  if (!st.sync) line = 'Reading your favourites…';
+  else if (done >= all.length) { if (p) p.remove(); return; }
+  else {
+    var wait = '';
+    if (now < (st.until || 0)) wait = 'paused until ' + new Date(st.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ', Vinted asked boltV to slow down';
+    else if (st.metered) wait = 'waiting for Wi-Fi';
+    else if (st.next > now) wait = 'next in ' + Math.ceil((st.next - now) / 1e3) + ' s';
+    line = 'Saving favourites on this phone: ' + done + ' of ' + all.length + (wait ? ' · ' + wait : '');
+  }
+  if (!p) {
+    p = el('div', 'boltv-fprog', '<span></span><i><b></b></i>');
+    b.insertBefore(p, b.querySelector('.boltv-fnote'));
+  }
+  p.firstChild.textContent = line;
+  p.querySelector('b').style.width = (all.length ? Math.round(done * 100 / all.length) : 0) + '%';
 }
 
 // ----- the result list (own cards from what is stored) -----
@@ -426,4 +462,9 @@ var grid = [].filter.call(d.querySelectorAll('[class*="feed-grid"]'), function (
 })[0], box = grid && grid.parentElement;
 if (!box || !boltv.ready(box.parentElement)) return;
 var b = box.parentNode.querySelector('.boltv-fbar');
-if (!b) { bar(box); show(); }
+if (!b) { b = bar(box); show(); }
+progress(b);
+if (!F.tick) F.tick = setInterval(function () { // the line counts down; read again every 5 s
+  var x = d.querySelector('.boltv-fbar');
+  if (x && !d.hidden) progress(x);
+}, 1e3);

@@ -61,7 +61,9 @@
         var m = /rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)/.exec(getComputedStyle(el).backgroundColor);
         if (!m || m[4] !== undefined) continue; // see-through layers: scrim() below
         var r = +m[1], g = +m[2], b = +m[3];
-        if (Math.min(r, g, b) < 200 || el.offsetWidth < 120 || el.offsetHeight < 40) continue;
+        if (Math.min(r, g, b) < 200) continue;
+        // light, but hidden or not laid out yet: looked at again when something around it changes
+        if (el.offsetWidth < 120 || el.offsetHeight < 40) { seen.delete(el); continue; }
         var mix = function (c, base) { return Math.round(base + (c - Math.max(r, g, b) + 255 - base) * 0.12); };
         el.style.setProperty('background-color', 'rgb(' + mix(r, 23) + ',' + mix(g, 28) + ',' + mix(b, 28) + ')', 'important');
       }
@@ -106,6 +108,16 @@
         scrimAt = Date.now(); scrim();
       }, wait);
     };
+    // The site loads a part's styles later than the part itself (a box that is clear at first turns light):
+    // when a stylesheet arrives, everything is looked at again
+    d.addEventListener('load', function (e) {
+      var t = e.target;
+      if (!t || t.tagName !== 'LINK' || !/stylesheet/i.test(t.rel || '')) return;
+      seen = new WeakMap(); changedAll = true;
+      if (darkQueued) return;
+      darkQueued = true;
+      setTimeout(function () { darkFix(); scrimSoon(); }, 60);
+    }, true);
     new MutationObserver(function (records) {
       for (var c = 0; c < records.length && !changedAll; c++) {
         var rec = records[c];

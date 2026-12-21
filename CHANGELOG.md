@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.3 (2026-12-21)
+- Dark mode: light boxes that the site shows a moment after the page (such as "Get this item checked
+  with Electronics Verification" on item pages) get a dark background too, so their text is
+  readable. They were checked once while still hidden and then never again.
+
 ## 1.7.2 (2026-12-21)
 - Official app's notifications: Vinted's logo no longer comes along. The official app shows it
   when a notification has no photo or avatar; boltV now leaves the picture out then. Item photos

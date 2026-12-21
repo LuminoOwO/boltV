@@ -1149,6 +1149,27 @@ public class MainActivity extends Activity {
         }
 
         /** An item card was tapped: its photo shows at once (placeholder) while the item page loads. */
+        // ---- The Offline favourites mod (FavStore): only while it is on ----
+        @android.webkit.JavascriptInterface
+        public String favIndex() { return FavStore.on(MainActivity.this) ? FavStore.get(MainActivity.this).index() : "[]"; }
+
+        @android.webkit.JavascriptInterface
+        public String favSync(String list, boolean complete) {
+            return FavStore.on(MainActivity.this) ? FavStore.get(MainActivity.this).sync(list, complete) : "[]";
+        }
+
+        @android.webkit.JavascriptInterface
+        public void favDetails(String id, String json) {
+            if (FavStore.on(MainActivity.this)) FavStore.get(MainActivity.this).details(id, json);
+        }
+
+        /** Whether the connection is metered (mobile data), for "Only on Wi-Fi". */
+        @android.webkit.JavascriptInterface
+        public boolean favMetered() {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            return cm == null || cm.isActiveNetworkMetered();
+        }
+
         @android.webkit.JavascriptInterface
         public void openItem(final String url, final String photo) {
             ui.post(new Runnable() {

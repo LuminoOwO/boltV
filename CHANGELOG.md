@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.8.0 (2026-12-21)
+- New mod, off by default: **Offline favourites.** All your favourites are kept on the phone with
+  their details (description, category, colour...) and photos, also those you added on another
+  phone or the website. Their photos then load from the phone, so the favourites page and their
+  item pages open at once. The favourites page gets a search field (it also searches the
+  descriptions) and chips and a filter list like a search: sort, category, size, brand, condition,
+  colour, price and only available items.
+- The download is slow on purpose so Vinted's bot protection never sees anything unusual: the list
+  is read every 3 hours and shortly after you tap a heart, then one item page about every 12
+  seconds, only while boltV is open and (unless you turn it off) only on Wi-Fi. If Vinted asks
+  boltV to slow down, it waits an hour, then two, up to six. The favourites have their own space
+  (500 MB by default, 100 MB to 2 GB), apart from the photo cache; about 1 MB per item with all
+  photos, or choose only the first photo.
+
 ## 1.7.3 (2026-12-21)
 - Dark mode: light boxes that the site shows a moment after the page (such as "Get this item checked
   with Electronics Verification" on item pages) get a dark background too, so their text is

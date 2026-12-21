@@ -157,6 +157,16 @@ final class ImageCache {
         String mode = mode();
         String name = key(url);
         Result r = new Result();
+        // a saved favourite's photo (the Offline favourites mod) comes from its own store
+        if (FavStore.on(c)) {
+            File fav = FavStore.get(c).photo(url);
+            if (fav != null) {
+                if (BuildConfig.DEBUG) android.util.Log.d(MainActivity.TAG, "favourite photo from the store: " + fav.getName());
+                r.mime = mimeOf(fav.getName());
+                r.in = new FileInputStream(fav);
+                return r;
+            }
+        }
         if (!mode.equals("off")) {
             for (File dir : new File[]{session, keep}) {
                 File f = new File(dir, name);

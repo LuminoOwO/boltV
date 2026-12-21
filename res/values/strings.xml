@@ -229,4 +229,7 @@
     <string name="op_allowed">Allowed</string>
     <string name="op_not_allowed">Not allowed: tap to allow</string>
     <string name="op_not_installed">The official Vinted app isn\'t installed on this phone, so there are no notifications to take over. boltV\'s own check keeps working.</string>
+    <string name="fav_usage">%1$d favourites, %2$d with all details · %3$s of %4$s</string>
+    <string name="fav_delete">Delete saved favourites</string>
+    <string name="fav_delete_q">Delete the favourites saved on this phone? Your favourites on Vinted stay; boltV downloads them again while the mod is on.</string>
 </resources>

@@ -47,6 +47,7 @@ Updates only install over a build signed with that key.
   **Default sizes** (your sizes picked in the size filter of every new search),
   **Shoe sizes** (hide shoes in sizes you don't wear, per brand, men's and women's),
   **Real price** (prices with the cheapest shipping added, or an estimate for home delivery; estimates marked with ≈),
+  **Offline favourites** (all your favourites kept on the phone with details and photos, fetched slowly in the background; the favourites page gets a search field and filters like a search),
   **Price history** (shows price drops of items you've seen) and **Keyword mute** (hide items by
   words). Add mods from a .zip or folder right in the app
 - **boltV settings**, a native page (Profile → boltV settings, or long-press Profile): Vinted
@@ -104,6 +105,7 @@ src/io/github/luminoowo/boltv/
   BrowsePanel.java | ProfilePanel.java    native Browse and Profile tabs (Panel.java)
   Notifier.java | NotifyJob.java | WebFetch.java   notifications and unread counts
   OfficialPush.java | PushListener.java   the official app's notifications as boltV's (mod)
+  FavStore.java                           saved favourites and their photos (Offline favourites mod)
   Mods.java                               mod loader (docs/MODS.md)
 res/                                      strings, colors (light/dark), theme, vector icons
 assets/inject.css | inject.js             core restyling and the mod API

@@ -117,6 +117,31 @@ final class ModPage {
                 JSONArray w = target.optJSONArray(key);
                 s.nav(col, title, w == null || w.length() == 0 ? a.getString(R.string.mod_none) : join(w),
                         new Runnable() { @Override public void run() { wordsPage(f, target); } });
+            } else if (type.equals("fav-usage")) {
+                // the fav-offline mod: what is saved, and a way to delete it
+                final FavStore fs = FavStore.get(a);
+                int[] n = fs.counts();
+                String used = android.text.format.Formatter.formatShortFileSize(a, fs.bytes());
+                String of = android.text.format.Formatter.formatShortFileSize(a, fs.limit());
+                s.nav(col, title, a.getString(R.string.fav_usage, n[0], n[1], used, of), null);
+                if (n[0] > 0) s.nav(col, a.getString(R.string.fav_delete), null, new Runnable() {
+                    @Override public void run() {
+                        new android.app.AlertDialog.Builder(a)
+                                .setMessage(R.string.fav_delete_q)
+                                .setPositiveButton(R.string.fav_delete, new android.content.DialogInterface.OnClickListener() {
+                                    @Override public void onClick(android.content.DialogInterface d, int w) {
+                                        new Thread(new Runnable() {
+                                            @Override public void run() {
+                                                fs.clear();
+                                                a.runOnUiThread(new Runnable() { @Override public void run() { s.rerender(); } });
+                                            }
+                                        }).start();
+                                    }
+                                })
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .show();
+                    }
+                });
             } else if (type.equals("push-access")) {
                 // the official-push mod: whether Android lets boltV see the official app's notifications
                 boolean ok = OfficialPush.allowed(a);

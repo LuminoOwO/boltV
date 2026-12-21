@@ -1,0 +1,62 @@
+/* Offline favourites: the favourites page's search field, chips, filter sheet and result list.
+   Colours are the site's own (--greyscale-level-1 text ... -6 background, --primary-default pink). */
+.boltv-fbar { padding: 12px 0 8px; }
+/* the page's heading is in boltV's title bar already */
+html.boltv-favpage [class*="content-container"] > .u-ui-padding-vertical-x-large:first-child { display: none; }
+.boltv-fq { display: block; width: 100%; box-sizing: border-box; height: 40px; padding: 0 14px; border: 0; border-radius: 8px;
+  font: inherit; font-size: 15px; color: rgb(var(--greyscale-level-1)); background: rgb(var(--greyscale-level-5)); outline: none; }
+.boltv-fq::placeholder { color: rgb(var(--greyscale-level-3)); }
+.boltv-fchips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 10px calc(50% - 50vw) 0; padding: 0 calc(50vw - 50%); }
+.boltv-fchips::-webkit-scrollbar { display: none; }
+.boltv-fchip { flex: none; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: 18px;
+  font: inherit; font-size: 14px; white-space: nowrap; color: rgb(var(--greyscale-level-1)); background: none;
+  border: 1px solid rgb(var(--greyscale-level-3)); }
+.boltv-fchip svg { width: 18px; height: 18px; margin-left: -4px; }
+.boltv-fchip.on { border-color: rgb(var(--primary-default)); background: rgba(var(--primary-default), 0.2); }
+.boltv-fnote { font-size: 13px; color: rgb(var(--greyscale-level-2)); margin-top: 8px; }
+.boltv-fnote:empty { display: none; }
+
+/* while filtering, the site's list (and its "load more") makes way for the results */
+html.boltv-favf [class*="feed-grid--compact"], html.boltv-favf [class*="feed-grid--compact"] ~ .web_ui__Cell__cell { display: none !important; }
+.boltv-fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 8px; padding: 8px 0 24px; }
+.boltv-fcard { display: block; min-width: 0; color: rgb(var(--greyscale-level-1)); text-decoration: none;
+  content-visibility: auto; contain-intrinsic-size: auto calc(55vw + 80px); }
+.boltv-fph { position: relative; aspect-ratio: 3 / 4; border-radius: 4px; overflow: hidden; background: rgb(var(--greyscale-level-5)); }
+.boltv-fph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.boltv-fcard.sold img { opacity: 0.45; }
+.boltv-ftag { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: 4px; font-size: 12px;
+  color: #fff; background: rgba(0, 0, 0, 0.6); }
+.boltv-fb { margin-top: 6px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boltv-fs, .boltv-ft { font-size: 12px; color: rgb(var(--greyscale-level-2)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boltv-fp { font-size: 14px; margin-top: 2px; }
+
+/* the sheet: full screen, like the site's filter list */
+#boltv-fsheet { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column;
+  background: rgb(var(--greyscale-level-6)); color: rgb(var(--greyscale-level-1)); font-size: 16px; }
+.boltv-fhead { flex: none; display: flex; align-items: center; height: 56px; padding: 0 8px;
+  border-bottom: 1px solid rgb(var(--greyscale-level-5)); }
+.boltv-ficon { width: 44px; height: 44px; border: 0; padding: 0; background: none; color: inherit; display: flex; align-items: center; justify-content: center; }
+.boltv-ficon svg { width: 24px; height: 24px; }
+.boltv-ftitle { flex: 1; text-align: center; font-size: 18px; font-weight: 500; }
+.boltv-flink { border: 0; background: none; font: inherit; font-size: 15px; padding: 0 8px; min-width: 44px; height: 44px;
+  color: rgb(var(--primary-default)); }
+.boltv-fbody { flex: 1; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.boltv-frow, .boltv-fcheck { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; min-height: 56px;
+  padding: 0 16px; border: 0; border-bottom: 1px solid rgb(var(--greyscale-level-5)); background: none; color: inherit;
+  font: inherit; text-align: left; }
+.boltv-frt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.boltv-frv { color: rgb(var(--greyscale-level-2)); font-size: 14px; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boltv-frv.on { color: rgb(var(--primary-default)); }
+.boltv-frow i { display: flex; color: rgb(var(--greyscale-level-2)); }
+.boltv-frow svg { width: 20px; height: 20px; }
+.boltv-fcount { color: rgb(var(--greyscale-level-2)); font-size: 14px; }
+.boltv-fcheck input { width: 22px; height: 22px; margin: 0; accent-color: rgb(var(--primary-default)); }
+.boltv-ffind { display: block; width: calc(100% - 32px); box-sizing: border-box; margin: 12px 16px 4px; height: 40px; padding: 0 14px;
+  border: 0; border-radius: 8px; font: inherit; font-size: 15px; color: inherit; background: rgb(var(--greyscale-level-5)); outline: none; }
+.boltv-fprice { display: flex; gap: 12px; padding: 16px; }
+.boltv-fprice input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid rgb(var(--greyscale-level-4));
+  border-radius: 8px; font: inherit; color: inherit; background: none; }
+.boltv-fempty { padding: 24px 16px; color: rgb(var(--greyscale-level-2)); }
+.boltv-ffoot { flex: none; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid rgb(var(--greyscale-level-5)); }
+.boltv-fshow { width: 100%; height: 48px; border: 0; border-radius: 8px; font: inherit; font-weight: 500;
+  color: #fff; background: rgb(var(--primary-default)); }

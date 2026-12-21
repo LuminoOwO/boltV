@@ -54,6 +54,7 @@ public final class PushListener extends NotificationListenerService {
         // tags start like boltV's own (c_ messages, n_ the rest), so opening the inbox or the list clears them
         String tag = (Notifier.CH_MESSAGES.equals(channel) ? "c_o_" : "n_o_") + sbn.getKey();
         Icon large = n.getLargeIcon();
+        if (large != null && isVintedLogo(large)) large = null; // their logo stays theirs: only photos and avatars come along
         Notifier.createChannels(this);
         Notifier.post(this, channel, tag,
                 title == null ? getString(R.string.app_name) : title.toString(),
@@ -61,6 +62,35 @@ public final class PushListener extends NotificationListenerService {
         try {
             cancelNotification(sbn.getKey());
         } catch (RuntimeException ignored) { }
+    }
+
+    /**
+     * Whether a notification picture is Vinted's own logo (what the official app shows when there is
+     * no photo or avatar: a teal square, #007c87 to #015b6d, with a white V). Only that is dropped.
+     */
+    boolean isVintedLogo(Icon icon) {
+        try {
+            android.graphics.drawable.Drawable dr = icon.loadDrawable(this);
+            if (dr == null) return false;
+            int n = 24;
+            android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(n, n, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas cv = new android.graphics.Canvas(bm);
+            dr.setBounds(0, 0, n, n);
+            dr.draw(cv);
+            int opaque = 0, teal = 0, white = 0;
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+                int c = bm.getPixel(x, y);
+                if (android.graphics.Color.alpha(c) < 200) continue;
+                opaque++;
+                int r = android.graphics.Color.red(c), g = android.graphics.Color.green(c), b = android.graphics.Color.blue(c);
+                if (r < 40 && g >= 75 && g <= 140 && b >= 95 && b <= 150 && b >= g) teal++;
+                else if (r > 225 && g > 225 && b > 225) white++;
+            }
+            bm.recycle();
+            return opaque > n * n / 3 && teal >= opaque * 0.6 && teal + white >= opaque * 0.9;
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /** The official app's channel ids (its PushChannel list) to boltV's categories, which follow it. */

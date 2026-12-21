@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.2 (2026-12-21)
+- Official app's notifications: Vinted's logo no longer comes along. The official app shows it
+  when a notification has no photo or avatar; boltV now leaves the picture out then. Item photos
+  and avatars still show.
+
 ## 1.7.1 (2026-12-21)
 - Infinite scroll no longer stops at the first page with page numbers below it. Once the site's
   sign-in token had expired (after the app sat for a while), loading the next page got the site's

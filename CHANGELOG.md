@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.10.0 (2026-12-22)
+- Offline favourites: **Download** setting with three choices:
+  - **Always**: also while boltV is closed. Android lets it run a few minutes about every 15
+    minutes (on Wi-Fi unless you turn that off, and not on low battery). It fetches the same way
+    and at the same pace as the open app, and stops as soon as you open boltV.
+  - **While boltV is open** (the default, as before): in the background while you browse.
+  - **Only on the favourites page**.
+- Offline favourites: an item you heart on its item page is saved from that page right away, with
+  no extra request; its photo follows at once.
+
 ## 1.9.0 (2026-12-21)
 - Every place that keeps things on the phone now has a **Custom** size besides the fixed choices:
   the photo cache (Settings › Photos), Offline favourites, and two new settings, **Space for

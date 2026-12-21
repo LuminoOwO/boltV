@@ -45,6 +45,7 @@ final class ModPage {
     void save() {
         Mods.save(a.prefs, m, values);
         s.modsChanged = true;
+        if (FavStore.MOD.equals(m.id)) FavJob.schedule(a);
     }
 
     void main() {

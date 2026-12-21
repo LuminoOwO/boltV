@@ -215,6 +215,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < 5; i++) stacks[i] = new ArrayList<Layer>();
         Notifier.schedule(this);
         OfficialPush.apply(this);
+        FavJob.schedule(this);
         Updates.check(this, false);
 
         if (!prefs.getBoolean("photos_moved", false)) {

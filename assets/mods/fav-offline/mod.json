@@ -4,8 +4,14 @@
   "enabled": false,
   "settings": [
     {"type": "fav-usage", "title": "Saved on this phone"},
+    {"type": "choice", "key": "when", "title": "Download", "default": "browsing",
+     "options": [
+       {"value": "always", "title": "Always", "sub": "Also while boltV is closed: Android lets it run a few minutes about every 15 minutes (not on low battery). Uses more battery"},
+       {"value": "browsing", "title": "While boltV is open", "sub": "In the background while you browse, on any page"},
+       {"value": "page", "title": "Only on the favourites page", "sub": "Only while you have your favourites open"}
+     ]},
     {"type": "switch", "key": "progress", "title": "Show progress", "sub": "On the favourites page: how many are saved, and when the next one comes", "default": true},
-    {"type": "info", "text": "All your favourites are fetched from Vinted, also those you added on another phone or the website. Each item's page is then downloaded once, like opening it, and again after a week. That happens slowly on purpose, about one item every 12 seconds and only while boltV is open, so Vinted's protection against bots never sees anything unusual. If Vinted asks boltV to slow down, it waits an hour or more before going on. Nothing is sent anywhere else."},
+    {"type": "info", "text": "All your favourites are fetched from Vinted, also those you added on another phone or the website. Each item's page is then downloaded once, like opening it, and again after a week. That happens slowly on purpose, about one item every 12 seconds (when, you choose above), so Vinted's protection against bots never sees anything unusual. If Vinted asks boltV to slow down, it waits an hour or more before going on. Nothing is sent anywhere else."},
     {"type": "section", "title": "Storage"},
     {"type": "choice", "key": "storage", "title": "Space for favourites", "default": "500",
      "info": "Apart from the photo cache. When it is full, the rest of the photos stay online.",

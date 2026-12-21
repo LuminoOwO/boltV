@@ -6,7 +6,7 @@
 var app = window.boltvApp, d = document, S = boltv.settings || {};
 if (!app || !app.favIndex) return;
 
-var KEY = 'boltv-favs', LOCK = 'boltv-favs-lock', FILTER = 'boltv-favf';
+var KEY = 'boltv-favs', LOCK = 'boltv-favs-lock', FILTER = 'boltv-favf', READY = 'boltv-favs-ready';
 var SYNC_EVERY = 3 * 3600e3, GAP = 10e3, JITTER = 5e3, PAGE_GAP = 4e3;
 
 function load(k, store) { try { return JSON.parse((store || localStorage).getItem(k)) || {}; } catch (e) { return {}; } }
@@ -42,8 +42,19 @@ function ref(f, v) {
   var b = new TextEncoder().encode(f.slice(c + 1, c + 1 + n));
   return new TextDecoder().decode(b.slice(0, n));
 }
-function parseItem(html, id) {
-  var f = flight(html), k = f.indexOf('"plugins":[');
+function parseItem(html) { return parseFlight(flight(html)); }
+// The page's own data, still in its scripts (the site empties self.__next_f once it has read it)
+function pageFlight() {
+  return flight([].map.call(document.scripts, function (x) { return /__next_f\.push/.test(x.textContent) ? x.textContent : ''; }).join('\n'));
+}
+// The item page open on screen: its data is already here (unless the site moved to it without
+// loading it, then the scripts are another page's)
+function parseLive(id) {
+  var f = pageFlight();
+  return f.indexOf('"item_id":"' + id + '"') >= 0 ? parseFlight(f) : null;
+}
+function parseFlight(f) {
+  var k = f.indexOf('"plugins":[');
   if (k < 0) return null;
   var plugins; try { plugins = JSON.parse(slice(f, k + 10)); } catch (e) { return null; }
   var by = {}; plugins.forEach(function (p) { if (p && p.name) by[p.name] = p.data || {}; });
@@ -93,9 +104,7 @@ boltv.once('fav-offline', function () {
 
   // the signed-in member: from the page's session data (the last_user_id cookie is not it)
   function uid() {
-    var f = (self.__next_f || []).map(function (x) { return x && x[1] || ''; }).join('');
-    var m = /"initialSessionData":\{"userId":(\d+)/.exec(f) ||
-      /initialSessionData\\?":\{\\?"userId\\?":(\d+)/.exec(d.documentElement.innerHTML);
+    var m = /initialSessionData\\?":\{\\?"userId\\?":(\d+)/.exec([].map.call(d.scripts, function (x) { return x.textContent; }).join(''));
     if (m) { var st = load(KEY); if (st.uid !== m[1]) { st.uid = m[1]; keep(KEY, st); } return m[1]; }
     return load(KEY).uid;
   }
@@ -146,7 +155,12 @@ boltv.once('fav-offline', function () {
   }
 
   function detail(id) {
-    var rec = null;
+    var rec = null, ready = load(READY);
+    if (ready[id]) { // hearted on its item page: saved from that page, nothing to fetch
+      app.favDetails(id, JSON.stringify(ready[id].rec));
+      delete ready[id]; keep(READY, ready);
+      return null;
+    }
     return boltv.fetchPage('/items/' + id).then(function (r) {
       if (r.status === 404 || r.status === 410) { app.favDetails(id, '{"gone":true}'); return; }
       if (/session-refresh|\/member\/login|signup/.test(r.url)) { skip[id] = 1; return; } // signed out
@@ -166,7 +180,10 @@ boltv.once('fav-offline', function () {
   function tick() {
     if (busy) return;
     var st = load(KEY), now = Date.now();
-    if (d.hidden || !lead()) return later(5e3);
+    // when it may download: always (boltV closed too: FavJob runs this in a hidden page), while
+    // boltV is open, or only on the favourites page
+    var here = boltv.background || (!d.hidden && (S.when !== 'page' || /^\/member\/items\/favourite_list/.test(location.pathname)));
+    if (!here || !lead()) return later(5e3);
     if (now < (st.until || 0)) return later(Math.min(60e3, st.until - now + 1e3));
     var wifi = S.wifi !== false && app.favMetered();
     if (!!st.metered !== wifi) { st.metered = wifi; keep(KEY, st); } // for the progress line
@@ -183,13 +200,15 @@ boltv.once('fav-offline', function () {
     else {
       need = need || [];
       while (need.length && (skip[need[0]] || !app.favHas(need[0]))) need.shift(); // deleted meanwhile: not fetched
+      while (need.length && !job && load(READY)[need[0]]) detail(need.shift()); // no request: at once
       if (need.length) job = detail(need.shift());
     }
-    if (!job) return later(30e3);
+    if (!job) return later(need && need.length ? 1e3 : 30e3);
     busy = true;
     job.catch(function () { }).then(function () {
       busy = false;
       var gap = GAP + Math.random() * JITTER, st = load(KEY);
+      if (need && need.length && load(READY)[need[0]]) gap = 500; // saved from its page: no request, no wait
       st.next = Date.now() + gap; keep(KEY, st); // for the progress line
       later(gap);
     });
@@ -200,8 +219,18 @@ boltv.once('fav-offline', function () {
     var t = e.target;
     if (!t.closest || !t.closest('[data-testid$="--favourite"], [data-testid*="favourite-button"], [data-testid="item-favourite"]')) return;
     var st = load(KEY);
-    st.soon = Math.max(Date.now() + 10e3, (st.sync || 0) + 60e3);
+    st.soon = Math.max(Date.now() + 5e3, (st.sync || 0) + 60e3);
     keep(KEY, st);
+    // on its item page: keep the page's details now, so the item needs no request of its own
+    var m = /^\/items\/(\d+)/.exec(location.pathname);
+    if (!m) return;
+    var rec = parseLive(m[1]);
+    if (!rec) return;
+    rec.color = rec.attrs.color || '';
+    var ready = load(READY), now = Date.now();
+    Object.keys(ready).forEach(function (k) { if (now - ready[k].at > 3600e3) delete ready[k]; });
+    ready[m[1]] = { at: now, rec: rec };
+    keep(READY, ready);
   }, true);
   d.addEventListener('visibilitychange', function () { if (!d.hidden) { var l = load(LOCK); if (l.id === me) keep(LOCK, { id: me, t: Date.now() }); } });
   later(3e3);

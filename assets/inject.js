@@ -369,6 +369,40 @@
       if (waiting.indexOf(el) < 0 && waiting.push(el) === 1) setTimeout(poll, 120);
       return false;
     };
+    // A page fetched in the background lands on /session-refresh once the sign-in token has expired:
+    // that page renews it with the site's own code and then moves on, which a fetch can't do. So the
+    // page runs in a hidden frame, moving on to a tiny page, and the fetch is made again.
+    var refreshing = null;
+    api.refreshSession = function () {
+      if (refreshing) return refreshing;
+      refreshing = new Promise(function (ok) {
+        var f = d.createElement('iframe'), t0 = Date.now();
+        f.setAttribute('aria-hidden', 'true');
+        f.style.cssText = 'position:fixed;left:-10px;top:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+        f.src = '/session-refresh?ref_url=' + encodeURIComponent('/robots.txt');
+        (d.body || h).appendChild(f);
+        var check = function () {
+          var p = '';
+          try { p = f.contentWindow.location.pathname; } catch (e) { }
+          if (p === '/robots.txt' || Date.now() - t0 > 15000) {
+            f.remove();
+            setTimeout(function () { refreshing = null; }, 30000); // at most one refresh every 30 s
+            ok(p === '/robots.txt');
+            return;
+          }
+          setTimeout(check, 200);
+        };
+        setTimeout(check, 200);
+      });
+      return refreshing;
+    };
+    api.fetchPage = function (url) {
+      var get = function () { return fetch(url, { credentials: 'include' }); };
+      return get().then(function (r) {
+        if (!/\/session-refresh/.test(r.url)) return r;
+        return api.refreshSession().then(function (ok) { return ok ? get() : r; });
+      });
+    };
   }
   api.page = page;
   api.dark = __DARK__;

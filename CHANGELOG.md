@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.1 (2026-12-21)
+- Infinite scroll no longer stops at the first page with page numbers below it. Once the site's
+  sign-in token had expired (after the app sat for a while), loading the next page got the site's
+  "session refresh" page instead, and the list stayed at its first page. boltV now renews the
+  sign-in the way the site does and loads the page again. If the site draws the list again, the
+  loaded items come back too. The shoe size filter and Real price had the same problem with their
+  look-ups and are fixed too.
+
 ## 1.7.0 (2026-12-20)
 - New mod, off by default: **Official app's notifications.** If the official Vinted app is installed
   too, its instant notifications show up as boltV's, in the same categories, and a tap opens boltV

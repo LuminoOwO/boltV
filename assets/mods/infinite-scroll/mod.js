@@ -86,7 +86,7 @@ boltv.once('infinite-scroll', function () {
     st.busy = true;
     st.loads++;
     spinner(true);
-    fetch(st.next, { credentials: 'include' }).then(function (r) {
+    (boltv.fetchPage ? boltv.fetchPage(st.next) : fetch(st.next, { credentials: 'include' })).then(function (r) {
       if (!r.ok || new URL(r.url).pathname !== new URL(st.next).pathname) throw new Error('not a list page');
       return r.text();
     }).then(function (t) {
@@ -119,6 +119,9 @@ boltv.once('infinite-scroll', function () {
 
   function tick() {
     if (location.href !== st.href) fresh(); // a new search or filter: start over
+    // the site drew the list again and dropped what was added: start over from its own list
+    else if (st.box && !st.box.isConnected) fresh();
+    else if (st.box && !h.classList.contains('boltv-inf')) h.classList.add('boltv-inf'); // the site reset <html>'s classes
     if (st.busy || st.done || st.paused || d.hidden || Date.now() - st.last < 1200) return;
     var p = h.getAttribute('data-boltv-page');
     if (p === 'home' && S.home !== false) home();

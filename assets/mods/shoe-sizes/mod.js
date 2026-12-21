@@ -138,8 +138,8 @@ function one() {
   queue.done[id] = 1;
   queue.busy++;
   var answered = false;
-  fetch('/items/' + id, { credentials: 'include' }).then(function (r) {
-    if (/session-refresh|login/.test(r.url)) { queue.stop = true; return ''; } // the page will refresh it itself
+  boltv.fetchPage('/items/' + id).then(function (r) {
+    if (/session-refresh|login/.test(r.url)) { queue.stop = true; return ''; } // signed out: stop looking
     answered = r.ok;
     return r.ok ? r.text() : '';
   }).then(function (html) {

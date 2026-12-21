@@ -169,7 +169,7 @@ function pump() {
   if (queue.busy || !queue.ids.length || d.hidden) return;
   queue.busy = true;
   var id = queue.ids.shift();
-  fetch('/items/' + id, { credentials: 'include' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (html) {
+  boltv.fetchPage('/items/' + id).then(function (r) { return r.ok && !/session-refresh/.test(r.url) ? r.text() : ''; }).then(function (html) {
     var m = SHIP_RE.exec(html);
     if (m) { setExact(id, +m[1]); learn(+m[1]); }
   }).catch(function () { }).then(function () {

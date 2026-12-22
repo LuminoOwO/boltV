@@ -117,6 +117,7 @@ public class MainActivity extends Activity {
     ProgressBar progress;
     PhotoViewer viewer;
     ImageCache images;
+    SiteFiles site;
     final ImageView[] tabIcons = new ImageView[5];
     final TextView[] tabTexts = new TextView[5];
     TextView inboxBadge;
@@ -175,6 +176,8 @@ public class MainActivity extends Activity {
 
         images = new ImageCache(this);
         images.startSession();
+        site = new SiteFiles(this);
+        site.start();
         CookieManager.getInstance().setAcceptCookie(true);
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
 
@@ -667,6 +670,7 @@ public class MainActivity extends Activity {
         trim();
         String path = Uri.parse(url).getPath();
         if (path != null && path.startsWith("/catalog")) placeholder.grid(l.web);
+        else placeholder.cover(l.web); // an item card replaces it with its photo and texts (openCard)
         l.web.setTranslationX(content.getWidth() * 0.25f);
         final WebView slid = l.web;
         slid.animate().translationX(0).setDuration(180).withEndAction(new Runnable() {
@@ -708,6 +712,10 @@ public class MainActivity extends Activity {
 
     WebView preloaded;
     String preloadUrl;
+    /** WebViews whose page has said it is built (Bridge.built): no cover needed for them. */
+    final java.util.WeakHashMap<WebView, Boolean> builtWebs = new java.util.WeakHashMap<WebView, Boolean>();
+
+    boolean built(WebView w) { return builtWebs.containsKey(w); }
     final Runnable dropPreload = new Runnable() {
         @Override public void run() { cancelPreload(); }
     };
@@ -1174,6 +1182,49 @@ public class MainActivity extends Activity {
             return cm == null || cm.isActiveNetworkMetered();
         }
 
+        /**
+         * The page in this WebView has been taken over by the site and the mods have run on it. An
+         * item page also sends its words for the buttons and its text colours, for the next cover.
+         */
+        @android.webkit.JavascriptInterface
+        public void built(final String itemTexts) {
+            ui.post(new Runnable() {
+                @Override public void run() {
+                    if (itemTexts != null) prefs.edit().putString("item_texts", itemTexts).apply();
+                    if (BuildConfig.DEBUG) Log.d(TAG, "built: " + owner.getUrl() + " " + itemTexts);
+                    builtWebs.put(owner, Boolean.TRUE);
+                    placeholder.built(owner);
+                }
+            });
+        }
+
+        /** An item card was tapped: as openItem, and the cover shows the card's texts too. */
+        @android.webkit.JavascriptInterface
+        public void openCard(final String url, final String photo, final String info) {
+            ui.post(new Runnable() {
+                @Override public void run() {
+                    if (owner != visibleWeb() || url == null) return;
+                    Uri u = Uri.parse(url);
+                    if (!"https".equals(u.getScheme()) || !isVinted(u)) return;
+                    openLink(url);
+                    Layer t = top(tab);
+                    JSONObject card = null;
+                    try { card = new JSONObject(info); } catch (Exception ignored) { }
+                    // the item page's own words and colours, kept from the last one in the same mode
+                    if (card != null) try {
+                        JSONObject kept = new JSONObject(prefs.getString("item_texts", "{}"));
+                        for (String k : new String[]{"offer", "buy", "incl", "protects"})
+                            if (card.optString(k).length() == 0) card.put(k, kept.optString(k));
+                        if (kept.optBoolean("dark") == card.optBoolean("dark")) {
+                            if (kept.has("title")) card.put("text", kept.getString("title"));
+                            if (kept.has("muted")) card.put("muted", kept.getString("muted"));
+                        }
+                    } catch (Exception ignored) { }
+                    if (t != null && t.web != null && t.web != owner) placeholder.show(t.web, photo, card);
+                }
+            });
+        }
+
         @android.webkit.JavascriptInterface
         public void openItem(final String url, final String photo) {
             ui.post(new Runnable() {
@@ -1183,7 +1234,7 @@ public class MainActivity extends Activity {
                     if (!"https".equals(u.getScheme()) || !isVinted(u)) return;
                     openLink(url);
                     Layer t = top(tab);
-                    if (t != null && t.web != null && t.web != owner) placeholder.show(t.web, photo);
+                    if (t != null && t.web != null && t.web != owner) placeholder.show(t.web, photo, null);
                 }
             });
         }
@@ -1351,17 +1402,19 @@ public class MainActivity extends Activity {
                 return new WebResourceResponse("text/plain", "utf-8", 204, "No Content",
                         null, new ByteArrayInputStream(new byte[0]));
             }
-            return images.intercept(req);
+            WebResourceResponse kept = site.intercept(req);
+            return kept != null ? kept : images.intercept(req);
         }
 
         @Override
         public void onPageStarted(WebView v, String url, Bitmap favicon) {
+            builtWebs.remove(v); // a new document: not built yet
             if (v == visibleWeb()) progress.setVisibility(View.VISIBLE);
         }
 
         @Override
         public void onPageCommitVisible(final WebView v, String url) {
-            if (!isVinted(Uri.parse(url))) { reveal(v); return; }
+            if (!isVinted(Uri.parse(url))) { reveal(v); placeholder.built(v); return; } // no mods there to wait for
             // The next frame would show the new, unstyled page: hide until the CSS is in
             v.setAlpha(0f);
             final Runnable safety = new Runnable() { @Override public void run() { reveal(v); } };
@@ -1826,7 +1879,10 @@ public class MainActivity extends Activity {
         // Images of this session go unless the user keeps them (a crash is cleaned up on the next start)
         if (isFinishing()) {
             images.endSession();
-            if (!prefs.getBoolean("keep_site_files", true) && web != null) web.clearCache(true);
+            if (!prefs.getBoolean("keep_site_files", true)) {
+                if (web != null) web.clearCache(true);
+                site.clear();
+            }
         }
         super.onDestroy();
     }

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.12.0 (2026-12-22)
+- Pages no longer show up half built. A new page stays covered until the site has taken it over
+  and every mod has done its part (at most 3 seconds after it shows), then appears finished in one
+  step. Before, the site's original layout could show for a moment and then rearrange.
+- Opening an item from a card shows the item page's first screen at once, drawn by the app from
+  what the card already has: the card's photo where the page's photo will be, Back and More over
+  it, the title, size, condition and brand, the prices and the buy buttons, in the page's own
+  positions and colours. The page takes over when it is ready.
+- Search results show their outline, and other pages a plain page, until they are built.
+- The site's scripts, styles, fonts and icons are kept by the app (Settings: Speed: **Space for
+  site files**, 100 MB by default, or Custom). They never change under the same name, so they load
+  from the phone every time, also after Android has cleared the WebView's own cache.
+
 ## 1.11.0 (2026-12-22)
 - Offline favourites: **Catch up while charging** (off by default). While the phone charges, the
   download keeps going without breaks, also with boltV closed, instead of a few minutes every

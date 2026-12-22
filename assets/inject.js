@@ -180,6 +180,22 @@
       return m ? new URL('/catalog?brand_ids[]=' + m[1] + sizes, location.href) : u;
     };
     if (/^\/brand\/\d+(-[^/]*)?\/?$/.test(location.pathname)) location.replace(brandSearch(new URL(location.href)).href);
+    // What the item page will show first, as the card has it, with the page's colours: the app draws
+    // it under the card's photo while the page loads (Placeholder.java), so text is there at once.
+    // The words and colours only an item page has, the app keeps from the last one (Bridge.built).
+    var cardInfo = function (box) {
+      var q = function (sel) { var e = box.querySelector(sel); return e ? e.textContent.trim() : ''; };
+      var col = function (sel) { var e = box.querySelector(sel); return e ? getComputedStyle(e).color : ''; };
+      var t = box.querySelector('[title]'), title = t ? t.getAttribute('title').split(/, \w+: /)[0] : '';
+      return {
+        title: title || q('[data-testid$="--description-title"]'), brand: q('[data-testid$="--description-title"]'),
+        sub: q('[data-testid$="--description-subtitle"]'), price: q('[data-testid$="--price-text"]'),
+        total: q('[data-testid="total-combined-price"]'),
+        text: getComputedStyle(d.body).color, muted: col('[data-testid$="--description-subtitle"]'),
+        accent: col('[data-testid="total-combined-price"]'), bg: getComputedStyle(d.body).backgroundColor,
+        dark: !!window.boltv.dark
+      };
+    };
     window.addEventListener('click', function (e) {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       var t = e.target;
@@ -211,7 +227,10 @@
       if (/^\/items\/\d+/.test(u.pathname) && app.openItem) {
         var box = a.closest('[data-testid$="feed-item"], [data-testid="grid-item"]') || a.parentElement;
         var im = box && box.querySelector('img'), src = im && (im.currentSrc || im.src);
-        if (src && /^https:\/\//.test(src)) { app.openItem(u.href, src); return; }
+        if (src && /^https:\/\//.test(src)) {
+          if (app.openCard) { app.openCard(u.href, src, JSON.stringify(cardInfo(box))); return; }
+          app.openItem(u.href, src); return;
+        }
       }
       app.open(u.href);
     }, true);
@@ -375,6 +394,11 @@
       waiting = []; polls = 0;
       if (api.rerun) api.rerun();
     };
+    // Every mod could do its part and React (if the page has it) has taken the page over
+    api.settled = function () {
+      if (d.readyState === 'loading' || waiting.length) return false;
+      return forced || !window.__next_f || own(d, '__reactContainer$');
+    };
     api.ready = function (el) {
       if (!el) return false;
       if (can(el)) return true;
@@ -438,6 +462,29 @@
   // Enabled mods, each wrapped as (function (boltv) { ... })(api) in its own try/catch.
   api.rerun = function () {
     __MODS__
+    built();
   };
+  // Tells the app once the site has taken this page over and every mod could do its part: until
+  // then the app covers it (Placeholder.java), so the page shows up finished and never half built.
+  function built() {
+    if (api.builtSent || !app || !app.built) return;
+    if (!api.settled()) return setTimeout(built, 100);
+    api.builtSent = true;
+    // the item page's own words for the buttons and the fee, for the cover of the next item opened
+    var tx = function (sel) { var e = d.querySelector(sel); return e ? e.textContent.trim() : ''; };
+    var t = { offer: tx('[data-testid="item-buyer-offer-button"]'), buy: tx('[data-testid="item-buy-button"]'),
+      incl: tx('[data-testid="service-fee-included-title"]'), protects: tx('.boltv-protects') };
+    var h1 = d.querySelector('[data-testid="item-page-summary-plugin"] h1');
+    if (h1) {
+      t.title = getComputedStyle(h1).color; t.dark = api.dark;
+      // the grey of "size · condition" under the title (its first word that isn't a link)
+      var sub = [].find.call(h1.parentNode.parentNode.querySelectorAll('span, div'), function (e) {
+        return !e.children.length && e.textContent.trim() && !e.closest('a, button, h1');
+      });
+      if (sub) t.muted = getComputedStyle(sub).color;
+    }
+    // one frame later: the mods' changes are painted by then
+    requestAnimationFrame(function () { requestAnimationFrame(function () { app.built(t.buy ? JSON.stringify(t) : null); }); });
+  }
   api.rerun();
 })();

@@ -27,8 +27,11 @@ Updates only install over a build signed with that key.
   page exactly as you left it (same items, same scroll position), also after Android closed the app
 - Native **full-screen photo viewer**: swipe, pinch or double-tap to zoom, swipe down to close
 - **Speed and storage**: photos are downloaded in parallel and kept for the session (deleted when
-  you close the app) or kept on the device up to a size you choose; site files can be kept or
-  cleared; pages can be prepared while your finger rests on an item
+  you close the app) or kept on the device up to a size you choose; the site's scripts, styles,
+  fonts and icons are kept by the app (up to a size you choose) or cleared; pages can be prepared
+  while your finger rests on an item
+- **No half-built pages**: a new page shows once it is finished; an item opened from a card shows
+  its photo, title, prices and buttons at once, where the page will have them
 - **Update check** (off by default): asks GitHub once a day whether a newer release exists
 - **Swipe between tabs** (off by default): the screen follows your finger
 - Native **Browse** (category tiles and lists, from the site's own category tree) and **Profile**

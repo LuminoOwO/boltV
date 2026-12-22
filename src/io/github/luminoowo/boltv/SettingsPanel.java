@@ -403,6 +403,9 @@ final class SettingsPanel {
             @Override public void run() { photosPage(); }
         });
         toggle(mainCol, R.string.s_keep_site, R.string.s_keep_site_sub, "keep_site_files", true, null);
+        nav(mainCol, a.getString(R.string.s_site_limit), a.getString(R.string.s_mb, prefs().getInt(SiteFiles.LIMIT, SiteFiles.DEFAULT_MB)), new Runnable() {
+            @Override public void run() { siteFilesPage(); }
+        });
         toggle(mainCol, R.string.s_preload, R.string.s_preload_sub, "preload", true, new Runnable() {
             @Override public void run() { a.updateInjectJs(); }
         });
@@ -410,6 +413,7 @@ final class SettingsPanel {
             @Override public void run() {
                 a.web.clearCache(true);
                 a.images.clearAll();
+                a.site.clear();
                 a.toast(R.string.cache_cleared);
                 build();
             }
@@ -493,12 +497,37 @@ final class SettingsPanel {
         });
     }
 
+    /** How much space the site's kept scripts, styles, fonts and icons may use (SiteFiles). */
+    void siteFilesPage() {
+        go(a.getString(R.string.s_site_limit), new Runnable() {
+            @Override public void run() {
+                info(subCol, a.getString(R.string.s_site_limit_info));
+                final int lim = prefs().getInt(SiteFiles.LIMIT, SiteFiles.DEFAULT_MB);
+                boolean custom = true;
+                for (final int mb : new int[]{50, 100, 250}) {
+                    if (mb == lim) custom = false;
+                    radio(subCol, a.getString(R.string.s_mb, mb), null, 0, mb == lim, new Runnable() {
+                        @Override public void run() { prefs().edit().putInt(SiteFiles.LIMIT, mb).apply(); rerender(); }
+                    });
+                }
+                radio(subCol, custom ? a.getString(R.string.s_mb, lim) : a.getString(R.string.s_custom),
+                        custom ? a.getString(R.string.s_custom) : null, 0, custom, new Runnable() {
+                    @Override public void run() {
+                        askNumber(a.getString(R.string.s_site_limit), "MB", lim, 20, 2000, new IntPick() {
+                            @Override public void pick(int v) { prefs().edit().putInt(SiteFiles.LIMIT, v).apply(); rerender(); }
+                        });
+                    }
+                });
+            }
+        });
+    }
+
     /** Fills in the space used by photos and site files (counted off the main thread). */
     void showCacheSize(final View row) {
         final java.io.File webCache = new java.io.File(a.getCacheDir(), "WebView");
         new Thread(new Runnable() {
             @Override public void run() {
-                final long photos = a.images.size(), site = du(webCache);
+                final long photos = a.images.size(), site = du(webCache) + a.site.size();
                 a.ui.post(new Runnable() {
                     @Override public void run() {
                         TextView sub = (TextView) ((LinearLayout) ((LinearLayout) row).getChildAt(0)).getChildAt(1);

@@ -186,6 +186,8 @@
     <string name="s_keep_site_sub">Vinted\'s scripts and styles stay stored between sessions, so the app starts faster</string>
     <string name="s_preload">Load pages on touch</string>
     <string name="s_preload_sub">An item starts loading as soon as your finger rests on it</string>
+    <string name="s_site_limit">Space for site files</string>
+    <string name="s_site_limit_info">The site\'s scripts, styles, fonts and icons are kept by the app, so pages load at once. Files used least recently make room first.</string>
     <string name="s_cache_size">Photos %1$s · site files %2$s</string>
     <!-- Updates -->
     <string name="s_updates">Check for updates</string>

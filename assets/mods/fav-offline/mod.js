@@ -392,6 +392,17 @@ function show() {
 }
 
 // ----- the filter sheet, built like the site's own -----
+// Back closes the sheet (registered once per page)
+if (boltv.onBack && !window.__boltvFavBack) {
+  window.__boltvFavBack = 1;
+  boltv.onBack(function () {
+    var s = document.getElementById('boltv-fsheet');
+    if (!s) return false;
+    s.remove();
+    document.documentElement.classList.remove('boltv-fsheet-open');
+    return true;
+  });
+}
 function sheet(page) {
   var s = d.getElementById('boltv-fsheet');
   if (!s) { s = el('div'); s.id = 'boltv-fsheet'; d.body.appendChild(s); }

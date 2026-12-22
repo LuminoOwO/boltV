@@ -182,6 +182,11 @@ function run() {
 window.__boltvItemPage = run;
 run();
 boltv.once('item-page', function () {
+  if (boltv.onBack) boltv.onBack(function () {
+    if (!d.getElementById('boltv-itemmenu')) return false;
+    closeMenu();
+    return true;
+  });
   var timer = 0;
   new MutationObserver(function () {
     if (timer) return;

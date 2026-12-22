@@ -13,9 +13,21 @@ boltv.once('infinite-scroll', function () {
     st = { href: location.href, loads: 0, busy: false, done: false, paused: false, next: null, last: 0, box: null, end: null };
   }
   fresh();
+  // Adding a batch of cards costs the page a few hundred ms (on Home the site's own rendering), which
+  // stops a fling for that long. So the next batch is fetched early, three screens ahead, and only
+  // while the list is at rest between flings; only when the end is about a screen away it goes at once.
+  var lastScroll = 0;
+  function resting() { return Date.now() - lastScroll > 300; }
   function near(el) {
     var r = el.getBoundingClientRect();
-    return (r.width || r.height) && r.top < innerHeight * 2;
+    if (!(r.width || r.height)) return false;
+    return r.top < innerHeight * 1.2 || (r.top < innerHeight * 3 && resting());
+  }
+  // runs fn once the list is at rest (at most 1.5 s later)
+  function atRest(fn, t0) {
+    t0 = t0 || Date.now();
+    if (resting() || Date.now() - t0 > 1500) fn();
+    else setTimeout(function () { atRest(fn, t0); }, 100);
   }
   function count() { return d.querySelectorAll('[data-testid="grid-item"]').length; }
   function endRow() {
@@ -90,6 +102,8 @@ boltv.once('infinite-scroll', function () {
       if (!r.ok || new URL(r.url).pathname !== new URL(st.next).pathname) throw new Error('not a list page');
       return r.text();
     }).then(function (t) {
+      return new Promise(function (ok) { atRest(function () { ok(t); }); });
+    }).then(function (t) {
       if (location.href !== href) return;
       var doc = new DOMParser().parseFromString(t, 'text/html'), have = {}, added = 0;
       var mine = d.querySelectorAll('[data-testid="grid-item"]');
@@ -131,8 +145,11 @@ boltv.once('infinite-scroll', function () {
   d.addEventListener('click', function (e) {
     if (e.isTrusted && e.target.closest && e.target.closest('[data-testid="feed-load-more-button"]')) st.loads = 0;
   }, true);
-  var queued = false;
+  var queued = false, rest = 0;
   window.addEventListener('scroll', function () {
+    lastScroll = Date.now();
+    clearTimeout(rest);
+    rest = setTimeout(tick, 350); // the list came to rest
     if (queued) return;
     queued = true;
     setTimeout(function () { queued = false; tick(); }, 150);

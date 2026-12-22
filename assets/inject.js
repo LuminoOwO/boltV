@@ -41,7 +41,7 @@
     // Only the parts that changed are looked at: the whole page is tens of thousands of nodes after a long
     // scroll on Home, and it changes all the time.
     var seen = new WeakMap(), darkQueued = false, changed = [], changedAll = true;
-    var LIGHT = '[style*="background"], [class*="_"], [class*="anner"], [class*="romo"], [class*="ard"]';
+    var LIGHT = '[style*="background"], [class*="_"], [class*="u-background"], [class*="anner"], [class*="romo"], [class*="ard"]';
     var darkFix = function () {
       darkQueued = false;
       var els = [], roots = changedAll ? [d] : changed;
@@ -132,6 +132,41 @@
       for (var t = 0; t < later.length; t++) setTimeout(scrimSoon, later[t]);
     }).observe(d.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'aria-busy'] });
     darkFix();
+  }
+
+  // The site's category icons (in the filter sheets) are teal pictures, not styled shapes: each one is
+  // drawn in the colour scheme's accent instead. Only open sheets are looked at, after they change.
+  if (!window.__boltvTint && window.MutationObserver) {
+    window.__boltvTint = 1;
+    var tintQueued = false;
+    var tint = function () {
+      tintQueued = false;
+      var m = d.querySelectorAll('.web_ui__Dialog__portal, .ReactModal__Portal');
+      for (var i = 0; i < m.length; i++) {
+        var im = m[i].querySelectorAll('img[src*="/ontologies/icons/"]');
+        for (var j = 0; j < im.length; j++) {
+          var e = im[j], src = e.currentSrc || e.src;
+          if (e.getAttribute('data-boltv-tint') === src) continue;
+          e.setAttribute('data-boltv-tint', src);
+          // its shadow in the accent sits where it was; the picture itself is moved out of its clipped box
+          // (a mask would need the picture's server to allow it, a shadow doesn't)
+          e.style.setProperty('filter', 'drop-shadow(1000px 0 0 rgb(var(--primary-default)))');
+          e.style.setProperty('transform', 'translateX(-1000px)');
+          if (e.parentElement) e.parentElement.style.setProperty('overflow', 'hidden');
+        }
+      }
+    };
+    // the site puts its sheets in portals right under <body>: only those few are checked
+    var sheetOpen = function () {
+      var c = d.body ? d.body.children : [];
+      for (var i = 0; i < c.length; i++) if ((c[i].classList.contains('web_ui__Dialog__portal') || c[i].classList.contains('ReactModal__Portal')) && c[i].firstElementChild) return true;
+      return false;
+    };
+    new MutationObserver(function () {
+      if (tintQueued || !sheetOpen()) return;
+      tintQueued = true;
+      setTimeout(tint, 30);
+    }).observe(d.documentElement, { childList: true, subtree: true });
   }
 
   // Unread counts for the Inbox badge, read from the site's own requests (no extra traffic), and the
@@ -252,6 +287,11 @@
       window.addEventListener('touchend', open, { capture: true, passive: false });
       window.addEventListener('click', open, true);
       window.addEventListener('focusin', function (e) { if (field(e.target)) e.target.blur(); }, true);
+      // the site opens its own recent-searches list on the press itself: that stays closed (it showed
+      // over the page later, once the app's search page was gone)
+      ['pointerdown', 'mousedown'].forEach(function (k) {
+        window.addEventListener(k, function (e) { if (field(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
+      });
     }
     // Swipe between tabs (a setting, off by default): the app moves the screen with the finger; the page
     // only says whether this spot may swipe: not on something that scrolls sideways itself (photo strips,
@@ -394,10 +434,43 @@
       waiting = []; polls = 0;
       if (api.rerun) api.rerun();
     };
+    // Back: a mod with something open over the page (a menu, a sheet) closes it first.
+    // boltv.onBack(fn): fn returns true when it closed something, and Back stops there.
+    var backs = [];
+    api.onBack = function (fn) { backs.push(fn); };
+    window.__boltvBack = function () {
+      for (var i = backs.length - 1; i >= 0; i--) { try { if (backs[i]()) return 1; } catch (e) { } }
+      // one of the site's own sheets (filters, sort, a menu): its leading button, Close or Back a level
+      var m = d.querySelectorAll('[aria-modal="true"]');
+      for (var k = m.length - 1; k >= 0; k--) {
+        var r = m[k].getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        var b = m[k].querySelector('[data-testid="modal-navigation-prefix"]');
+        if (!b) { // else the icon-only button at its top left (its label is in the site's language)
+          var bs = m[k].querySelectorAll('button');
+          for (var j = 0; j < bs.length && !b; j++) {
+            var q = bs[j].getBoundingClientRect();
+            if (q.width && q.top - r.top < 80 && q.left - r.left < 80 && !bs[j].textContent.trim()) b = bs[j];
+          }
+        }
+        if (b) { b.click(); return 1; }
+        var el = m[k];
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
+        return el.isConnected && el.getBoundingClientRect().height ? 0 : 1; // not closed: Back goes on
+      }
+      return 0;
+    };
     // Every mod could do its part and React (if the page has it) has taken the page over
     api.settled = function () {
       if (d.readyState === 'loading' || waiting.length) return false;
-      return forced || !window.__next_f || own(d, '__reactContainer$');
+      if (!(forced || !window.__next_f || own(d, '__reactContainer$'))) return false;
+      // the site's own loading look (grey skeletons, a spinner) on screen: its content is still coming
+      var l = d.querySelectorAll('.react-loading-skeleton, [data-testid$="-skeleton"], [class*="web_ui__Loader__loader"]');
+      for (var i = 0; i < l.length; i++) {
+        var r = l[i].getBoundingClientRect();
+        if (r.width && r.height && r.bottom > 0 && r.top < innerHeight) return false;
+      }
+      return true;
     };
     api.ready = function (el) {
       if (!el) return false;
@@ -468,8 +541,34 @@
   // then the app covers it (Placeholder.java), so the page shows up finished and never half built.
   function built() {
     if (api.builtSent || !app || !app.built) return;
-    if (!api.settled()) return setTimeout(built, 100);
+    // the page also has to hold still for a moment: the site swaps parts after taking over (a
+    // menu the server drew, then the form; a list, then its content)
+    if (!api.quietSince) {
+      api.quietSince = Date.now();
+      if (window.MutationObserver) {
+        // only what can be seen counts: not scripts and frames that trackers add, nothing below the screen
+        var unseen = /^(SCRIPT|STYLE|LINK|META|IFRAME|NOSCRIPT|TITLE|HEAD)$/;
+        var mo = new MutationObserver(function (rs) {
+          if (api.builtSent) { mo.disconnect(); return; }
+          for (var i = 0; i < rs.length; i++) {
+            var r = rs[i], t = r.target.nodeType === 1 ? r.target : r.target.parentElement;
+            if (!t || unseen.test(t.tagName) || (d.head && d.head.contains(t))) continue;
+            if (r.type === 'childList') {
+              var n = r.addedNodes.length ? r.addedNodes : r.removedNodes, all = true;
+              for (var j = 0; j < n.length && all; j++) if (n[j].nodeType !== 1 || !unseen.test(n[j].tagName)) all = false;
+              if (all && n.length) continue;
+            }
+            if (t !== d.body && t !== h && t.getBoundingClientRect().top > innerHeight) continue;
+            api.quietSince = Date.now();
+            return;
+          }
+        });
+        mo.observe(d.documentElement, { childList: true, subtree: true, characterData: true });
+      }
+    }
+    if (!api.settled() || Date.now() - api.quietSince < 200) return setTimeout(built, 100);
     api.builtSent = true;
+    api.builtAt = Math.round(performance.now()); // for measuring
     // the item page's own words for the buttons and the fee, for the cover of the next item opened
     var tx = function (sel) { var e = d.querySelector(sel); return e ? e.textContent.trim() : ''; };
     var t = { offer: tx('[data-testid="item-buyer-offer-button"]'), buy: tx('[data-testid="item-buy-button"]'),

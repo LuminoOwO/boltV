@@ -843,6 +843,11 @@ public class MainActivity extends Activity {
     void refresh(Layer keep) {
         Layer t = top(tab);
         if (t != null) live(t);
+        // the cover belongs to one page: another one shown (a tab switch) takes it away, and a tab's
+        // page that is not built yet (its first load) gets it
+        WebView shown = t == null ? null : t.web;
+        if (placeholder.forWeb != null && placeholder.forWeb != shown) placeholder.hide();
+        if (shown != null && !built(shown) && isVinted(Uri.parse(String.valueOf(t.url)))) placeholder.coverTab(shown);
         for (int k = 0; k < 5; k++) {
             Panel pn = panelOf(k);
             if (pn != null) pn.view().setVisibility(k == tab && t == null ? View.VISIBLE : View.GONE);
@@ -1414,7 +1419,12 @@ public class MainActivity extends Activity {
 
         @Override
         public void onPageCommitVisible(final WebView v, String url) {
-            if (!isVinted(Uri.parse(url))) { reveal(v); placeholder.built(v); return; } // no mods there to wait for
+            if (!isVinted(Uri.parse(url))) { // no mods there to wait for
+                builtWebs.put(v, Boolean.TRUE);
+                reveal(v);
+                placeholder.built(v);
+                return;
+            }
             // The next frame would show the new, unstyled page: hide until the CSS is in
             v.setAlpha(0f);
             final Runnable safety = new Runnable() { @Override public void run() { reveal(v); } };
@@ -1718,7 +1728,42 @@ public class MainActivity extends Activity {
             if (!settings.back()) settings.close();
             return;
         }
-        Layer t = top(tab);
+        final Layer t = top(tab);
+        // a mod's menu or sheet open on the page closes first (boltv.onBack); asked once at a time
+        if (t != null && t.web != null && !backAsking) {
+            backAsking = true;
+            final WebView w = t.web;
+            final boolean[] answered = {false};
+            // a page busy for long doesn't hold Back up: without an answer soon, Back goes on
+            final Runnable late = new Runnable() {
+                @Override public void run() {
+                    if (answered[0]) return;
+                    answered[0] = true;
+                    backAsking = false;
+                    if (top(tab) == t && t.web == w) backPage(t);
+                }
+            };
+            ui.postDelayed(late, 300);
+            w.evaluateJavascript("window.__boltvBack?window.__boltvBack():0", new ValueCallback<String>() {
+                @Override public void onReceiveValue(String v) {
+                    if (answered[0]) return;
+                    answered[0] = true;
+                    ui.removeCallbacks(late);
+                    backAsking = false;
+                    if ("1".equals(v) || top(tab) != t || t.web != w) return;
+                    backPage(t);
+                }
+            });
+            return;
+        }
+        if (backAsking) return;
+        backPage(t);
+    }
+
+    boolean backAsking;
+
+    /** Back once nothing on the page itself wanted it. */
+    void backPage(Layer t) {
         if (t != null && t.web != null && t.web.canGoBack()) { t.web.goBack(); return; }
         if (stacks[tab].size() > base(tab)) { pop(); return; }
         if (t == null && panelOf(tab) != null && panelOf(tab).back()) return;

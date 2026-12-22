@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.12.1 (2026-12-22)
+Fixes found by screen-recording every page:
+- A tab's first page (Sell, Inbox, ...) is covered until it is built too, as other pages already
+  were: Sell showed the site's footer and grey placeholders first, Inbox one black frame.
+- A page also counts as unfinished while the site's grey placeholders or its spinner are on screen,
+  and until it holds still for a moment (Account settings showed the Settings menu for an instant).
+- Home: the next batch of items loads earlier and while the list is at rest, so flinging no longer
+  stops for about 0.2 seconds when more items come in. On search pages new items join the same way.
+- Back closes what is open on the page first: the item page's menu, the favourites filter sheet and
+  the site's own sheets (filters, a level at a time), instead of leaving the whole page.
+- The category icons in filter sheets are in the colour scheme's accent instead of Vinted's teal.
+- Dark mode: the "Bump your items" banner on your profile is dark with readable text.
+- The site's saved-searches list no longer stays open over Home after a search (the app's search
+  page shows recent and saved searches itself).
+
 ## 1.12.0 (2026-12-22)
 - Pages no longer show up half built. A new page stays covered until the site has taken it over
   and every mod has done its part (at most 3 seconds after it shows), then appears finished in one

@@ -44,3 +44,7 @@ html[data-boltv-page="home"] [data-testid="grid-item"],
 html[data-boltv-page="search"] [data-testid="grid-item"],
 html[data-boltv-page="catalog"] [data-testid="grid-item"] {
   content-visibility: auto; contain-intrinsic-size: auto calc(82.5vw + 90px); }
+
+/* The site's saved-searches list under its search field: the app's own search page shows recent and
+   saved searches, and the site's list could stay open over the page after coming back to it */
+div.u-position-absolute:has(> .web_ui__Card__card > .u-overflow-hidden > div > [data-testid="saved-searches"]) { display: none !important; }

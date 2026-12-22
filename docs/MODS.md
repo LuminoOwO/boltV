@@ -100,6 +100,7 @@ Errors are caught per mod and logged to the console as `boltV mod <id>:`.
 | `boltv.once(key, fn)` | runs `fn` once per document |
 | `boltv.fetchPage(url)` | `fetch(url)` with the site's cookies, like opening the page. When the sign-in has to be renewed first (the site answers with its `/session-refresh` page), it renews it the way the site does and fetches again. Gives the `Response` |
 | `boltv.ready(el)` | whether you can add to `el` now. The site's React takes over the page's HTML a while after it shows; adding inside a part it hasn't taken over yet makes it throw that part away and build it again (its loading skeleton flashes). When this says `false`, skip the change: the mods run again once `el` is ready. Adding to `document.body` is always fine |
+| `boltv.onBack(fn)` | Back: `fn` is called before the app goes back; return `true` when it closed something of yours (a menu, a sheet) and Back stops there. Register once per page (in `boltv.once`) |
 | `boltv.settled()` | `true` once every `boltv.ready` a mod asked has come true (or was given up on) and the site has taken the page over. The app keeps a new page covered until then, so a mod that waits with `boltv.ready` is in place when the page first shows |
 
 ## Rules

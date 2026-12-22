@@ -213,6 +213,17 @@ final class Placeholder {
         start(w, null, null);
     }
 
+    /** A tab's page, shown before it is built (its first load): covered in place, no slide. */
+    void coverTab(WebView w) {
+        if (a.built(w) || w == forWeb) return;
+        gridMode = false;
+        slide = false;
+        start(w, null, null);
+        slide = true;
+    }
+
+    boolean slide = true;
+
     /** The item page in w is loading: the card's photo and texts until it is built. */
     void show(WebView w, final String url, JSONObject info) {
         if (a.built(w)) return; // already built (it was prepared while the finger rested)
@@ -231,6 +242,7 @@ final class Placeholder {
         card.setVisibility(info != null ? View.VISIBLE : View.GONE);
         card.invalidate();
         final int my = ++token;
+        final boolean slideNow = slide;
         photo.setImageDrawable(null);
         view.animate().cancel();
         // The photo is in the image cache (the card shows it): wait a moment for it, so the first frame
@@ -242,8 +254,10 @@ final class Placeholder {
                 done = true;
                 view.setAlpha(1f);
                 view.setVisibility(View.VISIBLE);
-                view.setTranslationX(a.content.getWidth() * 0.25f);
-                view.animate().translationX(0).setDuration(180).start(); // as the page slides in
+                if (slideNow) {
+                    view.setTranslationX(a.content.getWidth() * 0.25f);
+                    view.animate().translationX(0).setDuration(180).start(); // as the page slides in
+                } else view.setTranslationX(0f);
             }
         };
         if (url == null) start.run(); else a.ui.postDelayed(start, 80);

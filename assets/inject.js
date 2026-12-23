@@ -1,5 +1,5 @@
 // boltV core: runs on every page commit, load and history update; must stay idempotent.
-// MainActivity fills in the CSS, TEXTS, DARK, CONSENT, VERSION and MODS placeholders
+// MainActivity fills in the CSS, TEXTS, DARK, OLED, CONSENT, VERSION and MODS placeholders
 // (double-underscore names) before running it. Mods: docs/MODS.md.
 (function () {
   var d = document, h = d.documentElement;
@@ -31,6 +31,8 @@
   if (__DARK__ && h.getAttribute('data-theme') !== 'dark') h.setAttribute('data-theme', 'dark');
   if (__DARK__ && !window.__boltvTheme && window.MutationObserver) {
     window.__boltvTheme = 1;
+    // the dark surface these fixes blend into: the site's dark grey, or black with OLED black
+    var SURFACE = __OLED__ ? [0, 0, 0] : [23, 28, 28], BAND = __OLED__ ? '0, 0, 0' : '15, 18, 18';
     new MutationObserver(function () {
       if (h.getAttribute('data-theme') !== 'dark') h.setAttribute('data-theme', 'dark');
     }).observe(h, { attributes: true, attributeFilter: ['data-theme'] });
@@ -65,7 +67,7 @@
         // light, but hidden or not laid out yet: looked at again when something around it changes
         if (el.offsetWidth < 120 || el.offsetHeight < 40) { seen.delete(el); continue; }
         var mix = function (c, base) { return Math.round(base + (c - Math.max(r, g, b) + 255 - base) * 0.12); };
-        el.style.setProperty('background-color', 'rgb(' + mix(r, 23) + ',' + mix(g, 28) + ',' + mix(b, 28) + ')', 'important');
+        el.style.setProperty('background-color', 'rgb(' + mix(r, SURFACE[0]) + ',' + mix(g, SURFACE[1]) + ',' + mix(b, SURFACE[2]) + ')', 'important');
       }
     };
     // A light layer over the whole screen while something loads (checkout, after changing the delivery
@@ -92,7 +94,7 @@
         if (r.width < innerWidth * 0.9 || r.height < innerHeight * 0.8) continue;
         // the opacity stays the site's (it fades the layer in and out); a colour caught mid fade-in
         // gets at least the usual dimming
-        el.style.setProperty('background-color', 'rgba(15, 18, 18, ' + (bg === 1 ? 1 : Math.max(bg, 0.6)) + ')', 'important');
+        el.style.setProperty('background-color', 'rgba(' + BAND + ', ' + (bg === 1 ? 1 : Math.max(bg, 0.6)) + ')', 'important');
       }
     };
     // scrim() makes the page lay itself out: it waits while the page scrolls, and runs at most once per
@@ -538,6 +540,7 @@
     pre.src = url;
   };
   api.dark = __DARK__;
+  api.oled = __OLED__;
   api.texts = __TEXTS__;
 
   // Cookie consent: choose "necessary only" automatically (opt-in setting, on by default).

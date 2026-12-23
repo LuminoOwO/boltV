@@ -53,7 +53,7 @@ final class SearchPage {
         muted = a.getColor(R.color.nav_inactive);
         view = new LinearLayout(a);
         view.setOrientation(LinearLayout.VERTICAL);
-        view.setBackgroundColor(a.getColor(R.color.page_bg));
+        view.setBackgroundColor(a.col(R.color.page_bg));
         view.setVisibility(View.GONE);
         view.setClickable(true);
 
@@ -72,7 +72,7 @@ final class SearchPage {
         field.setPadding(a.dp(10), 0, a.dp(4), 0);
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(a.dp(8));
-        bg.setColor(a.getColor(R.color.field));
+        bg.setColor(a.col(R.color.field));
         field.setBackground(bg);
         ImageView glass = icon(R.drawable.ic_p_search, muted);
         field.addView(glass, new LinearLayout.LayoutParams(a.dp(20), a.dp(20)));
@@ -432,7 +432,7 @@ final class SearchPage {
 
     View line() {
         View v = new View(a);
-        v.setBackgroundColor(a.getColor(R.color.divider));
+        v.setBackgroundColor(a.col(R.color.divider));
         return v;
     }
 

@@ -95,6 +95,7 @@ Errors are caught per mod and logged to the console as `boltV mod <id>:`.
 |---|---|
 | `boltv.page` | the page kind (as in `data-boltv-page`) |
 | `boltv.dark` | `true` in dark mode |
+| `boltv.oled` | `true` when OLED black is on (in dark mode only): surfaces are black, not dark grey |
 | `boltv.version` | the app version, e.g. `"1.1.0"` |
 | `boltv.texts` | the app's own UI strings (`inbox`, `messages`, `notifications`, `share`, `report`, `back`, `more`, `description`, `protects`) |
 | `boltv.settings` | this mod's settings values (see Settings) |

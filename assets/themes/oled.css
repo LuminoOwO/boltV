@@ -1,0 +1,48 @@
+/* OLED black (boltV Settings → Appearance), injected only while boltV is dark: the site's dark
+   theme with its grey-green surfaces turned black and its lines and disabled fills neutral grey.
+   Pages, sheets, inputs and tables: 23,28,28 → black; bands and hover: 15,18,18 → 12,12,12;
+   lines and disabled fills: 42,50,51 → 38,38,38. Accents (the colour scheme) stay as they are. */
+html[data-theme="dark"] {
+  --greyscale-level-6: 0,0,0 !important;
+  --greyscale-level-5: 12,12,12 !important;
+  --greyscale-level-4: 38,38,38 !important;
+  --bloom-color-surface-default: rgb(0,0,0) !important;
+  --bloom-color-surface-hover: rgb(12,12,12) !important;
+  --background-passive-neutral-elevation-prominent: 0,0,0 !important;
+  --background-passive-neutral-elevation-subtle: 12,12,12 !important;
+  --background-passive-neutral-subtle-low: 12,12,12 !important;
+  --background-passive-neutral-overlay: 0,0,0 !important;
+  --background-passive-disabled: 38,38,38 !important;
+  --background-action-neutral-subtle-low-idle: 38,38,38 !important;
+  --background-action-neutral-subtle-low-hover: 12,12,12 !important;
+  --background-action-neutral-inverse-idle: 0,0,0 !important;
+  --border-theme-inverse-background-color: 0,0,0 !important;
+  --foreground-passive-subtle-disabled: 0,0,0 !important;
+  --foreground-passive-neutral-inverse: 0,0,0 !important;
+  --foreground-action-neutral-inverse-idle: 0,0,0 !important;
+  --foreground-action-neutral-static-prominent-idle: 0,0,0 !important;
+  --stroke-passive-neutral-subtle: 38,38,38 !important;
+  --stroke-passive-disabled: 38,38,38 !important;
+  --stroke-action-neutral-inverse-idle: 12,12,12 !important;
+  --v-sys-focus-ring-halo-color: 0,0,0 !important;
+  --v-comp-sheet-parameters-background-color: 0,0,0 !important;
+  --v-comp-pressable-state-hover-color: 0,0,0 !important;
+  --v-comp-pressable-state-focused-color: 0,0,0 !important;
+  --v-comp-pressable-state-pressed-color: 0,0,0 !important;
+  --v-comp-input-v2-parameters-background-color: 0,0,0 !important;
+  --v-comp-input-v2-parameters-read-only-background-color: 0,0,0 !important;
+  --v-comp-input-v2-parameters-disabled-background-color: 38,38,38 !important;
+  --v-comp-input-v2-state-disabled-border-color: 38,38,38 !important;
+  --v-comp-input-v2-state-read-only-border-color: 38,38,38 !important;
+  --v-comp-rating-input-state-disabled-color-empty: 38,38,38 !important;
+  --v-comp-table-parameters-surface-color: 0,0,0 !important;
+  --v-comp-table-parameters-table-border-color: 38,38,38 !important;
+  --v-comp-table-row-state-default-row-surface-color: 0,0,0 !important;
+  --v-comp-table-row-state-hover-row-surface-color: 12,12,12 !important;
+  --v-comp-table-column-kind-regular-column-surface-color: 0,0,0 !important;
+  --v-comp-table-column-kind-pinned-column-surface-color: 0,0,0 !important;
+  --v-comp-table-column-kind-expandable-parent-column-surface-color: 0,0,0 !important;
+}
+html[data-theme="dark"] .react-loading-skeleton { --base-color: #161616 !important; --highlight-color: #242424 !important; }
+html[data-theme="dark"] .web_ui__Image__image[style*="background-color"] {
+  background-image: linear-gradient(rgba(0, 0, 0, .82), rgba(0, 0, 0, .82)); }

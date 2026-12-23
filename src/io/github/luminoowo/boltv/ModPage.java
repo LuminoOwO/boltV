@@ -348,7 +348,7 @@ final class ModPage {
             g.setColor(a.accent);
             chip.setTextColor(0xFFFFFFFF);
         } else {
-            g.setStroke(a.dp(1), a.getColor(R.color.divider));
+            g.setStroke(a.dp(1), a.col(R.color.divider));
             chip.setTextColor(s.text);
         }
         chip.setBackground(g);

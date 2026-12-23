@@ -19,6 +19,7 @@ white flash before the feed shows.
 | Checkout | Up to the payment page; 3-D Secure / PayPal / Klarna redirects stay in the app | ☐ |
 | Labels | Shipping label download (note whether it is a `blob:` URL, which isn't supported yet) | ☐ |
 | Settings | Long-press Profile: switch market, toggle each option, clear data signs out | ☐ |
+| OLED black | In dark mode: site pages, Browse, Profile, Settings and the system bars turn black; off again brings the grey back; no change in light mode | ☐ |
 | 3rd-party cookies | With them blocked: checkout payment page and 3-D Secure still work? | ☐ |
 | External links | Option on: a tapped non-Vinted link opens a Custom Tab; payment redirects do not | ☐ |
 | Deep links | A `https://www.vinted.fr/items/...` link from another app opens in boltV | ☐ |

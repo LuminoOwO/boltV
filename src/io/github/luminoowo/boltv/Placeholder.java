@@ -43,7 +43,7 @@ final class Placeholder {
     Placeholder(MainActivity act) {
         a = act;
         view = new FrameLayout(a);
-        view.setBackgroundColor(a.getColor(R.color.page_bg));
+        view.setBackgroundColor(a.col(R.color.page_bg));
         view.setVisibility(View.GONE);
         view.setClickable(true); // the page under it is still invisible: no taps on it
         photo = new ImageView(a) {
@@ -53,13 +53,13 @@ final class Placeholder {
             }
         };
         photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        photo.setBackgroundColor(a.getColor(R.color.gap));
+        photo.setBackgroundColor(a.col(R.color.gap));
         // full screen at once, before the page is there (its own photos replace it once it is)
         photo.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { if (photoUrl != null) a.viewer.showCover(photoUrl, photoBmp); }
         });
         // the page's outline under everything else: the photo, the card's texts and a still go over it
-        skel = new Skeleton(a, a.getColor(R.color.skeleton), a.dark);
+        skel = new Skeleton(a, a.col(R.color.skeleton), a.dark);
         view.addView(skel, new FrameLayout.LayoutParams(-1, -1));
         view.addView(photo, new FrameLayout.LayoutParams(-1, -2));
         still = new ImageView(a);

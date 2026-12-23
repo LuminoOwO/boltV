@@ -16,6 +16,7 @@ import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -141,7 +142,18 @@ public class MainActivity extends Activity {
     GeolocationPermissions.Callback geoCallback;
     String geoOrigin;
 
+    /** Cookie writes after a page load, one at a time and off the UI thread. */
+    static final java.util.concurrent.ExecutorService COOKIE_FLUSH =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+    static final Runnable flushCookies = new Runnable() {
+        @Override public void run() { CookieManager.getInstance().flush(); }
+    };
+
     static final String DARK_MODE = "dark_mode";
+    /** "OLED black": in dark mode, black surfaces instead of the site's dark grey. */
+    static final String OLED = "oled_black";
+    /** OLED black is on and boltV is dark (read once, like every colour; changing it restarts). */
+    boolean oled;
 
     /** Dark mode On or Off overrides the phone's theme for boltV (System setting leaves it alone). */
     @Override
@@ -170,6 +182,11 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("settings", MODE_PRIVATE);
         market = prefs.getString("market", defaultMarket());
         dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        oled = dark && prefs.getBoolean(OLED, false);
+        if (oled) {
+            getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.BLACK));
+            applySystemBars();
+        }
         accent = accent(this);
         inactive = getColor(R.color.nav_inactive);
         loadAssets();
@@ -185,7 +202,7 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
 
         content = new FrameLayout(this);
-        content.setBackgroundColor(getColor(R.color.page_bg));
+        content.setBackgroundColor(col(R.color.page_bg));
         // Panels at the bottom: pages opened from them go on top (addPageView)
         profile = new ProfilePanel(this);
         browse = new BrowsePanel(this);
@@ -208,7 +225,7 @@ public class MainActivity extends Activity {
         root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         navLine = new View(this);
-        navLine.setBackgroundColor(getColor(R.color.divider));
+        navLine.setBackgroundColor(col(R.color.divider));
         root.addView(navLine, new LinearLayout.LayoutParams(-1, 1));
         navBar = buildNav();
         root.addView(navBar, new LinearLayout.LayoutParams(-1, dp(NAV_DP)));
@@ -310,7 +327,8 @@ public class MainActivity extends Activity {
         coreJs = readAsset("inject.js");
         // the colour scheme's version of the site's colour tokens (none for Vinted's teal)
         String sc = Schemes.IDS[scheme(this)];
-        coreCss = readAsset("inject.css") + (sc.equals("vinted") ? "" : "\n" + readAsset("themes/" + sc + ".css"));
+        coreCss = readAsset("inject.css") + (sc.equals("vinted") ? "" : "\n" + readAsset("themes/" + sc + ".css"))
+                + (oled ? "\n" + readAsset("themes/oled.css") : "");
         updateInjectJs();
         for (String line : readAsset("blocklist.txt").split("\n")) {
             line = line.trim();
@@ -333,6 +351,7 @@ public class MainActivity extends Activity {
                         + ",protects:" + jsString(getString(R.string.it_protects))
                         + ",titles:" + settingsTitles() + "}")
                 .replace("__DARK__", dark ? "true" : "false")
+                .replace("__OLED__", oled ? "true" : "false")
                 .replace("__CONSENT__", prefs.getBoolean("reject_consent", true) ? "true" : "false")
                 .replace("__PRELOAD__", prefs.getBoolean("preload", true) ? "true" : "false")
                 .replace("__SWIPE__", prefs.getBoolean("tab_swipe", false) ? "true" : "false")
@@ -387,7 +406,7 @@ public class MainActivity extends Activity {
     View buildNav() {
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setBackgroundColor(getColor(R.color.bar_bg));
+        nav.setBackgroundColor(col(R.color.bar_bg));
         nav.setClickable(true);
         TypedValue ripple = new TypedValue();
         getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true);
@@ -1130,7 +1149,7 @@ public class MainActivity extends Activity {
 
     WebView makeWeb() {
         final WebView web = new WebView(this);
-        web.setBackgroundColor(getColor(R.color.page_bg));
+        web.setBackgroundColor(col(R.color.page_bg));
         // Hidden until the page is styled, so the unstyled site never flashes
         web.setAlpha(0f);
         WebSettings s = web.getSettings();
@@ -1399,7 +1418,7 @@ public class MainActivity extends Activity {
         Bundle extras = new Bundle();
         extras.putBinder("android.support.customtabs.extra.SESSION", null);
         it.putExtras(extras);
-        it.putExtra("android.support.customtabs.extra.TOOLBAR_COLOR", getColor(R.color.bar_bg));
+        it.putExtra("android.support.customtabs.extra.TOOLBAR_COLOR", col(R.color.bar_bg));
         try { startActivity(it); } catch (ActivityNotFoundException e) { toast(R.string.no_app); }
     }
 
@@ -1498,7 +1517,7 @@ public class MainActivity extends Activity {
             }
             ui.removeCallbacks(readCounts);
             ui.postDelayed(readCounts, 3000);
-            CookieManager.getInstance().flush();
+            COOKIE_FLUSH.execute(flushCookies); // it writes to disk: not on the UI thread
         }
 
         @Override
@@ -1979,6 +1998,10 @@ public class MainActivity extends Activity {
 
     /** Status and navigation bar icons as the theme sets them (light bars get dark icons). */
     void applySystemBars() {
+        if (oled) {
+            getWindow().setStatusBarColor(Color.BLACK);
+            getWindow().setNavigationBarColor(Color.BLACK);
+        }
         int f = 0;
         if (getResources().getBoolean(R.bool.light_bars))
             f = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
@@ -1990,7 +2013,18 @@ public class MainActivity extends Activity {
     }
 
     String hex(int colorRes) {
-        return String.format(Locale.ROOT, "#%06X", getColor(colorRes) & 0xFFFFFF);
+        return String.format(Locale.ROOT, "#%06X", col(colorRes) & 0xFFFFFF);
+    }
+
+    /** A native colour; with OLED black the dark grey surfaces become black (lines stay visible). */
+    int col(int colorRes) {
+        if (oled) {
+            if (colorRes == R.color.page_bg || colorRes == R.color.bar_bg) return Color.BLACK;
+            if (colorRes == R.color.gap) return 0xFF0C0C0C;
+            if (colorRes == R.color.field || colorRes == R.color.skeleton) return 0xFF1C1C1C;
+            if (colorRes == R.color.divider) return 0xFF262626;
+        }
+        return getColor(colorRes);
     }
 
     int dp(int v) {

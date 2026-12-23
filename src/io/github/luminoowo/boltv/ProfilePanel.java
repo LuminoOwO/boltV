@@ -76,7 +76,7 @@ final class ProfilePanel implements Panel {
         text = a.getColor(R.color.text);
         muted = a.getColor(R.color.nav_inactive);
         view = new ScrollView(a);
-        view.setBackgroundColor(a.getColor(R.color.page_bg));
+        view.setBackgroundColor(a.col(R.color.page_bg));
         view.setVisibility(View.GONE);
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -94,7 +94,7 @@ final class ProfilePanel implements Panel {
         card.setPadding(a.dp(16), a.dp(12), a.dp(16), a.dp(12));
         GradientDrawable stroke = new GradientDrawable();
         stroke.setCornerRadius(a.dp(8));
-        stroke.setStroke(a.dp(1), a.getColor(R.color.divider));
+        stroke.setStroke(a.dp(1), a.col(R.color.divider));
         card.setBackground(stroke);
         avatar = new ImageView(a);
         avatar.setImageResource(R.drawable.ic_profile_on);
@@ -102,7 +102,7 @@ final class ProfilePanel implements Panel {
         avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
         GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(a.getColor(R.color.gap));
+        circle.setColor(a.col(R.color.gap));
         avatar.setBackground(circle);
         avatar.setPadding(a.dp(8), a.dp(8), a.dp(8), a.dp(8));
         avatar.setOutlineProvider(new ViewOutlineProvider() {
@@ -133,7 +133,7 @@ final class ProfilePanel implements Panel {
         for (final Object[] r : ROWS) {
             if (r[0] == null) {
                 View gap = new View(a);
-                gap.setBackgroundColor(a.getColor(R.color.gap));
+                gap.setBackgroundColor(a.col(R.color.gap));
                 col.addView(gap, new LinearLayout.LayoutParams(-1, a.dp(16)));
                 first = true;
                 continue;
@@ -141,7 +141,7 @@ final class ProfilePanel implements Panel {
             if ("/impressum".equals(r[2]) && !LEGAL.contains(a.market)) continue;
             if (!first) {
                 View line = new View(a);
-                line.setBackgroundColor(a.getColor(R.color.divider));
+                line.setBackgroundColor(a.col(R.color.divider));
                 col.addView(line, new LinearLayout.LayoutParams(-1, 1));
             }
             first = false;
@@ -149,7 +149,7 @@ final class ProfilePanel implements Panel {
         }
         LinearLayout foot = new LinearLayout(a);
         foot.setOrientation(LinearLayout.VERTICAL);
-        foot.setBackgroundColor(a.getColor(R.color.gap));
+        foot.setBackgroundColor(a.col(R.color.gap));
         foot.setPadding(0, a.dp(12), 0, a.dp(24));
         for (final Object[] f : FOOTER) {
             TextView l = label(a.getString((Integer) f[0]), 13, muted);
@@ -204,7 +204,7 @@ final class ProfilePanel implements Panel {
             vl.rightMargin = a.dp(4);
             r.addView(v, vl);
             values.put(path, v);
-            TextView b = label("", 12, a.getColor(R.color.page_bg));
+            TextView b = label("", 12, a.col(R.color.page_bg));
             Ui.font(b, Ui.MEDIUM);
             GradientDrawable pill = new GradientDrawable();
             pill.setCornerRadius(a.dp(12));

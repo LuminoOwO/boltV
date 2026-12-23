@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.15.0 (2026-12-23)
+- **OLED black** (boltV settings → Appearance, off by default): in dark mode, black instead of
+  dark grey on the site's pages, boltV's own screens (Browse, Profile, Search, Settings, loading
+  outlines) and the system bars. Bands between sections stay a shade lighter and lines stay
+  visible; the colour scheme's accent is unchanged. Idea and first version by Moritz Nickel (#1).
+- Cookies are written to storage after a page load off the UI thread (#1).
+- Build: the version file may have Windows line endings; `COMMITS` can be set from outside (#1).
+
 ## 1.14.0 (2026-12-23)
 New built-in mod **Animations** (on), every animation with its own switch:
 - **Loading outlines:** instead of a blank page while a page loads (the app's start too), its

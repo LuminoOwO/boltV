@@ -64,6 +64,8 @@ Updates only install over a build signed with that key.
   Amber, Gold, Ice, Electric blue, Violet, Pearl and Silver. Each replaces the site's teal with the
   same contrast; the app icon follows the scheme ("Icon matches colours", on by default)
 - **Dark mode** On, Off or System setting, through the site's own dark theme
+- **OLED black** (off by default): in dark mode, black surfaces instead of dark grey, on the site
+  and boltV's own screens
 - The official app's look: the Inter typeface, its toggles, radio buttons, rows and group bands
 - No white flash: the page stays hidden until the app styling is applied
 - Photo upload from the camera or the gallery (multi-select), with no camera permission needed

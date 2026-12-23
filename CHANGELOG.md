@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.14.0 (2026-12-23)
+New built-in mod **Animations** (on), every animation with its own switch:
+- **Loading outlines:** instead of a blank page while a page loads (the app's start too), its
+  outline: where its photos, lines of text, fields and buttons were the last time that kind of page
+  was shown, with a **moving shine** over it (its own switch). Only where things are is kept, never
+  what they show; one outline per kind of page, 40 by default (settable, with a custom number),
+  deleted when outlines or the mod are turned off. Lists of items never seen yet get a plain grid.
+- **Photos fade in** when they arrive after the page shows, instead of popping up.
+- **Pages slide** in and out (as before, now with a switch), **tabs fade** in when switched, and
+  the tapped **tab icon bounces**.
+- **Press feedback:** items, buttons and chips shrink a little under the finger (a quick tap gets
+  a whole press too; a finger that scrolls presses nothing).
+- **Heart pop** when an item goes into your favourites.
+
+Fix: a page loading itself again (a reload, the pages reloading after a mod change) showed a blank
+page until it was built; the snapshot meant to stay on screen came out empty. Now the page's
+outline shows then.
+
 ## 1.13.1 (2026-12-23)
 - Item cover: its text follows the phone's font size setting as the page does. With a smaller (or
   larger) font size it was drawn at the standard size, so the words were bigger than on the page

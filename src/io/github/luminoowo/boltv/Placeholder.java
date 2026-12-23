@@ -29,7 +29,7 @@ final class Placeholder {
     final ImageView photo;
     /** The page as it last looked, while the same page loads again (the site moved on to a new document). */
     final ImageView still;
-    final Grid grid;
+    final Skeleton skel;
     final Card card;
     WebView forWeb;
     int token;
@@ -58,14 +58,14 @@ final class Placeholder {
         photo.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { if (photoUrl != null) a.viewer.showCover(photoUrl, photoBmp); }
         });
+        // the page's outline under everything else: the photo, the card's texts and a still go over it
+        skel = new Skeleton(a, a.getColor(R.color.skeleton), a.dark);
+        view.addView(skel, new FrameLayout.LayoutParams(-1, -1));
         view.addView(photo, new FrameLayout.LayoutParams(-1, -2));
         still = new ImageView(a);
         still.setScaleType(ImageView.ScaleType.FIT_START);
         still.setVisibility(View.GONE);
         view.addView(still, new FrameLayout.LayoutParams(-1, -1));
-        grid = new Grid(a, a.getColor(R.color.gap));
-        grid.setVisibility(View.GONE);
-        view.addView(grid, new FrameLayout.LayoutParams(-1, -1));
         card = new Card(a);
         card.setVisibility(View.GONE);
         view.addView(card, new FrameLayout.LayoutParams(-1, -1));
@@ -245,37 +245,6 @@ final class Placeholder {
         }
     }
 
-    /** The outline of a catalog page: search field, title, filter, two columns of cards. */
-    static final class Grid extends View {
-        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final RectF r = new RectF();
-        Grid(Context c, int color) { super(c); p.setColor(color); }
-
-        void box(Canvas c, float k, float x, float y, float w, float h, float rad) {
-            r.set(x * k, y * k, (x + w) * k, (y + h) * k);
-            c.drawRoundRect(r, rad * k, rad * k, p);
-        }
-
-        @Override protected void onDraw(Canvas c) {
-            // in the site's own CSS pixels at its 454 px wide layout, scaled to this view
-            float k = getWidth() / 454f, cw = 218, ch = 413;
-            box(c, k, 10, 10, 434, 40, 8);
-            box(c, k, 10, 88, 150, 24, 4);
-            float[] chips = {108, 60, 68, 96, 80};
-            for (int i = 0, x = 18; i < chips.length; x += chips[i++] + 8) box(c, k, x, 126, chips[i], 35, 17.5f);
-            box(c, k, 10, 192, 90, 14, 4);
-            for (int row = 0; 250 + row * ch < getHeight() / k; row++) {
-                for (int col = 0; col < 2; col++) {
-                    float x = 10 + col * cw, y = 250 + row * ch;
-                    box(c, k, x, y, 210, 315, 4);
-                    box(c, k, x, y + 327, 120, 12, 4);
-                    box(c, k, x, y + 347, 80, 12, 4);
-                    box(c, k, x, y + 371, 60, 14, 4);
-                }
-            }
-        }
-    }
-
     /** A list page (search results, a category) is loading in w: its outline until it is built. */
     void grid(WebView w) {
         if (a.built(w)) return;
@@ -320,8 +289,19 @@ final class Placeholder {
         slide = false;
         start(w, null, null);
         slide = true;
+        // WebView often draws nothing into a bitmap (it draws on the GPU): then the page's outline shows
+        if (blank(b)) { b.recycle(); return; }
         still.setImageBitmap(b);
         still.setVisibility(View.VISIBLE);
+    }
+
+    /** Whether a snapshot is one colour all over (a grid of points is enough to tell). */
+    static boolean blank(Bitmap b) {
+        int first = b.getPixel(0, 0);
+        for (int y = 0; y < 12; y++)
+            for (int x = 0; x < 12; x++)
+                if (b.getPixel((b.getWidth() - 1) * x / 11, (b.getHeight() - 1) * y / 11) != first) return false;
+        return true;
     }
 
     /** The item page in w is loading: the card's photo and texts until it is built. */
@@ -336,7 +316,17 @@ final class Placeholder {
         // a page prepared while the finger rested may be showing already: then only its build is awaited
         pageShown = w.getAlpha() >= 1f;
         pageBuilt = false;
-        grid.setVisibility(gridMode ? View.VISIBLE : View.GONE);
+        // the outline this kind of page had last time (Animations mod; a list never seen: a plain
+        // grid); not under a card
+        JSONObject mod = Animations.settings(a);
+        float[] cw = {448};
+        Skeleton.Shape[] sh = info != null || mod == null || !mod.optBoolean("outline", true) ? null : Skeleton.load(a, a.urlOf(w), cw);
+        if (sh == null && gridMode && info == null) {
+            sh = Skeleton.grid(454, a.content.getHeight() / (a.content.getWidth() / 454f));
+            cw[0] = 454;
+        }
+        skel.set(sh, cw[0], mod != null && mod.optBoolean("shine", true));
+        skel.setVisibility(sh != null ? View.VISIBLE : View.GONE);
         still.setVisibility(View.GONE);
         still.setImageDrawable(null);
         photo.setVisibility(url != null ? View.VISIBLE : View.GONE);
@@ -347,7 +337,7 @@ final class Placeholder {
         card.setVisibility(info != null ? View.VISIBLE : View.GONE);
         card.invalidate();
         final int my = ++token;
-        final boolean slideNow = slide;
+        final boolean slideNow = slide && Animations.on(a, "slide");
         photo.setImageDrawable(null);
         view.animate().cancel();
         // The photo is in the image cache (the card shows it): wait a moment for it, so the first frame
@@ -450,7 +440,8 @@ final class Placeholder {
     }
 
     void fade(final int my) {
-        view.animate().alpha(0f).setDuration(120).withEndAction(new Runnable() {
+        // the outline gives way a little slower than a photo: the page comes up through it
+        view.animate().alpha(0f).setDuration(skel.getVisibility() == View.VISIBLE && card.getVisibility() != View.VISIBLE ? 200 : 120).withEndAction(new Runnable() {
             @Override public void run() { if (my == token) hide(); }
         }).start();
     }
@@ -463,6 +454,7 @@ final class Placeholder {
         photo.setImageDrawable(null);
         still.setImageDrawable(null);
         still.setVisibility(View.GONE);
+        skel.set(null, 0, false);
         photoUrl = null;
         photoBmp = null;
     }

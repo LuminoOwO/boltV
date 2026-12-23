@@ -11,6 +11,7 @@
     <color name="text">#171C1C</color>
     <color name="field">#F2F3F3</color>
     <color name="gap">#F2F3F3</color>
+    <color name="skeleton">#ECEEEE</color>
     <color name="divider">#1F000000</color>
     <color name="icon_bg">#160F1C</color>
     <bool name="light_bars">true</bool>

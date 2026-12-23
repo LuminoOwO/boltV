@@ -474,6 +474,14 @@ public class MainActivity extends Activity {
 
     /** A tab tapped in the bottom bar. Tapping the open tab again goes back to its start. */
     void openTab(int i) {
+        // the tapped tab's icon gives a little bounce (Animations mod)
+        if (tabIcons[i] != null && Animations.on(this, "navicon")) {
+            View ic = tabIcons[i];
+            ic.animate().cancel();
+            ic.setScaleX(0.78f);
+            ic.setScaleY(0.78f);
+            ic.animate().scaleX(1f).scaleY(1f).setDuration(320).setInterpolator(new android.view.animation.OvershootInterpolator(3f)).start();
+        }
         placeholder.hide();
         search.hide();
         settings.close();
@@ -498,6 +506,14 @@ public class MainActivity extends Activity {
             profile.refreshUser();
         }
         refresh();
+        // the new tab fades in, rising a little (Animations mod)
+        if (Animations.on(this, "tabs")) {
+            content.animate().cancel();
+            content.setAlpha(0.35f);
+            content.setTranslationY(dp(6));
+            content.animate().alpha(1f).translationY(0).setDuration(170)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        }
     }
 
     /** Window y where the bottom bar starts (swipes on it don't count). */
@@ -671,9 +687,11 @@ public class MainActivity extends Activity {
         String path = Uri.parse(url).getPath();
         if (path != null && path.startsWith("/catalog")) placeholder.grid(l.web);
         else placeholder.cover(l.web); // an item card replaces it with its photo and texts (openCard)
-        l.web.setTranslationX(content.getWidth() * 0.25f);
         final WebView slid = l.web;
-        slid.animate().translationX(0).setDuration(180).withEndAction(new Runnable() {
+        // the page slides in from the side (Animations mod; else it is just there)
+        boolean anim = Animations.on(this, "slide");
+        l.web.setTranslationX(anim ? content.getWidth() * 0.25f : 0f);
+        slid.animate().translationX(0).setDuration(anim ? 180 : 0).withEndAction(new Runnable() {
             @Override public void run() { refresh(); }
         }).start();
         // if anything stops the slide halfway, the page would stay offset with the one under showing
@@ -789,6 +807,7 @@ public class MainActivity extends Activity {
         if (l.fromSettings) settings.reshow();
         if (l.web == null) { refresh(); return; }
         freeze(l.web); // the bottom bar may come back under it as it slides out
+        if (!Animations.on(this, "slide")) { destroy(l); refresh(); return; }
         l.web.animate().translationX(content.getWidth() * 0.25f).alpha(0f).setDuration(160).withEndAction(new Runnable() {
             @Override public void run() { destroy(l); }
         }).start();
@@ -903,6 +922,14 @@ public class MainActivity extends Activity {
     Layer layerOf(WebView v) {
         for (int k = 0; k < 5; k++) for (Layer l : stacks[k]) if (l.web == v) return l;
         return null;
+    }
+
+    /** The address of the page in v: the one it was opened at while its first load runs. */
+    String urlOf(WebView v) {
+        Layer l = layerOf(v);
+        String u = v.getUrl();
+        if (l != null && l.url != null && (!built(v) || u == null || !u.startsWith("http"))) return l.url;
+        return u;
     }
 
     /** The user signed in or out on page w: the other pages still show the old state, so reload them. */
@@ -1179,6 +1206,14 @@ public class MainActivity extends Activity {
         public void favDetails(String id, String json) {
             if (FavStore.on(MainActivity.this)) FavStore.get(MainActivity.this).details(id, json);
         }
+
+        /** The outline of the page as built (inject.js), for the next time this kind of page loads. */
+        @android.webkit.JavascriptInterface
+        public void outline(String url, String json) { Skeleton.save(MainActivity.this, url, json); }
+
+        /** Whether loading outlines are wanted (Animations mod): else the page isn't measured. */
+        @android.webkit.JavascriptInterface
+        public boolean outlineOn() { return Animations.on(MainActivity.this, "outline"); }
 
         /** Whether the connection is metered (mobile data), for "Only on Wi-Fi". */
         @android.webkit.JavascriptInterface

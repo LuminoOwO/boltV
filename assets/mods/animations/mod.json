@@ -1,0 +1,28 @@
+{
+  "name": "Animations",
+  "description": "Smooth touches all over: outlines of pages while they load, photos fading in, pages sliding, buttons that react to your finger. Each one can be turned off",
+  "enabled": true,
+  "settings": [
+    {"type": "section", "title": "While a page loads"},
+    {"type": "switch", "key": "outline", "title": "Loading outlines", "sub": "Where the page's photos, text and buttons will be, as it looked last time, instead of a blank page", "default": true},
+    {"type": "switch", "key": "shine", "title": "Moving shine", "sub": "A soft light passes over the outline while the page loads", "default": true},
+    {"type": "switch", "key": "photos", "title": "Photos fade in", "sub": "A photo that arrives after the page shows fades in instead of popping up", "default": true},
+    {"type": "section", "title": "Moving around"},
+    {"type": "switch", "key": "slide", "title": "Pages slide", "sub": "A page you open slides in from the side, and out again with Back", "default": true},
+    {"type": "switch", "key": "tabs", "title": "Tabs fade", "sub": "Switching tabs in the bottom bar fades the new one in", "default": true},
+    {"type": "switch", "key": "navicon", "title": "Tab icon bounce", "sub": "The icon of the tab you tap gives a little bounce", "default": true},
+    {"type": "section", "title": "Touch"},
+    {"type": "switch", "key": "press", "title": "Press feedback", "sub": "Items, buttons and chips shrink a little under your finger", "default": true},
+    {"type": "switch", "key": "heart", "title": "Heart pop", "sub": "The heart pops when you add an item to your favourites", "default": true},
+    {"type": "info", "text": "Loading outlines: each kind of page (Home, a search, an item, your inbox…) is measured once it has loaded, only where its photos, lines of text and buttons are, never what they show. The next time that kind of page loads, its outline is drawn from that. Turning outlines or the mod off deletes them."},
+    {"type": "section", "title": "Storage"},
+    {"type": "choice", "key": "pages", "title": "Outlines kept", "default": "40",
+     "info": "One per kind of page, about 5 KB each. When full, the one not seen for the longest goes.",
+     "options": [
+       {"value": "10", "title": "10 kinds of page"},
+       {"value": "40", "title": "40 kinds of page"},
+       {"value": "100", "title": "100 kinds of page"}
+     ],
+     "custom": {"unit": "pages", "min": 1, "max": 1000}}
+  ]
+}

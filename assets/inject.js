@@ -642,6 +642,78 @@
     }
     // one frame later: the mods' changes are painted by then
     requestAnimationFrame(function () { requestAnimationFrame(function () { app.built(t.buy ? JSON.stringify(t) : null); }); });
+    if (app.outlineOn && app.outlineOn()) setTimeout(outline, 1500);
+  }
+  // The Loading outlines mod: the page's first screen as shapes, for the app to draw the next time
+  // this kind of page loads (Skeleton.java): its photos, its lines of text (as long as they were), fields, buttons, dividers.
+  // Only where things are, nothing they say.
+  function outline() {
+    var W = innerWidth, H = innerHeight;
+    if (!W || !H || (d.scrollingElement || h).scrollTop > 4 || d.visibilityState === 'hidden') return;
+    var out = [], max = 400, rg = d.createRange();
+    var R = function (v) { return Math.round(v * 10) / 10; };
+    var seen = function (e) { return !e.checkVisibility || e.checkVisibility({ opacityProperty: true, visibilityProperty: true }); };
+    var solid = function (c) { var m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return false; var p = m[1].split(','); return p.length < 4 || parseFloat(p[3]) > 0.1; };
+    // the colour behind an element: its nearest ancestor's own (a box only counts if it stands out)
+    var behind = function (e) {
+      for (var p = e.parentElement; p; p = p.parentElement) { var c = getComputedStyle(p).backgroundColor; if (solid(c)) return c; }
+      return getComputedStyle(h).backgroundColor;
+    };
+    var add = function (t, x, y, w, hh, r) {
+      if (out.length >= max) return;
+      var x2 = Math.min(W, x + w), y2 = Math.min(H, y + hh);
+      x = Math.max(0, x); y = Math.max(0, y);
+      if (x2 - x < 2 || y2 - y < 1) return;
+      out.push([t, R(x), R(y), R(x2 - x), R(y2 - y), R(Math.min(r || 0, (y2 - y) / 2, (x2 - x) / 2))]);
+    };
+    var els = d.body.getElementsByTagName('*');
+    for (var i = 0; i < els.length && out.length < max; i++) {
+      var e = els[i], tg = e.tagName;
+      if (/^(SCRIPT|STYLE|NOSCRIPT|IFRAME|TEMPLATE|HEAD|BR)$/.test(tg)) continue;
+      var r = e.getBoundingClientRect();
+      if (r.width < 4 || r.height < 1 || r.bottom <= 0 || r.top >= H || r.right <= 0 || r.left >= W) continue;
+      if (e.closest('[aria-modal="true"], #onetrust-consent-sdk')) continue;
+      if (!seen(e)) continue;
+      var cs = getComputedStyle(e), rad = parseFloat(cs.borderTopLeftRadius) || 0;
+      if (tg === 'IMG' || tg === 'VIDEO' || tg === 'PICTURE' || (cs.backgroundImage.indexOf('url(') >= 0 && r.width > 24)) {
+        if (tg === 'PICTURE') continue; // its img counts
+        // a photo is cut to its box's corners: the box's, if it is no bigger
+        var pe = e.parentElement;
+        for (var n = 0; pe && n < 3; n++, pe = pe.parentElement) {
+          var pr = pe.getBoundingClientRect();
+          if (pr.width > r.width + 2 || pr.height > r.height + 2) break;
+          rad = Math.max(rad, parseFloat(getComputedStyle(pe).borderTopLeftRadius) || 0);
+        }
+        add('i', r.left, r.top, r.width, r.height, rad);
+        continue;
+      }
+      if (tg === 'svg' || tg === 'SVG') { if (r.width <= 48 && r.height <= 48) add('i', r.left, r.top, r.width, r.height, Math.min(r.width, r.height) * 0.3); continue; }
+      if (e.closest('svg')) continue;
+      var big = r.width > W * 0.95 && r.height > H * 0.4;
+      if (!big && r.height >= 16 && solid(cs.backgroundColor) && cs.backgroundColor !== behind(e)) { add('b', r.left, r.top, r.width, r.height, rad); continue; }
+      var bw = parseFloat(cs.borderTopWidth) || 0, bb = parseFloat(cs.borderBottomWidth) || 0;
+      if (!big && bw > 0 && solid(cs.borderTopColor) && parseFloat(cs.borderLeftWidth) > 0 && r.height >= 16) add('o', r.left, r.top, r.width, r.height, rad);
+      else if (bb > 0 && solid(cs.borderBottomColor) && r.width > W * 0.5) add('l', r.left, r.bottom - bb, r.width, bb, 0);
+    }
+    // lines of text: as wide as they were, a bar of about the letters' height
+    var tw = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT, null);
+    for (var tn = tw.nextNode(); tn && out.length < max; tn = tw.nextNode()) {
+      if (!/\S/.test(tn.data)) continue;
+      var pe2 = tn.parentElement;
+      if (!pe2 || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(pe2.tagName) || pe2.closest('[aria-modal="true"], #onetrust-consent-sdk')) continue;
+      var pr2 = pe2.getBoundingClientRect();
+      if (pr2.bottom <= 0 || pr2.top >= H || !seen(pe2)) continue;
+      var fs = parseFloat(getComputedStyle(pe2).fontSize) || 14;
+      rg.selectNodeContents(tn);
+      var rs = rg.getClientRects();
+      for (var j = 0; j < rs.length; j++) {
+        var q = rs[j];
+        if (q.width < 2 || q.bottom <= 0 || q.top >= H) continue;
+        var bh = Math.max(6, fs * 0.62), cy = q.top + q.height / 2;
+        add('t', q.left, cy - bh / 2, q.width, bh, bh / 2);
+      }
+    }
+    if (out.length) app.outline(location.href, JSON.stringify({ w: W, h: H, s: out }));
   }
   api.rerun();
 })();

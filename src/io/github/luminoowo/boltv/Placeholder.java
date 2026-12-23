@@ -85,6 +85,8 @@ final class Placeholder {
         final RectF r = new RectF();
         final float dp;
         float k;
+        /** The page's text zoom (the phone's font size setting): its text and lines are that much bigger. */
+        float zoom = 1f;
         final android.graphics.drawable.Drawable back, heart;
 
         Card(Context c) {
@@ -104,7 +106,7 @@ final class Placeholder {
         }
 
         void font(float size, int weight, int col) {
-            tp.setTextSize(size * k);
+            tp.setTextSize(size * zoom * k);
             tp.setTypeface(Ui.font(getContext(), weight));
             tp.setColor(col);
         }
@@ -119,7 +121,7 @@ final class Placeholder {
         float text(Canvas c, String s, float x, float y, float size, float lh, int weight, int col) {
             font(size, weight, col);
             Paint.FontMetrics fm = tp.getFontMetrics();
-            c.drawText(s, x * k, y * k + (lh * k - (fm.descent - fm.ascent)) / 2 - fm.ascent, tp);
+            c.drawText(s, x * k, y * k + (lh * zoom * k - (fm.descent - fm.ascent)) / 2 - fm.ascent, tp);
             return tp.measureText(s) / k;
         }
 
@@ -156,7 +158,7 @@ final class Placeholder {
             heart.setTint(hcol);
             heart.setBounds(Math.round((fx + 9) * k), Math.round((fy + 9) * k), Math.round((fx + 33) * k), Math.round((fy + 33) * k));
             heart.draw(c);
-            if (favs.length() > 0) text(c, favs, fx + 37, fy + 10, 16, 22, BODY, hcol);
+            if (favs.length() > 0) text(c, favs, fx + 37, fy + (42 - 22 * zoom) / 2, 16, 22, BODY, hcol);
             // the banner the last item page had under the photo (its room and colour; its words come with the page)
             float gap = (float) Math.max(0, Math.min(200, info.optDouble("gap", 0)));
             if (gap > 0) {
@@ -173,7 +175,7 @@ final class Placeholder {
             float y = photoH + gap + 16;
             font(16, Ui.MEDIUM, text);
             String title = info.optString("title");
-            float lh = 22 * k;
+            float lh = 22 * zoom * k;
             android.text.StaticLayout tl = android.text.StaticLayout.Builder.obtain(title, 0, title.length(), tp, (int) ((w - 32) * k))
                     .setMaxLines(4).setEllipsize(android.text.TextUtils.TruncateAt.END).setIncludePad(false)
                     .setLineSpacing(lh - tp.getFontSpacing(), 1f).build();
@@ -182,7 +184,7 @@ final class Placeholder {
             c.translate(16 * k, y * k + (lh - (fm.descent - fm.ascent)) / 2);
             tl.draw(c);
             c.restore();
-            y += 22 * tl.getLineCount();
+            y += 22 * zoom * tl.getLineCount();
             // "size · condition · brand": the parts 4 px either side of the dots, the brand a link
             java.util.List<String> parts = new java.util.ArrayList<String>();
             for (String part : info.optString("sub").split("\\s+·\\s+")) if (part.trim().length() > 0) parts.add(part.trim());
@@ -200,12 +202,12 @@ final class Placeholder {
                 tp.setUnderlineText(false);
             }
             // the prices: the item's own, small, then what you pay in the accent with "incl. fee"
-            y += 22 + 12;
+            y += 22 * zoom + 12;
             if (info.optString("price").length() > 0) text(c, info.optString("price"), 16, y, 14, 18, BODY, muted);
             String total = info.optString("total");
             if (total.length() > 0) {
-                float tw = text(c, total, 16, y + 18, 16, 22, BODY, accent);
-                if (info.optString("incl").length() > 0) text(c, info.optString("incl"), 16 + tw + 4, y + 20, 14, 18, BODY, accent);
+                float tw = text(c, total, 16, y + 18 * zoom, 16, 22, BODY, accent);
+                if (info.optString("incl").length() > 0) text(c, info.optString("incl"), 16 + tw + 4, y + 20 * zoom, 14, 18, BODY, accent);
             }
             // the buy buttons in their bar at the bottom, a faint line on top
             float top = h - 108;
@@ -222,8 +224,8 @@ final class Placeholder {
             p.setStyle(Paint.Style.FILL);
             r.set((24 + bw) * k, (top + 17) * k, (w - 16) * k, (top + 61) * k);
             c.drawRoundRect(r, 6 * k, 6 * k, p);
-            centred(c, info.optString("offer"), 16 + bw / 2, top + 28, accent);
-            centred(c, info.optString("buy"), 24 + bw + bw / 2, top + 28, bg);
+            centred(c, info.optString("offer"), 16 + bw / 2, top + 17 + (44 - 22 * zoom) / 2, accent);
+            centred(c, info.optString("buy"), 24 + bw + bw / 2, top + 17 + (44 - 22 * zoom) / 2, bg);
             // "Vinted protects every purchase", underlined, under the buttons (item-page mod)
             String pr = info.optString("protects");
             if (pr.length() > 0) {
@@ -231,7 +233,7 @@ final class Placeholder {
                 // the site's font is narrower at this size: as wide as the page had it
                 float tw = width(pr, 12, 400), want = (float) info.optDouble("protw", 0);
                 if (want > tw * 0.8f && want < tw * 1.1f) { tp.setTextScaleX(want / tw); tw = want; }
-                text(c, pr, w / 2 - tw / 2, top + 75, 12, 15, 400, accent);
+                text(c, pr, w / 2 - tw / 2, top + 77, 12, 15, 400, accent);
                 tp.setUnderlineText(false);
                 tp.setTextScaleX(1f);
             }
@@ -339,6 +341,7 @@ final class Placeholder {
         still.setImageDrawable(null);
         photo.setVisibility(url != null ? View.VISIBLE : View.GONE);
         card.info = info;
+        card.zoom = Math.max(50, Math.min(300, w.getSettings().getTextZoom())) / 100f;
         photoUrl = url;
         photoBmp = null;
         card.setVisibility(info != null ? View.VISIBLE : View.GONE);

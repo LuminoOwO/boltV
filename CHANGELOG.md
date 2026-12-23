@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.1 (2026-12-23)
+- Item cover: its text follows the phone's font size setting as the page does. With a smaller (or
+  larger) font size it was drawn at the standard size, so the words were bigger than on the page
+  and the lines further apart.
+
 ## 1.13.0 (2026-12-23)
 Opening an item looks the same from the first frame to the finished page:
 - The item's first screen, shown at once from the tapped card, is now drawn to the page's own

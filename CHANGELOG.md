@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.13.0 (2026-12-23)
+Opening an item looks the same from the first frame to the finished page:
+- The item's first screen, shown at once from the tapped card, is now drawn to the page's own
+  measurements: the same scale as the page (it was up to a fifth too big on some phones), the
+  title right under the photo, "size · condition · brand" with the brand as a link, the prices,
+  the favourites button with its count on the photo, the buy bar's colours and line. When the last
+  item page had the shipping-discount banner under the photo, its room is kept too.
+- The item page shows as soon as it is laid out, without waiting for the site to finish taking it
+  over: about half a second sooner. What it adds then (the price with shipping, the buyer
+  protection link) comes in at its own place; the room for it is kept, so nothing moves.
+- The tapped card's photo can be opened full screen at once, while the page loads. Once the page
+  is there, its full-size photos replace it in the viewer, and the others can be swiped to.
+- The card's photo stays in the page's photo until the full-size one has loaded, and once the first
+  photo is in, the others load at once instead of only when swiped to.
+- When the page on screen loads itself again (the site renewing a sign-in), its last look stays
+  on screen until the new one is built, instead of the site's grey placeholders.
+- Mods: docs/MODS.md says how to keep room on item pages (`boltv.settled`).
+
 ## 1.12.1 (2026-12-22)
 Fixes found by screen-recording every page:
 - A tab's first page (Sell, Inbox, ...) is covered until it is built too, as other pages already

@@ -12,3 +12,7 @@
 .boltv-real-tip { position: absolute; z-index: 5; left: 0; right: 0; bottom: 100%; margin-bottom: 4px;
   padding: 8px 10px; border-radius: 6px; font-size: 12px; font-style: normal; line-height: 16px;
   text-decoration: none; color: #fff; background: rgba(20, 20, 20, 0.95); }
+/* The item page's price with shipping comes once the site has taken the page over: its room is kept
+   until then (one line and the sum under it), so nothing below moves when it comes in */
+html[data-boltv-page="item"]:not([data-boltv-noreal]) [data-testid="item-sidebar-price-container"]:not(:has(> .boltv-real))::after {
+  content: ''; display: block; height: 55px; }

@@ -66,6 +66,9 @@ function itemPage() {
   var bp = prices(d.querySelector('[data-testid="item-price"]')), base = bp && bp.now;
   var total = parse((d.querySelector('[data-testid="total-combined-price"]') || {}).textContent);
   var shipEl = d.querySelector('[data-testid="item-shipping-banner-price"]');
+  // an item without shipping (or the site changed): the room kept for the line goes (mod.css)
+  var no = !!box && boltv.settled() && (!base || !shipEl);
+  if (no !== d.documentElement.hasAttribute('data-boltv-noreal')) d.documentElement.toggleAttribute('data-boltv-noreal', no);
   if (!box || !base || !shipEl || !boltv.ready(box)) return;
   var ship = parse(shipEl.textContent);
   var shipV = ship ? ship.v : 0; // no number: free shipping

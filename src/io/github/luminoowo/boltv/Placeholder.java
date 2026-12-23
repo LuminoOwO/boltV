@@ -27,10 +27,15 @@ final class Placeholder {
     final MainActivity a;
     final FrameLayout view;
     final ImageView photo;
+    /** The page as it last looked, while the same page loads again (the site moved on to a new document). */
+    final ImageView still;
     final Grid grid;
     final Card card;
     WebView forWeb;
     int token;
+    /** The tapped card's photo (address, and the picture once read), while the cover is for an item. */
+    String photoUrl;
+    Bitmap photoBmp;
     boolean gridMode;
     /** For the page under the cover: shown (styled), and built (the site took it over, mods ran). */
     boolean pageShown, pageBuilt;
@@ -49,7 +54,15 @@ final class Placeholder {
         };
         photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         photo.setBackgroundColor(a.getColor(R.color.gap));
+        // full screen at once, before the page is there (its own photos replace it once it is)
+        photo.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { if (photoUrl != null) a.viewer.showCover(photoUrl, photoBmp); }
+        });
         view.addView(photo, new FrameLayout.LayoutParams(-1, -2));
+        still = new ImageView(a);
+        still.setScaleType(ImageView.ScaleType.FIT_START);
+        still.setVisibility(View.GONE);
+        view.addView(still, new FrameLayout.LayoutParams(-1, -1));
         grid = new Grid(a, a.getColor(R.color.gap));
         grid.setVisibility(View.GONE);
         view.addView(grid, new FrameLayout.LayoutParams(-1, -1));
@@ -60,8 +73,10 @@ final class Placeholder {
 
     /**
      * The item page's first screen as the tapped card knows it, where the page will show it: Back and
-     * More over the photo, then title, size · condition · brand, the prices, and the buy buttons at the
-     * bottom. In the site's own CSS pixels (= dp) and colours (inject.js sends them along).
+     * More over the photo, the favourites button on it, then title, size · condition · brand, the
+     * prices, and the buy buttons at the bottom. Drawn in the page's own CSS pixels (the last item
+     * page sent its width, so the scale is the page's even with zoomed or wide pages), sizes and
+     * colours, as measured on the page: the same layout as an item without banners above the title.
      */
     static final class Card extends View {
         JSONObject info;
@@ -69,102 +84,162 @@ final class Placeholder {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF r = new RectF();
         final float dp;
-        final android.graphics.drawable.Drawable back;
+        float k;
+        final android.graphics.drawable.Drawable back, heart;
 
         Card(Context c) {
             super(c);
             dp = c.getResources().getDisplayMetrics().density;
+            k = dp;
             back = c.getDrawable(R.drawable.ic_back).mutate();
             back.setTint(Color.WHITE);
+            heart = c.getDrawable(R.drawable.ic_p_heart).mutate();
         }
 
         static int color(String css, int fallback) {
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)").matcher(css == null ? "" : css);
-            return m.find() ? Color.rgb(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3))) : fallback;
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?").matcher(css == null ? "" : css);
+            if (!m.find()) return fallback;
+            int al = m.group(4) == null ? 255 : Math.round(Float.parseFloat(m.group(4)) * 255);
+            return Color.argb(al, Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)));
         }
 
-        /** Draws text with its top at y (dp); returns its width in px. */
-        float text(Canvas c, String s, float x, float y, float size, int weight, int col) {
-            tp.setTextSize(size * dp);
+        void font(float size, int weight, int col) {
+            tp.setTextSize(size * k);
             tp.setTypeface(Ui.font(getContext(), weight));
             tp.setColor(col);
-            Paint.FontMetrics fm = tp.getFontMetrics();
-            float lh = size * 1.375f * dp; // the site's 16/22 and 14/18 lines, near enough
-            c.drawText(s, x * dp, y * dp + (lh - (fm.descent - fm.ascent)) / 2 - fm.ascent, tp);
-            return tp.measureText(s);
         }
+
+        /** Width of s in CSS px at this size and weight. */
+        float width(String s, float size, int weight) {
+            font(size, weight, 0);
+            return tp.measureText(s) / k;
+        }
+
+        /** Draws s in a line box lh high with its top at y, as the browser does; returns its width (CSS px). */
+        float text(Canvas c, String s, float x, float y, float size, float lh, int weight, int col) {
+            font(size, weight, col);
+            Paint.FontMetrics fm = tp.getFontMetrics();
+            c.drawText(s, x * k, y * k + (lh * k - (fm.descent - fm.ascent)) / 2 - fm.ascent, tp);
+            return tp.measureText(s) / k;
+        }
+
+        static final int BODY = 375; // the site's regular text weight
 
         @Override protected void onDraw(Canvas c) {
             if (info == null) return;
-            float w = getWidth() / dp, h = getHeight() / dp, photoH = w * 4 / 3;
+            double cssw = info.optDouble("cssw", 0);
+            k = cssw > 200 && cssw < 2000 ? (float) (getWidth() / cssw) : dp;
+            float w = getWidth() / k, h = getHeight() / k, photoH = w * 4 / 3;
             int text = color(info.optString("text"), Color.BLACK), muted = color(info.optString("muted"), Color.GRAY);
             int accent = color(info.optString("accent"), Color.MAGENTA), bg = color(info.optString("bg"), Color.WHITE);
             // Back and More over the photo (item-page mod: a 56 px bar, 48 px buttons 4 px in)
-            p.setShadowLayer(2 * dp, 0, 0, 0x73000000);
-            back.setBounds((int) (16 * dp), (int) (16 * dp), (int) (40 * dp), (int) (40 * dp));
+            p.setShadowLayer(2 * k, 0, 0, 0x73000000);
+            back.setBounds(Math.round(16 * k), Math.round(16 * k), Math.round(40 * k), Math.round(40 * k));
             back.draw(c);
             p.setColor(Color.WHITE);
-            for (int i = -1; i <= 1; i++) c.drawCircle((w - 28) * dp, (28 + i * 7) * dp, 1.75f * dp, p);
+            for (int i = -1; i <= 1; i++) c.drawCircle((w - 28) * k, (28 + i * 7) * k, 2 * k, p);
             p.clearShadowLayer();
-            // title (two lines at most), then "size · condition · brand" (the brand in the accent)
-            float y = photoH + 85;
-            tp.setTextSize(16 * dp);
-            tp.setTypeface(Ui.font(getContext(), Ui.MEDIUM));
-            tp.setColor(text);
+            // the favourites button on the photo, bottom right: heart and count in a round box
+            String favs = info.optString("favs");
+            float fw = 9 + 24 + 9 + (favs.length() > 0 ? 4 + width(favs, 16, BODY) : 0);
+            float fx = w - 16 - fw, fy = photoH - 58;
+            r.set(fx * k, fy * k, (fx + fw) * k, (fy + 42) * k);
+            p.setColor(color(info.optString("hbg"), bg));
+            c.drawRoundRect(r, 21 * k, 21 * k, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(k);
+            p.setColor(color(info.optString("hbd"), text));
+            r.inset(k / 2, k / 2);
+            c.drawRoundRect(r, 21 * k, 21 * k, p);
+            p.setStyle(Paint.Style.FILL);
+            int hcol = color(info.optString("hcol"), muted);
+            heart.setTint(hcol);
+            heart.setBounds(Math.round((fx + 9) * k), Math.round((fy + 9) * k), Math.round((fx + 33) * k), Math.round((fy + 33) * k));
+            heart.draw(c);
+            if (favs.length() > 0) text(c, favs, fx + 37, fy + 10, 16, 22, BODY, hcol);
+            // the banner the last item page had under the photo (its room and colour; its words come with the page)
+            float gap = (float) Math.max(0, Math.min(200, info.optDouble("gap", 0)));
+            if (gap > 0) {
+                // a card with round top corners
+                float rad = (float) Math.max(0, Math.min(24, info.optDouble("gaprad", 0)));
+                p.setColor(color(info.optString("gapbg"), bg));
+                c.save();
+                c.clipRect(0, photoH * k, w * k, (photoH + gap) * k);
+                r.set(0, photoH * k, w * k, (photoH + gap + rad) * k);
+                c.drawRoundRect(r, rad * k, rad * k, p);
+                c.restore();
+            }
+            // title (up to four lines), 16 px under the photo (or that banner)
+            float y = photoH + gap + 16;
+            font(16, Ui.MEDIUM, text);
             String title = info.optString("title");
-            android.text.StaticLayout tl = android.text.StaticLayout.Builder.obtain(title, 0, title.length(), tp, (int) ((w - 32) * dp))
-                    .setMaxLines(2).setEllipsize(android.text.TextUtils.TruncateAt.END)
-                    .setLineSpacing(22 * dp - tp.getFontSpacing(), 1f).build();
+            float lh = 22 * k;
+            android.text.StaticLayout tl = android.text.StaticLayout.Builder.obtain(title, 0, title.length(), tp, (int) ((w - 32) * k))
+                    .setMaxLines(4).setEllipsize(android.text.TextUtils.TruncateAt.END).setIncludePad(false)
+                    .setLineSpacing(lh - tp.getFontSpacing(), 1f).build();
+            Paint.FontMetrics fm = tp.getFontMetrics();
             c.save();
-            c.translate(16 * dp, y * dp + (22 * dp - tp.getFontSpacing()) / 2);
+            c.translate(16 * k, y * k + (lh - (fm.descent - fm.ascent)) / 2);
             tl.draw(c);
             c.restore();
             y += 22 * tl.getLineCount();
-            String sub = info.optString("sub"), brand = info.optString("brand");
+            // "size · condition · brand": the parts 4 px either side of the dots, the brand a link
+            java.util.List<String> parts = new java.util.ArrayList<String>();
+            for (String part : info.optString("sub").split("\\s+·\\s+")) if (part.trim().length() > 0) parts.add(part.trim());
+            String brand = info.optString("brand");
             float x = 16;
-            if (sub.length() > 0) x += text(c, sub + (brand.length() > 0 ? " · " : ""), x, y, 16, Ui.REGULAR, muted) / dp;
-            if (brand.length() > 0) text(c, brand, x, y, 16, Ui.REGULAR, accent);
-            // prices: the item's price small, what you pay below it in the accent
+            for (int i = 0; i < parts.size(); i++) {
+                if (i > 0) x += 4 + text(c, "·", x + 4, y, 16, 22, BODY, muted) + 4;
+                x += text(c, parts.get(i), x, y, 16, 22, BODY, muted);
+            }
+            // without a brand the card shows the title there (games): that isn't one
+            if (brand.length() > 0 && !parts.contains(brand) && !brand.trim().equalsIgnoreCase(title.trim())) {
+                if (!parts.isEmpty()) x += 4 + text(c, "·", x + 4, y, 16, 22, BODY, muted) + 4;
+                tp.setUnderlineText(true);
+                text(c, brand, x, y, 16, 22, BODY, accent);
+                tp.setUnderlineText(false);
+            }
+            // the prices: the item's own, small, then what you pay in the accent with "incl. fee"
             y += 22 + 12;
-            if (info.optString("price").length() > 0) text(c, info.optString("price"), 16, y, 14, Ui.REGULAR, muted);
+            if (info.optString("price").length() > 0) text(c, info.optString("price"), 16, y, 14, 18, BODY, muted);
             String total = info.optString("total");
             if (total.length() > 0) {
-                float tw = text(c, total, 16, y + 18, 16, Ui.REGULAR, accent) / dp;
-                if (info.optString("incl").length() > 0) text(c, info.optString("incl"), 16 + tw + 6, y + 20, 14, Ui.REGULAR, accent);
+                float tw = text(c, total, 16, y + 18, 16, 22, BODY, accent);
+                if (info.optString("incl").length() > 0) text(c, info.optString("incl"), 16 + tw + 4, y + 20, 14, 18, BODY, accent);
             }
-            // the buy buttons in their bar at the bottom
+            // the buy buttons in their bar at the bottom, a faint line on top
             float top = h - 108;
-            p.setColor(bg);
-            c.drawRect(0, top * dp, w * dp, h * dp, p);
+            p.setColor(color(info.optString("barbg"), bg));
+            c.drawRect(0, top * k, w * k, h * k, p);
+            p.setColor(color(info.optString("barline"), 0x14808080));
+            c.drawRect(0, top * k, w * k, top * k + Math.max(1f, k), p);
             float bw = (w - 40) / 2;
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(dp);
+            p.setStrokeWidth(k);
             p.setColor(accent);
-            r.set(16.5f * dp, (top + 17.5f) * dp, (16 + bw - .5f) * dp, (top + 60.5f) * dp);
-            c.drawRoundRect(r, 6 * dp, 6 * dp, p);
+            r.set(16.5f * k, (top + 17.5f) * k, (16 + bw - .5f) * k, (top + 60.5f) * k);
+            c.drawRoundRect(r, 6 * k, 6 * k, p);
             p.setStyle(Paint.Style.FILL);
-            r.set((24 + bw) * dp, (top + 17) * dp, (w - 16) * dp, (top + 61) * dp);
-            c.drawRoundRect(r, 6 * dp, 6 * dp, p);
+            r.set((24 + bw) * k, (top + 17) * k, (w - 16) * k, (top + 61) * k);
+            c.drawRoundRect(r, 6 * k, 6 * k, p);
             centred(c, info.optString("offer"), 16 + bw / 2, top + 28, accent);
             centred(c, info.optString("buy"), 24 + bw + bw / 2, top + 28, bg);
             // "Vinted protects every purchase", underlined, under the buttons (item-page mod)
             String pr = info.optString("protects");
             if (pr.length() > 0) {
                 tp.setUnderlineText(true);
-                tp.setTextSize(12 * dp);
-                tp.setTypeface(Ui.font(getContext(), Ui.REGULAR));
-                float tw = tp.measureText(pr) / dp;
-                text(c, pr, w / 2 - tw / 2, top + 72, 12, Ui.REGULAR, accent);
+                // the site's font is narrower at this size: as wide as the page had it
+                float tw = width(pr, 12, 400), want = (float) info.optDouble("protw", 0);
+                if (want > tw * 0.8f && want < tw * 1.1f) { tp.setTextScaleX(want / tw); tw = want; }
+                text(c, pr, w / 2 - tw / 2, top + 75, 12, 15, 400, accent);
                 tp.setUnderlineText(false);
+                tp.setTextScaleX(1f);
             }
         }
 
         void centred(Canvas c, String s, float cx, float y, int col) {
             if (s.length() == 0) return;
-            tp.setTextSize(16 * dp);
-            tp.setTypeface(Ui.font(getContext(), Ui.MEDIUM));
-            float tw = tp.measureText(s) / dp;
-            text(c, s, cx - tw / 2, y, 16, Ui.MEDIUM, col);
+            text(c, s, cx - width(s, 16, Ui.MEDIUM) / 2, y, 16, 22, Ui.MEDIUM, col);
         }
     }
 
@@ -224,6 +299,29 @@ final class Placeholder {
 
     boolean slide = true;
 
+    /**
+     * The page shown in w starts loading a new document (the site went on to the same page again, a
+     * sign-in renewed): its last look stays on screen, still, until the new one is built.
+     */
+    void freeze(WebView w) {
+        if (w == forWeb || w.getWidth() == 0 || w.getHeight() == 0) return;
+        Bitmap b;
+        try {
+            b = Bitmap.createBitmap(w.getWidth(), w.getHeight(), Bitmap.Config.RGB_565);
+            Canvas c = new Canvas(b);
+            c.translate(-w.getScrollX(), -w.getScrollY());
+            w.draw(c);
+        } catch (Throwable e) {
+            return;
+        }
+        gridMode = false;
+        slide = false;
+        start(w, null, null);
+        slide = true;
+        still.setImageBitmap(b);
+        still.setVisibility(View.VISIBLE);
+    }
+
     /** The item page in w is loading: the card's photo and texts until it is built. */
     void show(WebView w, final String url, JSONObject info) {
         if (a.built(w)) return; // already built (it was prepared while the finger rested)
@@ -237,8 +335,12 @@ final class Placeholder {
         pageShown = w.getAlpha() >= 1f;
         pageBuilt = false;
         grid.setVisibility(gridMode ? View.VISIBLE : View.GONE);
+        still.setVisibility(View.GONE);
+        still.setImageDrawable(null);
         photo.setVisibility(url != null ? View.VISIBLE : View.GONE);
         card.info = info;
+        photoUrl = url;
+        photoBmp = null;
         card.setVisibility(info != null ? View.VISIBLE : View.GONE);
         card.invalidate();
         final int my = ++token;
@@ -277,7 +379,7 @@ final class Placeholder {
                 a.ui.post(new Runnable() {
                     @Override public void run() {
                         if (my != token) return;
-                        if (bmp != null) photo.setImageBitmap(bmp);
+                        if (bmp != null) { photo.setImageBitmap(bmp); photoBmp = bmp; }
                         a.ui.removeCallbacks(start);
                         start.run();
                     }
@@ -296,6 +398,15 @@ final class Placeholder {
 
     /** The site has taken the page in w over and the mods have run on it (inject.js). */
     void built(WebView w) {
+        // the photos were opened full screen from the cover: the page's own, all of them, take over
+        if (a.viewer.fromCover && w == a.visibleWeb()) {
+            final String from = w.getUrl();
+            w.evaluateJavascript("window.boltv&&boltv.photoList?boltv.photoList():'[]'", new android.webkit.ValueCallback<String>() {
+                @Override public void onReceiveValue(String v) {
+                    try { a.viewer.more(new org.json.JSONTokener(v).nextValue().toString(), from); } catch (Exception ignored) { }
+                }
+            });
+        }
         if (w != forWeb) return;
         pageBuilt = true;
         maybeFade();
@@ -313,13 +424,17 @@ final class Placeholder {
         WebView w = forWeb;
         forWeb = null;
         if (view.getVisibility() != View.VISIBLE) { hide(); return; } // the page came first: not needed
-        if (photo.getVisibility() == View.VISIBLE) waitForPhoto(w, token, 0);
+        if (photo.getVisibility() == View.VISIBLE) {
+            // the card's photo goes under the page's own while that loads: the page can show at once
+            if (photoUrl != null) w.evaluateJavascript("window.boltv&&boltv.thumb&&boltv.thumb(" + JSONObject.quote(photoUrl) + ")", null);
+            waitForPhoto(w, token, 0);
+        }
         else fade(token);
     }
 
     /** 1 once the page's first photo has loaded and sits where the placeholder shows it (top, full width). */
     static final String PHOTO_JS = "(function(){var i=[].find.call(document.images,function(i){var r=i.getBoundingClientRect();"
-            + "return Math.abs(r.top)<4&&r.width>innerWidth*.9});return i&&i.complete&&i.naturalWidth>0?1:0})()";
+            + "return Math.abs(r.top)<4&&r.width>innerWidth*.9});return i&&(i.complete&&i.naturalWidth>0||i.__boltvThumb)?1:0})()";
 
     void waitForPhoto(final WebView w, final int my, final int n) {
         w.evaluateJavascript(PHOTO_JS, new android.webkit.ValueCallback<String>() {
@@ -343,5 +458,9 @@ final class Placeholder {
         view.animate().cancel();
         view.setVisibility(View.GONE);
         photo.setImageDrawable(null);
+        still.setImageDrawable(null);
+        still.setVisibility(View.GONE);
+        photoUrl = null;
+        photoBmp = null;
     }
 }

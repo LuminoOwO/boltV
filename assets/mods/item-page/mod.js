@@ -119,6 +119,8 @@ function protects() {
   var row = q('[data-testid="item-sticky-buttons"]'),
     link = q('[data-testid="buyer-protection-information-block"] a, [data-testid="buyer-protection-information-block"] button');
   var mine = row && q('.boltv-protects', row);
+  var no = !!row && !link && boltv.settled(); // then the room kept for the link goes (mod.css)
+  if (no !== d.documentElement.hasAttribute('data-boltv-noprotects')) d.documentElement.toggleAttribute('data-boltv-noprotects', no);
   if (!row || !link) { if (mine) mine.remove(); return; }
   if (mine || !boltv.ready(row)) return;
   mine = el('button', 'boltv-protects'); mine.type = 'button';
@@ -173,11 +175,22 @@ function photos() {
   }
 }
 
+// The first photo comes first; once it is in, the others load at once (not only when swiped to)
+function eager() {
+  var c = q('[class*="item-photos__container"]'), imgs = c ? c.querySelectorAll('img') : [], first = imgs[0];
+  if (!first) return;
+  if (!(first.complete && first.naturalWidth)) {
+    if (!first.__boltvEager) { first.__boltvEager = 1; first.addEventListener('load', eager, { once: true }); }
+    return;
+  }
+  for (var i = 1; i < imgs.length; i++) if (imgs[i].loading === 'lazy') imgs[i].loading = 'eager';
+}
+
 function run() {
   d.documentElement.style.setProperty('--boltv-desc', JSON.stringify(T.description || 'Description'));
   bar();
   if (boltv.page !== 'item') return;
-  photos(); dots(); ask(); tabs(); protects();
+  eager(); photos(); dots(); ask(); tabs(); protects();
 }
 window.__boltvItemPage = run;
 run();

@@ -1195,7 +1195,14 @@ public class MainActivity extends Activity {
         public void built(final String itemTexts) {
             ui.post(new Runnable() {
                 @Override public void run() {
-                    if (itemTexts != null) prefs.edit().putString("item_texts", itemTexts).apply();
+                    // the item page tells as soon as it shows, before every mod is in: words it
+                    // doesn't have yet (the protection link) stay as the last page had them
+                    if (itemTexts != null) try {
+                        JSONObject now = new JSONObject(itemTexts), kept = new JSONObject(prefs.getString("item_texts", "{}"));
+                        java.util.Iterator<String> ks = kept.keys();
+                        while (ks.hasNext()) { String k = ks.next(); if (now.optString(k).length() == 0) now.put(k, kept.get(k)); }
+                        prefs.edit().putString("item_texts", now.toString()).apply();
+                    } catch (Exception ignored) { }
                     if (BuildConfig.DEBUG) Log.d(TAG, "built: " + owner.getUrl() + " " + itemTexts);
                     builtWebs.put(owner, Boolean.TRUE);
                     placeholder.built(owner);
@@ -1218,11 +1225,12 @@ public class MainActivity extends Activity {
                     // the item page's own words and colours, kept from the last one in the same mode
                     if (card != null) try {
                         JSONObject kept = new JSONObject(prefs.getString("item_texts", "{}"));
-                        for (String k : new String[]{"offer", "buy", "incl", "protects"})
+                        for (String k : new String[]{"offer", "buy", "incl", "protects", "cssw", "gap", "gaprad", "protw"})
                             if (card.optString(k).length() == 0) card.put(k, kept.optString(k));
                         if (kept.optBoolean("dark") == card.optBoolean("dark")) {
                             if (kept.has("title")) card.put("text", kept.getString("title"));
                             if (kept.has("muted")) card.put("muted", kept.getString("muted"));
+                            for (String k : new String[]{"hbg", "hbd", "hcol", "barline", "barbg", "gapbg"}) if (kept.has(k)) card.put(k, kept.getString(k));
                         }
                     } catch (Exception ignored) { }
                     if (t != null && t.web != null && t.web != owner) placeholder.show(t.web, photo, card);
@@ -1413,6 +1421,8 @@ public class MainActivity extends Activity {
 
         @Override
         public void onPageStarted(WebView v, String url, Bitmap favicon) {
+            // the page on screen goes to a new document of its own (not a tap: those are covered already)
+            if (built(v) && v == visibleWeb() && v.getAlpha() >= 1f && isVinted(Uri.parse(url))) placeholder.freeze(v);
             builtWebs.remove(v); // a new document: not built yet
             if (v == visibleWeb()) progress.setVisibility(View.VISIBLE);
         }

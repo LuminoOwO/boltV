@@ -167,3 +167,6 @@ html[data-boltv-page="item"] [data-testid="item-sticky-buttons"]:has(.boltv-prot
 html[data-boltv-page="item"] [data-testid="item-sticky-buttons"]:has(.boltv-protects) > button:not(.boltv-protects) { width: auto !important; margin: 0 !important; }
 .boltv-protects { grid-column: 1 / -1; text-align: center; font-size: 12px; margin-top: 6px; color: rgb(var(--primary-default));
   text-decoration: underline; background: none; border: 0; padding: 2px 0 0; }
+/* Until the link is in (once the site has taken the page over), its room is kept: the bar doesn't grow */
+html[data-boltv-page="item"]:not([data-boltv-noprotects]) [data-testid="item-sticky-buttons"]:not(:has(> .boltv-protects)) {
+  padding-bottom: 47px !important; }

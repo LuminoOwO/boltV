@@ -228,6 +228,7 @@
         total: q('[data-testid="total-combined-price"]'),
         text: getComputedStyle(d.body).color, muted: col('[data-testid$="--description-subtitle"]'),
         accent: col('[data-testid="total-combined-price"]'), bg: getComputedStyle(d.body).backgroundColor,
+        favs: q('[data-testid="favourite-count-text"]'),
         dark: !!window.boltv.dark
       };
     };
@@ -514,6 +515,28 @@
     };
   }
   api.page = page;
+  // The item page's photos, for the viewer (inject.js's tap on a photo; the app, after the cover)
+  api.photoList = function () {
+    var l = [];
+    [].forEach.call(d.querySelectorAll('[class*="item-photos"] img[data-testid^="item-photo-"]'), function (i) {
+      var s = i.currentSrc || i.src;
+      if (s && l.indexOf(s) < 0) l.push(s);
+    });
+    return JSON.stringify(l);
+  };
+  // The tapped card's photo under the item page's first one while that loads (the app, from its cover)
+  api.thumb = function (url) {
+    var i = [].find.call(d.images, function (i) { var r = i.getBoundingClientRect(); return Math.abs(r.top) < 4 && r.width > innerWidth * 0.9; });
+    if (!i || (i.complete && i.naturalWidth) || !/^https:\/\/[^/]*vinted\.net\//.test(url)) return;
+    var pre = new Image();
+    pre.onload = function () {
+      if (i.complete && i.naturalWidth) return;
+      i.style.background = 'url("' + url.replace(/["\\]/g, '') + '") center / cover no-repeat';
+      i.__boltvThumb = 1;
+      i.addEventListener('load', function () { i.style.background = ''; }, { once: true });
+    };
+    pre.src = url;
+  };
   api.dark = __DARK__;
   api.texts = __TEXTS__;
 
@@ -539,6 +562,21 @@
   };
   // Tells the app once the site has taken this page over and every mod could do its part: until
   // then the app covers it (Placeholder.java), so the page shows up finished and never half built.
+  // The item page is laid out as it will stay: title and buy buttons in place, the photo at its
+  // size, none of the site's grey placeholders on screen (the server's page is partly those)
+  function itemShown() {
+    var t = d.querySelector('[data-testid="item-page-summary-plugin"] h1'), b = d.querySelector('[data-testid="item-sticky-buttons"]'),
+      p = d.querySelector('[class*="item-photos__container"]');
+    if (!t || !b || !p) return false;
+    var tr = t.getBoundingClientRect(), pr = p.getBoundingClientRect();
+    if (!tr.height || tr.top < pr.bottom || !b.getBoundingClientRect().height || pr.height < innerWidth) return false;
+    var l = d.querySelectorAll('.react-loading-skeleton, [data-testid$="-skeleton"], [class*="web_ui__Loader__loader"]');
+    for (var i = 0; i < l.length; i++) {
+      var r = l[i].getBoundingClientRect();
+      if (r.width && r.height && r.bottom > 0 && r.top < innerHeight) return false;
+    }
+    return true;
+  }
   function built() {
     if (api.builtSent || !app || !app.built) return;
     // the page also has to hold still for a moment: the site swaps parts after taking over (a
@@ -566,7 +604,11 @@
         mo.observe(d.documentElement, { childList: true, subtree: true, characterData: true });
       }
     }
-    if (!api.settled() || Date.now() - api.quietSince < 200) return setTimeout(built, 100);
+    // An item page the server drew is shown at once, before the site takes it over: it is the page
+    // itself, text in place; what comes after (the price with shipping, the protection link) has its
+    // room kept, and the cover's photo stays in its place until the page's own has loaded.
+    var item = page === 'item' && d.readyState !== 'loading' && itemShown();
+    if (!item && (!api.settled() || Date.now() - api.quietSince < 200)) return setTimeout(built, 100);
     api.builtSent = true;
     api.builtAt = Math.round(performance.now()); // for measuring
     // the item page's own words for the buttons and the fee, for the cover of the next item opened
@@ -581,6 +623,22 @@
         return !e.children.length && e.textContent.trim() && !e.closest('a, button, h1');
       });
       if (sub) t.muted = getComputedStyle(sub).color;
+      t.cssw = innerWidth;
+      // a banner between photo and title (shipping discounts: then on most items) keeps its room on the next cover
+      var ph = d.querySelector('[class*="item-photos__container"]'), sm = d.querySelector('[data-testid="item-page-summary-plugin"]'),
+        bn = d.querySelector('[data-testid="shipping-discount-banner"]');
+      // (other blocks there, as electronics have, are this item's own: then the last plain item's room stays)
+      if (ph && sm) {
+        var pb = ph.getBoundingClientRect().bottom, st = sm.getBoundingClientRect().top, br = bn && bn.getBoundingClientRect();
+        if (Math.abs(st - pb) < 2) t.gap = '0';
+        else if (br && Math.abs(br.top - pb) < 2 && Math.abs(st - br.bottom) < 2) { t.gap = String(Math.round(br.height)); t.gapbg = getComputedStyle(bn).backgroundColor; t.gaprad = String(parseFloat(getComputedStyle(bn).borderTopLeftRadius) || 0); }
+      }
+      var fav = d.querySelector('[class*="item-photos__container"] [data-testid="favourite-button"]');
+      if (fav) { var fc = getComputedStyle(fav); t.hbg = fc.backgroundColor; t.hbd = fc.borderTopColor; t.hcol = fc.color; }
+      var bar = d.querySelector('[data-testid="item-sticky-buttons"]');
+      if (bar) { t.barline = getComputedStyle(bar).borderTopColor; t.barbg = getComputedStyle(bar).backgroundColor; }
+      var pl = d.querySelector('.boltv-protects');
+      if (pl) { var rg = d.createRange(); rg.selectNodeContents(pl); t.protw = String(Math.round(rg.getBoundingClientRect().width * 10) / 10); }
     }
     // one frame later: the mods' changes are painted by then
     requestAnimationFrame(function () { requestAnimationFrame(function () { app.built(t.buy ? JSON.stringify(t) : null); }); });

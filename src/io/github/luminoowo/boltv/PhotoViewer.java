@@ -50,6 +50,10 @@ final class PhotoViewer {
     final ExecutorService pool = Executors.newFixedThreadPool(2);
     List<String> urls = new ArrayList<String>();
     Bitmap[] bitmaps = new Bitmap[0];
+    /** Smaller versions shown until a photo's own has loaded (the card's photo, from the cover). */
+    Bitmap[] lows = new Bitmap[0];
+    /** Opened from the cover before the page was there: its photos replace the card's (more()). */
+    boolean fromCover;
     int generation;
     int savedStatus, savedNav;
 
@@ -130,6 +134,8 @@ final class PhotoViewer {
         generation++;
         urls = list;
         bitmaps = new Bitmap[list.size()];
+        lows = new Bitmap[0];
+        fromCover = false;
         pager.reset(Math.max(0, Math.min(index, list.size() - 1)));
         view.setAlpha(0f);
         view.setTranslationY(0);
@@ -145,6 +151,51 @@ final class PhotoViewer {
         load(pager.index);
     }
 
+    /** The cover's photo tapped while the page loads: it full screen at once, the card's copy until more(). */
+    void showCover(String url, Bitmap low) {
+        show(new JSONArray().put(url).toString(), 0);
+        if (!visible() || !urls.contains(url)) return;
+        fromCover = true;
+        lows = new Bitmap[]{low};
+        update();
+        pager.invalidate();
+    }
+
+    /**
+     * The page is there: its photos (full size, all of them) replace the cover's one. The first stays
+     * on screen as it was until its full-size copy has loaded; the others can be swiped to.
+     */
+    void more(String json, String from) {
+        if (!visible() || !fromCover) return;
+        List<String> list = new ArrayList<String>();
+        try {
+            JSONArray arr = new JSONArray(json);
+            for (int i = 0; i < arr.length() && list.size() < 40; i++) {
+                String u = arr.optString(i);
+                if (ImageCache.isPhoto(android.net.Uri.parse(u)) && !list.contains(u)) list.add(u);
+            }
+        } catch (Exception e) {
+            return;
+        }
+        if (list.isEmpty()) return;
+        fromCover = false;
+        Bitmap low = bitmaps.length > 0 && bitmaps[0] != null ? bitmaps[0] : (lows.length > 0 ? lows[0] : null);
+        generation++;
+        page = from;
+        urls = list;
+        bitmaps = new Bitmap[list.size()];
+        lows = new Bitmap[]{low};
+        if (pager.index != 0) pager.reset(0);
+        update();
+        pager.invalidate();
+    }
+
+    Bitmap at(int i) {
+        if (i < 0) return null;
+        if (i < bitmaps.length && bitmaps[i] != null) return bitmaps[i];
+        return i < lows.length ? lows[i] : null;
+    }
+
     void close() {
         if (!visible()) return;
         generation++;
@@ -153,6 +204,7 @@ final class PhotoViewer {
                 view.setVisibility(View.GONE);
                 view.setTranslationY(0);
                 bitmaps = new Bitmap[0];
+                lows = new Bitmap[0];
                 pager.invalidate();
             }
         }).start();
@@ -204,7 +256,7 @@ final class PhotoViewer {
 
     void update() {
         counter.setText(urls.size() > 1 ? (pager.index + 1) + " / " + urls.size() : "");
-        spinner.setVisibility(bitmaps.length > 0 && bitmaps[pager.index] == null ? View.VISIBLE : View.GONE);
+        spinner.setVisibility(bitmaps.length > 0 && at(pager.index) == null ? View.VISIBLE : View.GONE);
         for (int i = pager.index - 1; i <= pager.index + 1; i++) load(i);
     }
 
@@ -434,7 +486,7 @@ final class PhotoViewer {
         }
 
         void clampPan() {
-            Bitmap b = index < bitmaps.length ? bitmaps[index] : null;
+            Bitmap b = at(index);
             if (b == null) { tx = ty = 0; return; }
             RectF r = fit(b);
             float mx = Math.max(0, (r.width() * scale - getWidth()) / 2f);
@@ -446,8 +498,8 @@ final class PhotoViewer {
         @Override protected void onDraw(Canvas c) {
             for (int k = -1; k <= 1; k++) {
                 int i = index + k;
-                if (i < 0 || i >= bitmaps.length || bitmaps[i] == null) continue;
-                Bitmap b = bitmaps[i];
+                Bitmap b = i < bitmaps.length ? at(i) : null;
+                if (b == null) continue;
                 RectF r = fit(b);
                 m.reset();
                 m.postScale(r.width() / b.getWidth(), r.height() / b.getHeight());

@@ -7,7 +7,9 @@ a[href*="play.google.com/store/apps/details?id=fr.vinted"],
 a[href*="apps.apple.com"] { display: none !important; }
 
 /* ---- Things the native shell already provides ---- */
+/* the site's legal links (also the short one under a conversation): Profile has Cookie settings */
 [data-testid="main-footer"],
+footer[class*="privacy-footer"],
 [data-testid="header-upload-item-button"],
 [data-testid="language-selector-button"],
 .boltv [class*="header__skip-to-content"] { display: none !important; }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.15.1 (2026-12-24)
+- Conversations: the site's legal links under the message field (privacy centre, cookie notes and
+  settings, terms) are hidden, like the site's other footer. Cookie settings stay in Profile.
+
 ## 1.15.0 (2026-12-23)
 - **OLED black** (boltV settings → Appearance, off by default): in dark mode, black instead of
   dark grey on the site's pages, boltV's own screens (Browse, Profile, Search, Settings, loading

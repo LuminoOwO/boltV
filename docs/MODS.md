@@ -13,6 +13,7 @@ settings and can't be turned off. The others can.
 | `inbox-tabs` | *always on*: "Messages \| Notifications" tabs at the top of the inbox |
 | `search-page` | *always on*: search results with a Back arrow and quick filter chips (Size, Brand, Condition, Colour, Price) |
 | `animations` | each part with its own switch: loading outlines (where the page's photos, text and buttons were last time, measured by the app once a page is built, kept per kind of page, a set number of them) with a moving shine instead of a blank page; photos fading in; pages sliding; tabs fading; the tab icon bouncing; press feedback on items, buttons and chips; the heart popping. The app does the outlines, slides and tabs; its mod.js the rest, with Web Animations only (no CSS) |
+| `fast-inbox` | app only (no CSS or JS of its own): the Inbox, Notifications and each chat show as a picture of how they last looked (taken from the screen with PixelCopy when left and 2.5 s after built, kept per page and account, a set number of them) until the live page has its content; chats also load while the finger rests on them |
 | `hide-ads` | hides ad slots (ad requests are blocked by the app either way) |
 | `infinite-scroll` | more items load as you near the end of a list: taps Home's "See more" for you, and adds the next page of a search or category under the list (one load at a time, only near the end, "Show more" after a number of loads) |
 | `item-page` | the app's item page: 3:4 swipeable photos with dots, a top bar (Back, Share, Report), the details in the app's order, member's/similar items as tabs |
@@ -109,7 +110,7 @@ Errors are caught per mod and logged to the console as `boltV mod <id>:`.
 
 - Mods run with the page's rights on Vinted pages. The page also has `window.boltvApp`, the app's
   small bridge: `open(url)` (a Vinted link as its own page), `back()`, `share(url, title)` (Android's
-  share sheet), `photos(json, index)` (the photo viewer), `swipeTab(dir)` (moves to the next or previous tab at once, if the setting is on), `swipeOk(bool)` and `outline(url, json)`/`outlineOn()` (used by the app itself), `search(text, members)` (the search page) and `preload(url)`/`cancelPreload()`; while Offline favourites is on also `favIndex()` (the saved favourites as JSON), `favSync(json, complete)`, `favHas(id)`, `favDetails(id, json)` and `favMetered()`, which that mod uses. It
+  share sheet), `photos(json, index)` (the photo viewer), `swipeTab(dir)` (moves to the next or previous tab at once, if the setting is on), `swipeOk(bool)` and `outline(url, json)`/`outlineOn()` and `chatPreload()` (used by the app itself), `search(text, members)` (the search page) and `preload(url)`/`cancelPreload()`; while Offline favourites is on also `favIndex()` (the saved favourites as JSON), `favSync(json, complete)`, `favHas(id)`, `favDetails(id, json)` and `favMetered()`, which that mod uses. It
   only acts for the page on screen and only for https Vinted links. Still, only install mods you
   have read or trust: a mod can do anything the signed-in website can.
 - A mod must not touch checkout, payment or sign-in flows, captchas or Vinted's bot protection.

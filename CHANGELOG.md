@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.16.0 (2026-12-25)
+New built-in mod **Fast inbox** (on), each part with its own switch:
+- **Show chats at once:** the Inbox, Notifications and every chat you opened show as they looked
+  when you last left them, at once, while the page loads again. The live page takes over as soon
+  as its messages are in (no spinner or placeholder of the site's left). The pictures stay on the
+  phone only, one per page and account, 30 by default (settable, with a custom number); signing
+  out, clearing data or turning them off deletes them.
+- **Load chats on touch:** a chat starts loading while the finger rests on it, as items do.
+
 ## 1.15.1 (2026-12-24)
 - Conversations: the site's legal links under the message field (privacy centre, cookie notes and
   settings, terms) are hidden, like the site's other footer. Cookie settings stay in Profile.

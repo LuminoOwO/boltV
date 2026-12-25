@@ -37,6 +37,8 @@ final class Placeholder {
     String photoUrl;
     Bitmap photoBmp;
     boolean gridMode;
+    /** The cover is the page's picture from last time (Fast inbox): the live page waits for its content. */
+    boolean shotMode;
     /** For the page under the cover: shown (styled), and built (the site took it over, mods ran). */
     boolean pageShown, pageBuilt;
 
@@ -291,6 +293,7 @@ final class Placeholder {
         slide = true;
         // WebView often draws nothing into a bitmap (it draws on the GPU): then the page's outline shows
         if (blank(b)) { b.recycle(); return; }
+        shotMode = false;
         still.setImageBitmap(b);
         still.setVisibility(View.VISIBLE);
     }
@@ -329,6 +332,14 @@ final class Placeholder {
         skel.setVisibility(sh != null ? View.VISIBLE : View.GONE);
         still.setVisibility(View.GONE);
         still.setImageDrawable(null);
+        // the Inbox, Notifications or a chat: as it looked last time (Fast inbox mod)
+        Bitmap shot = info == null && url == null ? PageShots.load(a, a.urlOf(w)) : null;
+        shotMode = shot != null;
+        if (shotMode) {
+            still.setImageBitmap(shot);
+            still.setVisibility(View.VISIBLE);
+            skel.setVisibility(View.GONE);
+        }
         photo.setVisibility(url != null ? View.VISIBLE : View.GONE);
         card.info = info;
         card.zoom = Math.max(50, Math.min(300, w.getSettings().getTextZoom())) / 100f;
@@ -422,6 +433,7 @@ final class Placeholder {
             if (photoUrl != null) w.evaluateJavascript("window.boltv&&boltv.thumb&&boltv.thumb(" + JSONObject.quote(photoUrl) + ")", null);
             waitForPhoto(w, token, 0);
         }
+        else if (shotMode) waitForContent(w, token, 0);
         else fade(token);
     }
 
@@ -435,6 +447,27 @@ final class Placeholder {
                 if (my != token) return;
                 if ("1".equals(v) || n >= 20) { fade(my); return; }
                 a.ui.postDelayed(new Runnable() { @Override public void run() { waitForPhoto(w, my, n + 1); } }, 100);
+            }
+        });
+    }
+
+    /**
+     * 1 once the page has its content: no loading placeholder or spinner of the site's left, and
+     * nothing added or changed for 250 ms (a list or chat that arrives in parts).
+     */
+    static final String CONTENT_JS = "(function(){var d=document;if(!window.__boltvQuiet){window.__boltvQuiet=Date.now();"
+            + "new MutationObserver(function(){window.__boltvQuiet=Date.now()}).observe(d.body||d.documentElement,{childList:true,subtree:true})}"
+            + "var l=d.querySelectorAll('.react-loading-skeleton,[aria-busy=\"true\"],[class*=\"Loader__\"],[class*=\"Spinner\"]');"
+            + "for(var i=0;i<l.length;i++)if(l[i].checkVisibility?l[i].checkVisibility():l[i].offsetParent)return 0;"
+            + "return Date.now()-window.__boltvQuiet>250?1:0})()";
+
+    /** The picture stays until the live page has its content (at most 3 s after it is built). */
+    void waitForContent(final WebView w, final int my, final int n) {
+        w.evaluateJavascript(CONTENT_JS, new android.webkit.ValueCallback<String>() {
+            @Override public void onReceiveValue(String v) {
+                if (my != token) return;
+                if ("1".equals(v) || n >= 30) { fade(my); return; }
+                a.ui.postDelayed(new Runnable() { @Override public void run() { waitForContent(w, my, n + 1); } }, 100);
             }
         });
     }
@@ -457,5 +490,6 @@ final class Placeholder {
         skel.set(null, 0, false);
         photoUrl = null;
         photoBmp = null;
+        shotMode = false;
     }
 }

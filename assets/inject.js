@@ -366,7 +366,8 @@
       window.addEventListener('touchend', letGo, { passive: true, capture: true });
       window.addEventListener('touchcancel', letGo, { passive: true, capture: true });
     }
-    // Loading on touch: a finger that rests on an item for a moment (not a scroll) starts the load
+    // Loading on touch: a finger that rests on an item (or a chat, Fast inbox mod) for a moment
+    // (not a scroll) starts the load
     if (__PRELOAD__ && app.preload) {
       var pre = null, sx = 0, sy = 0;
       window.addEventListener('touchstart', function (e) {
@@ -374,7 +375,8 @@
         if (!a || e.touches.length > 1) return;
         var u;
         try { u = new URL(a.href, location.href); } catch (x) { return; }
-        if (!/^\/items\/\d+/.test(u.pathname) || !pushable(u)) return;
+        var chat = /^\/inbox\/\d+/.test(u.pathname) && app.chatPreload && app.chatPreload();
+        if ((!/^\/items\/\d+/.test(u.pathname) && !chat) || !pushable(u)) return;
         sx = e.touches[0].clientX; sy = e.touches[0].clientY;
         clearTimeout(pre);
         pre = setTimeout(function () { pre = 'sent'; app.preload(u.href); }, 70);

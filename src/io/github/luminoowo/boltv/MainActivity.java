@@ -501,6 +501,7 @@ public class MainActivity extends Activity {
             ic.setScaleY(0.78f);
             ic.animate().scaleX(1f).scaleY(1f).setDuration(320).setInterpolator(new android.view.animation.OvershootInterpolator(3f)).start();
         }
+        if (i != tab) PageShots.capture(this, visibleWeb());
         placeholder.hide();
         search.hide();
         settings.close();
@@ -689,6 +690,7 @@ public class MainActivity extends Activity {
 
     /** Opens a page on top of the current tab; Back closes it and shows what was under it, unchanged. */
     void push(String url) {
+        PageShots.capture(this, visibleWeb()); // the page being left, as it is now (Fast inbox)
         search.hide();
         settings.close();
         viewer.close();
@@ -816,6 +818,8 @@ public class MainActivity extends Activity {
 
     /** Back from the top page: slides it out and shows the page under it. */
     void pop() {
+        Layer leaving = top(tab);
+        if (leaving != null) PageShots.capture(this, leaving.web); // before the cover or the slide
         placeholder.hide();
         ArrayList<Layer> st = stacks[tab];
         final Layer l = st.remove(st.size() - 1);
@@ -1122,6 +1126,7 @@ public class MainActivity extends Activity {
                         web.clearCache(true);
                         web.clearFormData();
                         images.clearAll();
+                        PageShots.clearSoon(MainActivity.this);
                         SharedPreferences.Editor e = prefs.edit();
                         for (String k : prefs.getAll().keySet()) if (k.startsWith("profile_") || k.startsWith("user_")) e.remove(k);
                         e.apply();
@@ -1234,6 +1239,10 @@ public class MainActivity extends Activity {
         @android.webkit.JavascriptInterface
         public boolean outlineOn() { return Animations.on(MainActivity.this, "outline"); }
 
+        /** Whether a chat starts loading while the finger rests on it (Fast inbox mod). */
+        @android.webkit.JavascriptInterface
+        public boolean chatPreload() { return PageShots.on(MainActivity.this, "preload"); }
+
         /** Whether the connection is metered (mobile data), for "Only on Wi-Fi". */
         @android.webkit.JavascriptInterface
         public boolean favMetered() {
@@ -1260,6 +1269,10 @@ public class MainActivity extends Activity {
                     if (BuildConfig.DEBUG) Log.d(TAG, "built: " + owner.getUrl() + " " + itemTexts);
                     builtWebs.put(owner, Boolean.TRUE);
                     placeholder.built(owner);
+                    // the Inbox, Notifications or a chat: its picture for next time, once its content is in
+                    if (PageShots.wanted(owner.getUrl())) ui.postDelayed(new Runnable() {
+                        @Override public void run() { if (owner == visibleWeb()) PageShots.capture(MainActivity.this, owner); }
+                    }, 2500);
                 }
             });
         }
@@ -1855,6 +1868,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         foreground = false;
+        PageShots.capture(this, visibleWeb());
         if (web != null) web.onPause();
         CookieManager.getInstance().flush();
     }

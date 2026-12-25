@@ -43,7 +43,7 @@ Updates only install over a build signed with that key.
   Vinted app installed too, the **Official app's notifications** mod (off by default) shows its
   instant notifications as boltV's instead (needs notification access, asked when you turn it on)
 - **Mods:** optional features are mods you can switch off, and you can add your own CSS/JS mods
-  (`docs/MODS.md`). Mods can have their own settings pages. Built in and on: **Animations** (outlines of pages while they load with a moving shine instead of a blank page, photos fading in, slides, tab fades, press feedback, a heart pop; each one can be turned off), **Infinite scroll**
+  (`docs/MODS.md`). Mods can have their own settings pages. Built in and on: **Animations** (outlines of pages while they load with a moving shine instead of a blank page, photos fading in, slides, tab fades, press feedback, a heart pop; each one can be turned off), **Fast inbox** (the Inbox, Notifications and chats show at once as they last looked while they load; chats load on touch), **Infinite scroll**
   (more items load as you near the end of Home or a search, instead of "See more" or page
   numbers) and **Save photos** (a save button in the photo viewer: this photo or all of the item,
   to Download › boltV or a folder you choose). Built in, off by default:

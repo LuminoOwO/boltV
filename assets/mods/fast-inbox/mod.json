@@ -1,0 +1,19 @@
+{
+  "name": "Fast inbox",
+  "description": "The Inbox, Notifications and your chats show at once, as they looked last time, while they load",
+  "enabled": true,
+  "settings": [
+    {"type": "switch", "key": "pictures", "title": "Show chats at once", "sub": "While the Inbox, Notifications or a chat loads, it shows as it looked when you last left it. The live page takes over as soon as its messages are in", "default": true},
+    {"type": "switch", "key": "preload", "title": "Load chats on touch", "sub": "A chat starts loading while your finger rests on it, before you let go", "default": true},
+    {"type": "info", "text": "The pictures are taken of your screen and kept only on this phone, in boltV's own storage, one per page and account. Signing out, clearing boltV's data or turning \"Show chats at once\" or this mod off deletes them."},
+    {"type": "section", "title": "Storage"},
+    {"type": "choice", "key": "pages", "title": "Pages kept", "default": "30",
+     "info": "Your inbox, notifications and the chats you opened last, about 100 KB each. When full, the one not opened for the longest goes.",
+     "options": [
+       {"value": "10", "title": "10 pages"},
+       {"value": "30", "title": "30 pages"},
+       {"value": "100", "title": "100 pages"}
+     ],
+     "custom": {"unit": "pages", "min": 1, "max": 1000}}
+  ]
+}

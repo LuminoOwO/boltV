@@ -351,6 +351,7 @@ final class ProfilePanel implements Panel {
                 String cached = prefs().getString("user_login_" + m, "");
                 if ("\"out\"".equals(v)) { // signed out: forget the cached user
                     prefs().edit().remove("user_login_" + m).remove("user_path_" + m).apply();
+                    PageShots.clearSoon(a); // signed out: no pictures of their chats stay
                     showUser();
                     if (watch && cached.length() > 0) a.reloadOthers(w);
                     return;

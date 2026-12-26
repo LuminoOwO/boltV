@@ -501,7 +501,7 @@ public class MainActivity extends Activity {
             ic.setScaleY(0.78f);
             ic.animate().scaleX(1f).scaleY(1f).setDuration(320).setInterpolator(new android.view.animation.OvershootInterpolator(3f)).start();
         }
-        if (i != tab) PageShots.capture(this, visibleWeb());
+        if (i != tab) PageShots.soon(this, 2500); // the tab's page, once it is in view (Fast inbox)
         placeholder.hide();
         search.hide();
         settings.close();
@@ -690,7 +690,7 @@ public class MainActivity extends Activity {
 
     /** Opens a page on top of the current tab; Back closes it and shows what was under it, unchanged. */
     void push(String url) {
-        PageShots.capture(this, visibleWeb()); // the page being left, as it is now (Fast inbox)
+        PageShots.soon(this, 2500); // the new page, once it is in view (Fast inbox)
         search.hide();
         settings.close();
         viewer.close();
@@ -819,7 +819,7 @@ public class MainActivity extends Activity {
     /** Back from the top page: slides it out and shows the page under it. */
     void pop() {
         Layer leaving = top(tab);
-        if (leaving != null) PageShots.capture(this, leaving.web); // before the cover or the slide
+        PageShots.soon(this, 2500); // the page under it, once it is in view (Fast inbox)
         placeholder.hide();
         ArrayList<Layer> st = stacks[tab];
         final Layer l = st.remove(st.size() - 1);
@@ -1270,9 +1270,7 @@ public class MainActivity extends Activity {
                     builtWebs.put(owner, Boolean.TRUE);
                     placeholder.built(owner);
                     // the Inbox, Notifications or a chat: its picture for next time, once its content is in
-                    if (PageShots.wanted(owner.getUrl())) ui.postDelayed(new Runnable() {
-                        @Override public void run() { if (owner == visibleWeb()) PageShots.capture(MainActivity.this, owner); }
-                    }, 2500);
+                    if (owner == visibleWeb() && PageShots.wanted(owner.getUrl())) PageShots.soon(MainActivity.this, 2500);
                 }
             });
         }
@@ -1878,6 +1876,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (web != null) web.onResume();
         foreground = true;
+        PageShots.soon(this, 2500);
         if (settings != null && settings.visible()) settings.rerender(); // e.g. back from a notification category
         showBadge(Notifier.counts(this, market)); // the latest the site or the background check saw
         readSiteCounts();

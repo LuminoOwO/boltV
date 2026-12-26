@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.17.1 (2026-12-26)
+- Fast inbox: a picture could show the next screen instead of the page it belongs to (the screen
+  is copied one frame later, so pictures taken while leaving a page caught what came next). Now a
+  picture only counts if the same page is still in view when it is taken; they are taken a moment
+  after a page is shown, every 15 seconds while it stays, and when the app goes to the background.
+- Fast inbox: a near-empty Inbox ("No messages yet") is no longer taken for a page not drawn yet.
+
 ## 1.17.0 (2026-12-26)
 **Real price** mod (off by default; its current behaviour stays the default):
 - **How prices are shown → One price only:** each item shows one price, what you pay, in place of

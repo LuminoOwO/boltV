@@ -27,7 +27,10 @@ import java.util.concurrent.Executors;
  * is shown in its place (Placeholder), and the live page takes over once its content is in.
  *
  * Pictures are taken from the screen itself (PixelCopy: WebView draws nothing into a bitmap),
- * when such a page is left and a moment after it is built. They are kept per account, in the
+ * a moment after such a page is built or shown again, then every 15 seconds while it stays on
+ * screen, and when the app goes to the background. PixelCopy copies the next frame, not the one
+ * on screen now, so a picture only counts if the same page is still in view when it comes: one
+ * taken while leaving would show the next screen under this page's name. They are kept per account, in the
  * app's cache folder, the number the mod's "Pages kept" says; signing out or turning them off
  * deletes them.
  */
@@ -87,15 +90,39 @@ final class PageShots {
         return b;
     }
 
+    static final int EVERY = 15000;
+    static final Runnable[] pending = new Runnable[1];
+
+    /** A picture of the page on screen in ms, then every 15 s while it stays (only Fast inbox pages). */
+    static void soon(final MainActivity a, long ms) {
+        if (pending[0] != null) a.ui.removeCallbacks(pending[0]);
+        pending[0] = new Runnable() {
+            @Override public void run() {
+                pending[0] = null;
+                WebView w = a.visibleWeb();
+                if (!MainActivity.foreground || w == null || !wanted(w.getUrl())) return;
+                capture(a, w);
+                soon(a, EVERY);
+            }
+        };
+        a.ui.postDelayed(pending[0], ms);
+    }
+
+    /** w is the page on screen, built, uncovered and still. */
+    static boolean inView(MainActivity a, WebView w) {
+        return w != null && w == a.visibleWeb() && w.getVisibility() == View.VISIBLE && w.getAlpha() >= 1f
+                && w.getWidth() > 0 && w.getHeight() > 0 && a.built(w)
+                && a.placeholder.view.getVisibility() != View.VISIBLE && w.getTranslationX() == 0f;
+    }
+
     /** Takes the picture of w as it is on screen now, if it is such a page, built and in view. */
     static void capture(final MainActivity a, final WebView w) {
-        if (w == null || w.getVisibility() != View.VISIBLE || w.getAlpha() < 1f || w.getWidth() == 0 || w.getHeight() == 0) return;
-        if (!a.built(w) || a.placeholder.view.getVisibility() == View.VISIBLE || w.getTranslationX() != 0f) return;
+        if (!inView(a, w)) return;
         final String url = w.getUrl();
         if (!wanted(url)) return;
         // a list scrolled down would not match the page when it opens again (at the top)
-        String p = Uri.parse(url).getPath();
-        if (!p.matches("/inbox/\\d+/?") && w.getScrollY() > 8) return;
+        final boolean chat = Uri.parse(url).getPath().matches("/inbox/\\d+/?");
+        if (!chat && w.getScrollY() > 8) return;
         final JSONObject o = settings(a);
         if (o == null || !o.optBoolean("pictures", true)) return;
         final File f = file(a, url);
@@ -108,7 +135,9 @@ final class PageShots {
             b = Bitmap.createBitmap(w.getWidth(), w.getHeight(), Bitmap.Config.ARGB_8888);
             PixelCopy.request(a.getWindow(), r, b, new PixelCopy.OnPixelCopyFinishedListener() {
                 @Override public void onPixelCopyFinished(int result) {
-                    if (result != PixelCopy.SUCCESS || Placeholder.blank(b)) { b.recycle(); return; }
+                    // the frame copied is the next one: still this page, as it was?
+                    if (result != PixelCopy.SUCCESS || !inView(a, w) || !url.equals(w.getUrl())
+                            || (!chat && w.getScrollY() > 8) || blank(b)) { b.recycle(); return; }
                     final int keep = Math.max(1, o.optInt("pages", 30));
                     io.execute(new Runnable() {
                         @Override public void run() {
@@ -119,6 +148,15 @@ final class PageShots {
                 }
             }, new Handler(a.getMainLooper()));
         } catch (Throwable e) { /* no window surface yet */ }
+    }
+
+    /** One colour all over (a page not drawn yet): a fine grid, as a near-empty list is mostly one colour. */
+    static boolean blank(Bitmap b) {
+        int first = b.getPixel(0, 0);
+        for (int y = 0; y < 48; y++)
+            for (int x = 0; x < 48; x++)
+                if (b.getPixel((b.getWidth() - 1) * x / 47, (b.getHeight() - 1) * y / 47) != first) return false;
+        return true;
     }
 
     static void save(File f, Bitmap b) {

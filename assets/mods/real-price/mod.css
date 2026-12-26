@@ -34,5 +34,6 @@ html[data-theme="dark"] { --boltv-mz-pink: 218, 106, 177; }
 .boltv-real.boltv-mz { margin-top: 0; }
 .boltv-real.boltv-mz .boltv-real__total { font-size: 20px; line-height: 28px; }
 .boltv-real-card.boltv-mz.boltv-mz-pink, .boltv-real.boltv-mz-pink .boltv-real__total { color: rgb(var(--boltv-mz-pink)); }
-/* the mod's price stands where the site's lines were, so no room is kept under them */
-html[data-boltv-mz] [data-testid="item-sidebar-price-container"]::after { display: none !important; }
+/* the mod's price stands where the site's two lines were and is 12px taller than them: only that
+   much room is kept until it comes (see the end of the part above) */
+html[data-boltv-mz][data-boltv-page="item"]:not([data-boltv-noreal]) [data-testid="item-sidebar-price-container"]:not(:has(> .boltv-real))::after { height: 12px; }

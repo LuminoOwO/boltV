@@ -115,13 +115,7 @@ function mzItem(box, base, total, shipV) {
   var key = 'mz|' + real.toFixed(2) + '|' + add + '|' + location.pathname;
   var el = d.getElementById('boltv-real');
   if (el && el.getAttribute('data-k') === key) return;
-  if (!el) {
-    el = d.createElement('div'); el.id = 'boltv-real';
-    // as tall as the lines it stands in for (they are still shown now), so nothing below moves
-    var h = 0;
-    for (var i = 0; i < box.children.length; i++) if (!/^boltv-/.test(box.children[i].id || '')) h += box.children[i].offsetHeight;
-    if (h) el.style.minHeight = h + 'px';
-  }
+  if (!el) { el = d.createElement('div'); el.id = 'boltv-real'; }
   el.className = 'boltv-real boltv-mz' + (MZ_PINK ? ' boltv-mz-pink' : '');
   el.setAttribute('data-k', key);
   var label = add ? (fee ? ' with fee and ' : ' with ') + SHIP_WORD : fee ? ' with Vinted fee' : '';

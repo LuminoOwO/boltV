@@ -99,6 +99,42 @@
       "title": "Exact prices on cards",
       "sub": "Looks up the items on screen one at a time (slower, uses more data)",
       "default": false
+    },
+    {
+      "type": "section",
+      "title": "Another way to show prices"
+    },
+    {
+      "type": "page",
+      "title": "Moritz Real Prices",
+      "state": "moritz",
+      "info": "One price per item: what you pay. It always includes the Vinted fee; the price without the fee and the site's \"incl.\" line are hidden. Example: an item for €10.00 with a €1.70 fee shows €11.70, and with €3.00 shipping added €14.70. Tap a price on a card to see what it is made of.",
+      "fields": [
+        {
+          "type": "switch",
+          "key": "moritz",
+          "title": "Use Moritz Real Prices",
+          "sub": "Only the price with the Vinted fee, on item cards and item pages",
+          "default": false
+        },
+        {
+          "type": "switch",
+          "key": "moritz_ship",
+          "title": "Add shipping costs",
+          "sub": "Adds the shipping picked under \"Shipping I use\" to that price",
+          "default": false
+        },
+        {
+          "type": "switch",
+          "key": "moritz_pink",
+          "title": "Pink prices",
+          "default": true
+        },
+        {
+          "type": "info",
+          "text": "While this is on, \"On item cards\" and \"Include the Vinted fee\" are not used. \"Shipping I use\" and \"Exact prices on cards\" still decide which shipping is added: exact on item pages, an estimate (≈) on cards unless exact prices are on."
+        }
+      ]
     }
   ]
 }

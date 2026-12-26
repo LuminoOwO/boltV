@@ -93,6 +93,12 @@ final class ModPage {
             final String type = f.optString("type"), key = f.optString("key"), title = f.optString("title");
             if (type.equals("section")) {
                 s.section(col, title, false);
+            } else if (type.equals("page")) {
+                // a page of its own for a group of fields; "state" names a switch whose On/Off the row shows
+                String state = f.optString("state", "");
+                boolean on = target.optBoolean(state, false);
+                s.nav(col, title, state.length() > 0 ? a.getString(on ? R.string.on : R.string.off) : f.optString("sub", null),
+                        new Runnable() { @Override public void run() { subPage(f, target); } });
             } else if (type.equals("info")) {
                 s.info(col, f.optString("text"));
             } else if (type.equals("switch")) {
@@ -161,6 +167,16 @@ final class ModPage {
                         new Runnable() { @Override public void run() { listPage(f, target); } });
             }
         }
+    }
+
+    /** A "page" entry: its fields on a page of their own; their values live beside the others. */
+    void subPage(final JSONObject f, final JSONObject target) {
+        s.go(f.optString("title"), new Runnable() {
+            @Override public void run() {
+                if (f.has("info")) s.info(s.subCol, f.optString("info"));
+                fields(s.subCol, f.optJSONArray("fields"), target);
+            }
+        });
     }
 
     static void put(JSONObject o, String k, Object v) {

@@ -24,7 +24,7 @@ settings and can't be turned off. The others can.
 | `fav-offline` | off by default: keeps all your favourites on the phone (the list's summary, each item page's details and photos, in their own folder with their own size limit), so their photos open at once; the favourites page gets a search field, chips and a filter list (sort, category, size, brand, condition, colour, price, only available). The list is read every 3 hours and soon after a heart is tapped; then one item page about every 12 seconds: always (boltV closed too, run by FavJob in a hidden page for a few minutes about every 15 minutes), while boltV is open (default) or only on the favourites page, on Wi-Fi unless turned off; with Catch up while charging, without breaks while the phone charges (FavJob runs back to back, a quiet progress notification); an item hearted on its own page is saved from that page; any "too many requests" or bot check pauses it for an hour, doubling up to six. Shows its progress on the favourites page (can be turned off) |
 | `price-history` | off by default: notes the prices of items you see and shows drops on cards ("↓ was …") and item pages |
 | `keyword-mute` | off by default: hides items whose title or brand contains words you choose |
-| `real-price` | off by default: adds the cheapest shipping to prices, or for home delivery the cheapest plus an extra you set (the site shows home delivery prices only at checkout); estimates are marked with ≈ |
+| `real-price` | off by default: adds the cheapest shipping to prices, or for home delivery the cheapest plus an extra you set (the site shows home delivery prices only at checkout); estimates are marked with ≈. Its page "Moritz Real Prices" is another way to show prices: one price per item, always with the Vinted fee (the price without it is hidden), shipping added only if wanted, in pink if wanted |
 
 Turn mods on or off under **Profile → boltV settings → Mods** (or long-press the Profile
 tab). The page reloads with the new set.
@@ -58,6 +58,7 @@ by the app and handed to the mod as `boltv.settings` (an object keyed by `key`).
 | `multi` | a grid of chips (`options` as strings, `columns`; `short` names it in summaries), with "Clear selection" | list of strings |
 | `words` | a list of texts typed in (`add` is the field's hint); tap one to remove it | list of strings |
 | `folder` | a folder picked with Android's folder picker (`default_title` names the default, `info` explains it) | the folder's URI, `""` for the default |
+| `page` | a row that opens a page of its own with its `fields` (any of the types here) and an optional `info` text on top; the row shows `sub`, or with `"state": "<key of a switch>"` that switch's On/Off | — (its fields' values are kept beside the others, so their keys must be unique in the mod) |
 | `list` | a list of entries added with `add`; `source: "brands"` searches the site's brands (`search_hint`); each entry has its own `fields` (any of the types above) | list of objects |
 
 See `assets/mods/shoe-sizes/mod.json` for a full example.

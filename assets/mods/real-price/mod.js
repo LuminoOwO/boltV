@@ -8,6 +8,11 @@ var STORE = 'boltv-ship';
 // delivery is that plus the extra the user set, and always an estimate
 var HOME = S.ship === 'home', EXTRA = HOME ? (+S.home_extra || 0) : 0;
 var SHIP_WORD = HOME ? 'home delivery' : 'shipping';
+// "Moritz Real Prices" (its own settings page): one price per item, what you pay. It always has the
+// Vinted fee in it, and the site's price without the fee and its "incl." line are hidden (mod.css
+// hides them wherever a .boltv-mz price is). Shipping is added only when asked for; pink if wanted.
+var MZ = S.moritz === true, MZ_SHIP = MZ && S.moritz_ship === true, MZ_PINK = MZ && S.moritz_pink !== false;
+if (MZ !== d.documentElement.hasAttribute('data-boltv-mz')) d.documentElement.toggleAttribute('data-boltv-mz', MZ);
 
 function learned() { try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch (e) { return []; } }
 function learn(v) {
@@ -66,15 +71,18 @@ function itemPage() {
   var bp = prices(d.querySelector('[data-testid="item-price"]')), base = bp && bp.now;
   var total = parse((d.querySelector('[data-testid="total-combined-price"]') || {}).textContent);
   var shipEl = d.querySelector('[data-testid="item-shipping-banner-price"]');
+  // Moritz Real Prices shows the price with the fee for an item without a shipping price too
+  var needShip = !MZ;
   // an item without shipping (or the site changed): the room kept for the line goes (mod.css)
-  var no = !!box && boltv.settled() && (!base || !shipEl);
+  var no = !!box && boltv.settled() && (!base || (needShip && !shipEl));
   if (no !== d.documentElement.hasAttribute('data-boltv-noreal')) d.documentElement.toggleAttribute('data-boltv-noreal', no);
-  if (!box || !base || !shipEl || !boltv.ready(box)) return;
-  var ship = parse(shipEl.textContent);
+  if (!box || !base || (needShip && !shipEl) || !boltv.ready(box)) return;
+  var ship = shipEl ? parse(shipEl.textContent) : null;
   var shipV = ship ? ship.v : 0; // no number: free shipping
   if (ship) learn(ship.v);
   var id = (location.pathname.match(/\/items\/(\d+)/) || [])[1];
-  if (id) setExact(id, shipV);
+  if (id && shipEl) setExact(id, shipV);
+  if (MZ) return mzItem(box, base, total, shipEl ? shipV : null);
   var withFee = S.fee !== false && total;
   var real = (withFee ? total.v : base.v) + shipV + EXTRA;
   var key = real.toFixed(2) + '|' + location.pathname;
@@ -82,15 +90,45 @@ function itemPage() {
   if (el && el.getAttribute('data-k') === key) return;
   if (!el) { el = d.createElement('div'); el.id = 'boltv-real'; el.className = 'boltv-real'; }
   el.setAttribute('data-k', key);
-  var parts = money(base, base.v) + (withFee ? ' + ' + money(base, total.v - base.v) + ' fee' : '')
-    + (HOME ? ' + ≈ ' + money(base, shipV + EXTRA) + ' home delivery (cheapest shipping ' + (shipV ? money(base, shipV) : 'free') + ' + ' + money(base, EXTRA) + ')'
-      : ' + ' + (shipV ? money(base, shipV) : 'free') + ' shipping (cheapest)');
+  var parts = money(base, base.v) + (withFee ? ' + ' + money(base, total.v - base.v) + ' fee' : '') + shipParts(base, shipV);
+  fill(el, (HOME ? '≈ ' : '') + money(base, real), ' with ' + SHIP_WORD, parts);
+  if (el.parentNode !== box) box.appendChild(el);
+}
+// " + €3.00 shipping (cheapest)", or what home delivery is estimated from
+function shipParts(base, shipV) {
+  return HOME ? ' + ≈ ' + money(base, shipV + EXTRA) + ' home delivery (cheapest shipping ' + (shipV ? money(base, shipV) : 'free') + ' + ' + money(base, EXTRA) + ')'
+    : ' + ' + (shipV ? money(base, shipV) : 'free') + ' shipping (cheapest)';
+}
+function fill(el, total, label, parts) {
   el.innerHTML = '';
-  var t = d.createElement('span'); t.className = 'boltv-real__total'; t.textContent = (HOME ? '≈ ' : '') + money(base, real);
-  var l = d.createElement('span'); l.className = 'boltv-real__label'; l.textContent = ' with ' + SHIP_WORD;
+  var t = d.createElement('span'); t.className = 'boltv-real__total'; t.textContent = total;
+  var l = d.createElement('span'); l.className = 'boltv-real__label'; l.textContent = label;
   var p = d.createElement('div'); p.className = 'boltv-real__parts'; p.textContent = parts;
   el.appendChild(t); el.appendChild(l); el.appendChild(p);
-  if (el.parentNode !== box) box.appendChild(el);
+}
+// Moritz Real Prices on the item page: the price with the fee (and shipping, if asked for) takes
+// the place of the site's two price lines. shipV is null when the page shows no shipping price.
+function mzItem(box, base, total, shipV) {
+  var fee = total && total.v > base.v ? total.v - base.v : 0;
+  var add = MZ_SHIP && shipV != null;
+  var real = base.v + fee + (add ? shipV + EXTRA : 0);
+  var key = 'mz|' + real.toFixed(2) + '|' + add + '|' + location.pathname;
+  var el = d.getElementById('boltv-real');
+  if (el && el.getAttribute('data-k') === key) return;
+  if (!el) {
+    el = d.createElement('div'); el.id = 'boltv-real';
+    // as tall as the lines it stands in for (they are still shown now), so nothing below moves
+    var h = 0;
+    for (var i = 0; i < box.children.length; i++) if (!/^boltv-/.test(box.children[i].id || '')) h += box.children[i].offsetHeight;
+    if (h) el.style.minHeight = h + 'px';
+  }
+  el.className = 'boltv-real boltv-mz' + (MZ_PINK ? ' boltv-mz-pink' : '');
+  el.setAttribute('data-k', key);
+  var label = add ? (fee ? ' with fee and ' : ' with ') + SHIP_WORD : fee ? ' with Vinted fee' : '';
+  var parts = money(base, base.v) + (fee ? ' + ' + money(base, fee) + ' fee' : '')
+    + (add ? shipParts(base, shipV) : MZ_SHIP ? ' (no shipping price on this page)' : '');
+  fill(el, (add && HOME ? '≈ ' : '') + money(base, real), label, parts);
+  if (el.parentNode !== box) box.insertBefore(el, box.firstChild);
 }
 
 // ---- Cards: estimate (or exact) ----
@@ -114,10 +152,16 @@ function cards() {
     var id = cardId(card);
     var isExact = id != null && exact[id] != null;
     var ship = isExact ? exact[id] : est;
-    if (ship == null) { if (id && S.exact) want(id); else if (id) learnFrom(id); continue; }
-    if (!isExact && S.exact && id) want(id);
-    var real = (S.fee !== false && total ? total.v : base.v) + ship + EXTRA;
-    var text = (isExact && !HOME ? '' : '≈ ') + money(base, real) + ' with ' + SHIP_WORD;
+    // Moritz Real Prices without shipping needs no shipping price: nothing is looked up for it
+    var needShip = !MZ || MZ_SHIP;
+    if (needShip && ship == null) { if (id && S.exact) want(id); else if (id) learnFrom(id); }
+    if (ship == null && !MZ) continue;
+    if (needShip && ship != null && !isExact && S.exact && id) want(id);
+    var add = needShip && ship != null;        // shipping is in the price shown
+    var rough = add && (!isExact || HOME);     // ... and it is an estimate
+    var withFee = (MZ || S.fee !== false) && total;
+    var real = (withFee ? total.v : base.v) + (add ? ship + EXTRA : 0);
+    var text = (rough ? '≈ ' : '') + money(base, real) + (MZ ? '' : ' with ' + SHIP_WORD);
     var anchor = bd || priceEl.parentElement;
     var el = card.querySelector('.boltv-real-card');
     if (!el) {
@@ -132,8 +176,22 @@ function cards() {
       var span = el.querySelector('span') || el.appendChild(d.createElement('span'));
       span.textContent = text;
     }
-    el.classList.toggle('boltv-est', !isExact || HOME);
-    if (bd) bd.classList.toggle('boltv-real-hide', S.show === 'instead');
+    el.classList.toggle('boltv-est', rough);
+    if (MZ) {
+      el.classList.add('boltv-mz');
+      el.classList.toggle('boltv-mz-pink', MZ_PINK);
+      // shipping wanted but not known yet (no item opened so far): say that it is still missing
+      var note = el.querySelector('.boltv-mz__note');
+      if (MZ_SHIP && !add) {
+        if (!note) { note = el.appendChild(d.createElement('span')); note.className = 'boltv-mz__note'; note.textContent = ' + shipping'; }
+      } else if (note) note.remove();
+      var fee = withFee && total.v > base.v ? total.v - base.v : 0;
+      var how = money(base, base.v) + (fee ? ' + ' + money(base, fee) + ' Vinted fee' : '')
+        + (add ? ' + ' + (rough ? '≈ ' : '') + (ship + EXTRA ? money(base, ship + EXTRA) : 'free') + ' ' + SHIP_WORD
+            + (HOME ? ' (estimated: the cheapest shipping plus the extra you set)' : rough ? ' (estimated; the item page shows the exact price)' : ' (cheapest)')
+          : MZ_SHIP ? '. Shipping is not known yet: open an item, or turn on exact prices on cards.' : '. Shipping is not included.');
+      if (el.getAttribute('data-tip') !== how) el.setAttribute('data-tip', how);
+    } else if (bd) bd.classList.toggle('boltv-real-hide', S.show === 'instead');
   }
 }
 
@@ -144,7 +202,7 @@ function tip(e) {
   if (old) { old.remove(); return; }
   var t = d.createElement('div');
   t.className = 'boltv-real-tip';
-  t.textContent = HOME
+  t.textContent = el.getAttribute('data-tip') ? el.getAttribute('data-tip') : HOME
     ? 'Estimated: the cheapest shipping for this item (or, without an exact price, of items you opened) plus the ' + money(parse(el.textContent) || { pre: '€', post: '', dec: '.' }, EXTRA) + ' you set for home delivery. Checkout shows the real home delivery price.'
     : el.classList.contains('boltv-est')
     ? 'Estimated: shipping depends on the parcel size, the seller and the carrier. The item page shows the exact price.'

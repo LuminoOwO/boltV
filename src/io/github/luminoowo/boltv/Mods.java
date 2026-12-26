@@ -127,8 +127,10 @@ final class Mods {
         for (int i = 0; i < fields.length(); i++) {
             JSONObject f = fields.getJSONObject(i);
             String key = f.optString("key", "");
-            if (key.length() == 0 || into.has(key)) continue;
             String type = f.optString("type");
+            // a page only groups fields: their values are kept beside the others
+            if (type.equals("page") && f.optJSONArray("fields") != null) { defaults(f.getJSONArray("fields"), into); continue; }
+            if (key.length() == 0 || into.has(key)) continue;
             if (type.equals("switch")) into.put(key, f.optBoolean("default", false));
             else if (type.equals("choice")) into.put(key, f.optString("default", ""));
             else if (type.equals("multi")) into.put(key, f.has("default") ? f.getJSONArray("default") : new JSONArray());

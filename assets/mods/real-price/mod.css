@@ -16,3 +16,23 @@
    until then (one line and the sum under it), so nothing below moves when it comes in */
 html[data-boltv-page="item"]:not([data-boltv-noreal]) [data-testid="item-sidebar-price-container"]:not(:has(> .boltv-real))::after {
   content: ''; display: block; height: 55px; }
+
+/* Moritz Real Prices (the mod's own settings page): one price per item. The site's price without
+   the fee and its "incl." line go wherever the mod's price is, and only there, so an item never
+   stands without a price. */
+html { --boltv-mz-pink: 202, 22, 136; }
+html[data-theme="dark"] { --boltv-mz-pink: 218, 106, 177; }
+[class*="new-item-box__container"]:has(.boltv-mz) [data-testid$="--price-text"],
+[class*="new-item-box__container"]:has(.boltv-mz) [data-testid$="--breakdown"],
+[data-testid="item-sidebar-price-container"]:has(> .boltv-mz) > [data-testid="item-price"],
+[data-testid="item-sidebar-price-container"]:has(> .boltv-mz) > button:has([data-testid="total-combined-price"]) { display: none !important; }
+.boltv-real-card.boltv-mz { margin-top: 0; font-size: 16px; line-height: 24px; font-weight: 500; font-style: normal;
+  text-decoration: none; color: rgb(var(--greyscale-level-1)); }
+.boltv-real-card.boltv-mz.boltv-est { font-style: italic; }
+.boltv-mz__note { font-size: 12px; font-weight: 400; font-style: normal; color: rgb(var(--greyscale-level-3)); }
+.boltv-real-card.boltv-mz .boltv-real-tip { font-weight: 400; }
+.boltv-real.boltv-mz { margin-top: 0; }
+.boltv-real.boltv-mz .boltv-real__total { font-size: 20px; line-height: 28px; }
+.boltv-real-card.boltv-mz.boltv-mz-pink, .boltv-real.boltv-mz-pink .boltv-real__total { color: rgb(var(--boltv-mz-pink)); }
+/* the mod's price stands where the site's lines were, so no room is kept under them */
+html[data-boltv-mz] [data-testid="item-sidebar-price-container"]::after { display: none !important; }

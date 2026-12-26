@@ -224,7 +224,7 @@
       var q = function (sel) { var e = box.querySelector(sel); return e ? e.textContent.trim() : ''; };
       var col = function (sel) { var e = box.querySelector(sel); return e ? getComputedStyle(e).color : ''; };
       var t = box.querySelector('[title]'), title = t ? t.getAttribute('title').split(/, \w+: /)[0] : '';
-      return {
+      var info = {
         title: title || q('[data-testid$="--description-title"]'), brand: q('[data-testid$="--description-title"]'),
         sub: q('[data-testid$="--description-subtitle"]'), price: q('[data-testid$="--price-text"]'),
         total: q('[data-testid="total-combined-price"]'),
@@ -233,6 +233,10 @@
         favs: q('[data-testid="favourite-count-text"]'),
         dark: !!window.boltv.dark
       };
+      // a mod's one price in place of the site's two lines (Real price): the cover draws that instead
+      var one = box.querySelector('.boltv-one > span');
+      if (one) { info.price = ''; info.total = one.textContent.trim(); info.one = true; info.totalcol = getComputedStyle(one).color; }
+      return info;
     };
     window.addEventListener('click', function (e) {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

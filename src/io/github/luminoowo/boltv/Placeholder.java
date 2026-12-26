@@ -207,7 +207,10 @@ final class Placeholder {
             y += 22 * zoom + 12;
             if (info.optString("price").length() > 0) text(c, info.optString("price"), 16, y, 14, 18, BODY, muted);
             String total = info.optString("total");
-            if (total.length() > 0) {
+            if (info.optBoolean("one")) {
+                // a mod's one price (Real price) stands where the two lines were, as the page will have it
+                if (total.length() > 0) text(c, total, 16, y, 20, 28, BODY, color(info.optString("totalcol"), accent));
+            } else if (total.length() > 0) {
                 float tw = text(c, total, 16, y + 18 * zoom, 16, 22, BODY, accent);
                 if (info.optString("incl").length() > 0) text(c, info.optString("incl"), 16 + tw + 4, y + 20 * zoom, 14, 18, BODY, accent);
             }

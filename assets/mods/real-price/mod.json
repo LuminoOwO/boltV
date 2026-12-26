@@ -1,6 +1,6 @@
 {
   "name": "Real price",
-  "description": "Adds shipping to prices: the cheapest option, or home delivery estimated from it; exact on item pages, estimated (≈) elsewhere",
+  "description": "Adds shipping to prices: the cheapest option, or home delivery estimated from it; exact on item pages, estimated (≈) elsewhere. Or shows one price per item, what you pay",
   "enabled": false,
   "settings": [
     {
@@ -73,18 +73,32 @@
     {
       "type": "choice",
       "key": "show",
-      "title": "On item cards",
+      "title": "How prices are shown",
       "default": "beside",
       "options": [
         {
           "value": "beside",
-          "title": "Below the normal price"
+          "title": "Below the normal price",
+          "sub": "On item cards; item pages always show it below"
         },
         {
           "value": "instead",
-          "title": "Instead of the price with Vinted fee"
+          "title": "Instead of the price with Vinted fee",
+          "sub": "On item cards; item pages always show it below"
+        },
+        {
+          "value": "one",
+          "title": "One price only",
+          "sub": "What you pay, in place of the site's prices on cards and item pages. Tap a card's price to see what it is made of"
         }
       ]
+    },
+    {
+      "type": "switch",
+      "key": "add_ship",
+      "title": "Add shipping",
+      "sub": "Off: only the Vinted fee is in the price (best with One price only)",
+      "default": true
     },
     {
       "type": "switch",
@@ -92,6 +106,13 @@
       "title": "Include the Vinted fee",
       "sub": "The buyer protection fee every purchase has",
       "default": true
+    },
+    {
+      "type": "switch",
+      "key": "pink",
+      "title": "Coloured prices",
+      "sub": "The price in the colour scheme's colour",
+      "default": false
     },
     {
       "type": "switch",

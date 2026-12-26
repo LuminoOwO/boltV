@@ -16,3 +16,20 @@
    until then (one line and the sum under it), so nothing below moves when it comes in */
 html[data-boltv-page="item"]:not([data-boltv-noreal]) [data-testid="item-sidebar-price-container"]:not(:has(> .boltv-real))::after {
   content: ''; display: block; height: 55px; }
+/* One price only: the mod's price takes the place of the site's two price lines. On item pages they
+   go at once (the room is kept until the price comes, see above; an item without a price gets
+   data-boltv-noreal and keeps the site's lines); on a card once its price is there. */
+html[data-boltv-one][data-boltv-page="item"]:not([data-boltv-noreal]) [data-testid="item-sidebar-price-container"] > [data-testid="item-price"],
+html[data-boltv-one][data-boltv-page="item"]:not([data-boltv-noreal]) [data-testid="item-sidebar-price-container"] > button:has([data-testid="total-combined-price"]),
+.boltv-one-card [data-testid$="--price-text"], .boltv-one-card [data-testid$="--breakdown"] { display: none !important; }
+html[data-boltv-one][data-boltv-page="item"]:not([data-boltv-noreal]) [data-testid="item-sidebar-price-container"]:not(:has(> .boltv-real))::after {
+  height: var(--boltv-one-room, 52px); }
+.boltv-real.boltv-one { margin-top: 0; }
+.boltv-real.boltv-one .boltv-real__total { font-size: 20px; line-height: 28px; }
+.boltv-real-card.boltv-one { margin-top: 0; font-size: 16px; line-height: 24px; font-weight: 500; font-style: normal;
+  text-decoration: none; color: rgb(var(--greyscale-level-1)); }
+.boltv-real-card.boltv-one.boltv-est { font-style: italic; }
+.boltv-real-card.boltv-one .boltv-real-tip { font-weight: 400; }
+.boltv-one__note { font-size: 12px; font-weight: 400; font-style: normal; color: rgb(var(--greyscale-level-3)); }
+/* Coloured prices: the colour scheme's colour (boltV pink unless another scheme is picked) */
+.boltv-real-card.boltv-pink, .boltv-real.boltv-pink .boltv-real__total { color: rgb(var(--primary-default)); }

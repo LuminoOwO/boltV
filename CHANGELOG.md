@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.17.0 (2026-12-26)
+**Real price** mod (off by default; its current behaviour stays the default):
+- **How prices are shown → One price only:** each item shows one price, what you pay, in place of
+  the site's price and its "incl." line, on cards and item pages (also in the item's loading
+  cover). Tap a card's price to see what it is made of. Items without a price keep the site's.
+- **Add shipping** (on): turned off, only the Vinted fee is added, so One price only shows the
+  price with the fee.
+- **Coloured prices** (off): the mod's prices in the colour scheme's colour.
+- Idea and first version by Moritz Nickel (#2).
+
 ## 1.16.0 (2026-12-25)
 New built-in mod **Fast inbox** (on), each part with its own switch:
 - **Show chats at once:** the Inbox, Notifications and every chat you opened show as they looked
